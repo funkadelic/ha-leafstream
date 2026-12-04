@@ -35,7 +35,7 @@ from probe_http import (
     mask,
     redact,
 )
-from probe_steps import RED, STEPS, pack_datagrams
+from probe_steps import HELP, RED, STEPS, pack_datagrams
 
 LOG_DIR = Path("~/.leafstream-probe").expanduser()
 FIXTURES = {"/": "get_root.json", "/length": "get_length.json"}
@@ -131,9 +131,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     rec = Recorder(args.host, token)
     try:
-        for name in args.steps:
+        for position, name in enumerate(args.steps, 1):
             rec.step = name
-            print(f"\n== {name} ==")
+            print(f"\n== Step {position} of {len(args.steps)}: {name} ==\n{HELP[name]}")
             STEPS[name](rec, args)
     finally:
         code = _write_outputs(rec, args)

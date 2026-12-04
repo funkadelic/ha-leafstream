@@ -82,8 +82,9 @@ def off(rec: Recorder, args: argparse.Namespace) -> None:
     """Turn the light off, run display, ask what was seen, and always turn the light back on."""
     try:
         rec.request("PUT", "/state", {"on": {"value": False}})
+        print("The lights should now be off.")
         display(rec, args)
-        rec.note("answer", input("Did the lights show the colour while off? [y/n] ").strip())
+        rec.note("answer", input("Did red appear even though the lights were turned off? [y/n] ").strip())
     finally:
         rec.request("PUT", "/state", {"on": {"value": True}})
 
@@ -118,6 +119,15 @@ def reboot(rec: Recorder, args: argparse.Namespace) -> None:
     rec.request("GET", "/")
     rec.request("GET", "/length")
 
+
+HELP = {
+    "info": "Reads the controller. Nothing to watch.",
+    "badtoken": "Sends one request with a wrong token. Nothing to watch.",
+    "display": "Shows solid red for 2 s. Check every puck turns red.",
+    "off": "Turns the lights off, then sends red. Check whether red appears anyway. The lights come back on after you answer.",
+    "scene": "Pick any scene in the Nanoleaf app when asked.",
+    "reboot": "Power-cycle the controller when asked. Waits up to 3 minutes for it to come back.",
+}
 
 STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {
     "info": info,
