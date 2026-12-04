@@ -1,0 +1,62 @@
+name: Bug report
+description: Effects do not reach the lights, the stream drops, or Leafstream misbehaved
+labels: ["bug"]
+body:
+  - type: input
+    id: leafstream-version
+    attributes:
+      label: Leafstream version
+      description: "**Settings > Devices & services > Leafstream** shows it under the name."
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      description: "**Settings > About** shows it."
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+
+  - type: input
+    id: controller
+    attributes:
+      label: Nanoleaf controller model and firmware
+      description: "The model name and firmware version from the Nanoleaf app, for example Permanent Outdoor Lights."
+    validations:
+      required: true
+
+  - type: input
+    id: wled-version
+    attributes:
+      label: WLED version
+      description: "Shown at the bottom of the WLED web page under **Info**."
+      placeholder: "0.15.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log
+      description: |
+        Turn on debug logging under **Settings > Devices & services > Leafstream**, reproduce the problem, then paste the relevant lines from the Home Assistant log.
+
+        Remove the Nanoleaf auth token before you post it.
+      render: text
