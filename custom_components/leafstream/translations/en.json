@@ -16,6 +16,10 @@
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
+      "invalid_auth": "The controller rejected this token."
     }
   }
 }

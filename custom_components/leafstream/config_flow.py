@@ -15,7 +15,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .client import NanoleafClient
+from .client import AuthError, ConnectError, NanoleafClient
 from .const import (
     CONF_LED_COUNT,
     CONF_MAPPER,
@@ -51,26 +51,32 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Validate the token against the controller, then create the entry."""
-        if user_input is None:
-            return self.async_show_form(step_id="user", data_schema=STEP_USER_SCHEMA)
-
-        host = user_input[CONF_HOST].strip()
-        client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])
-        info = await client.get_info()
-        led_count = await client.get_length()
-        select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
-
-        await self.async_set_unique_id(info.serial or host)
-        self._abort_if_unique_id_configured()
-        return self.async_create_entry(
-            title=info.name or host,
-            data={
-                CONF_HOST: host,
-                CONF_TOKEN: user_input[CONF_TOKEN],
-                CONF_PORT: int(user_input[CONF_PORT]),
-                CONF_MAX_FPS: min(max(int(user_input[CONF_MAX_FPS]), MAX_FPS_MIN), MAX_FPS_MAX),
-                CONF_LED_COUNT: led_count,
-                CONF_MODEL: info.model,
-                CONF_MAPPER: MAPPER_INDEX,
-            },
-        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])
+            try:
+                info = await client.get_info()
+                led_count = await client.get_length()
+            except AuthError:
+                errors["base"] = "invalid_auth"
+            except ConnectError:
+                errors["base"] = "cannot_connect"
+            else:
+                select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
+                await self.async_set_unique_id(info.serial or host)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=info.name or host,
+                    data={
+                        CONF_HOST: host,
+                        CONF_TOKEN: user_input[CONF_TOKEN],
+                        CONF_PORT: int(user_input[CONF_PORT]),
+                        CONF_MAX_FPS: min(max(int(user_input[CONF_MAX_FPS]), MAX_FPS_MIN), MAX_FPS_MAX),
+                        CONF_LED_COUNT: led_count,
+                        CONF_MODEL: info.model,
+                        CONF_MAPPER: MAPPER_INDEX,
+                    },
+                )
+        schema = self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input)
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
