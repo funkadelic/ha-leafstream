@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -50,7 +50,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     bridge = Bridge(hass, entry, client, selection.mapper)
     # Registered first: HA runs it after a failed setup too, closing a half-opened bridge.
     entry.async_on_unload(bridge.async_stop)
-    await bridge.async_start()
+    try:
+        await bridge.async_start()
+    except OSError as err:
+        raise ConfigEntryNotReady(f"cannot listen on UDP port {entry.data[CONF_PORT]}") from err
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)
     return True
 

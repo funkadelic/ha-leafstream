@@ -9,12 +9,13 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
+from yarl import URL
 
 from custom_components.leafstream import bridge
 from custom_components.leafstream.udp import open_listener, open_sender
 
-from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, calls, port_of, register_controller
+from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -127,3 +128,29 @@ async def test_display_put_401_reloads_once_into_auth_failed(
 
         await hass.async_block_till_done(wait_background_tasks=True)
         assert (reload_spy.call_count, calls(aioclient_mock, "PUT", "/effects"), calls(aioclient_mock, "GET", "/")) == (1, 1, 1)
+
+
+async def test_unload_during_inflight_put_sends_nothing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """Unloading while the display PUT is pending leaves no frame, timer or task behind."""
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow_put(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
+        started.set()
+        await release.wait()
+        return AiohttpClientMockResponse(method, url, status=204)
+
+    aioclient_mock.put(f"{base_url(LOCAL)}/effects", side_effect=slow_put)
+    entry = await load(hass, aioclient_mock)
+
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    async with asyncio.timeout(2):
+        await started.wait()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.2)
