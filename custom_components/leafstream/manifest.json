@@ -1,0 +1,17 @@
+{
+  "domain": "leafstream",
+  "name": "Leafstream",
+  "codeowners": [
+    "@funkadelic"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/funkadelic/ha-leafstream",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/funkadelic/ha-leafstream/issues",
+  "loggers": [
+    "custom_components.leafstream"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

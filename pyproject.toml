@@ -1,0 +1,48 @@
+[tool.coverage.report]
+fail_under = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = [
+    "--cov=custom_components.leafstream",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    # The harness aliases httpx before respx loads, so respx must stay off.
+    "-p",
+    "no:respx",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 130
+extend-exclude = [
+    ".claude",
+    ".planning",
+    "htmlcov",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "SIM",    # flake8-simplify
+    "RUF",    # ruff-specific rules
+    "G",      # flake8-logging-format
+    "ASYNC",  # flags blocking calls in async code
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components.leafstream"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+local_partial_types = true
+warn_unreachable = true
+files = ["custom_components/leafstream"]
