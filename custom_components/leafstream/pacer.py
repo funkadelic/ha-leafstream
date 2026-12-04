@@ -31,10 +31,17 @@ class FramePacer:
         self._latest: bytes | None = None
         self._handle: Handle | None = None
         self._next_at = 0.0
+        self._stopped = False
         self.enabled = False
+        self.dropped = 0
+        self.sent = 0
 
     def submit(self, frame: bytes) -> None:
         """Keep frame as the newest and schedule a send."""
+        if self._stopped:
+            return
+        if self._latest is not None:
+            self.dropped += 1
         self._latest = frame
         self._arm()
 
@@ -44,13 +51,16 @@ class FramePacer:
         self._arm()
 
     def stop(self) -> None:
-        """Cancel the pending send and drop the waiting frame."""
+        """Cancel the pending send, drop the waiting frame, and refuse further sends."""
+        self._stopped = True
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
         self._latest = None
 
     def _arm(self) -> None:
+        if self._stopped:
+            return
         if self._handle is None and self._latest is not None and self.enabled:
             self._handle = self._clock.call_later(max(0.0, self._next_at - self._clock.time()), self._fire)
 
@@ -59,4 +69,5 @@ class FramePacer:
         frame, self._latest = self._latest, None
         assert frame is not None  # only armed while a frame waits
         self._next_at = self._clock.time() + self._interval
+        self.sent += 1
         self._send(frame)
