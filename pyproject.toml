@@ -45,4 +45,4 @@ python_version = "3.14"
 strict = true
 local_partial_types = true
 warn_unreachable = true
-files = ["custom_components/leafstream"]
+files = ["custom_components/leafstream", "scripts"]
