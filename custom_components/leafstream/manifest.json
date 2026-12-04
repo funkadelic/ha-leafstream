@@ -1,6 +1,9 @@
 {
   "domain": "leafstream",
   "name": "Leafstream",
+  "categories": [
+    "lighting.led_strips_controllers"
+  ],
   "codeowners": [
     "@funkadelic"
   ],
