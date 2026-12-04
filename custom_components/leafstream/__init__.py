@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 
@@ -21,6 +22,7 @@ class LeafstreamRuntime:
 
     client: NanoleafClient
     mapper: Mapper
+    bridge: Bridge
 
 
 type LeafstreamConfigEntry = ConfigEntry[LeafstreamRuntime]
@@ -45,7 +47,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", info.model)
     elif selection.status == "unknown":
         _LOGGER.warning("Nanoleaf model %s is not a known Essentials model; using the index mapper", info.model)
-    entry.runtime_data = LeafstreamRuntime(client, selection.mapper)
+    bridge = Bridge(hass, entry, client, selection.mapper)
+    # Registered first: HA runs it after a failed setup too, closing a half-opened bridge.
+    entry.async_on_unload(bridge.async_stop)
+    await bridge.async_start()
+    entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)
     return True
 
 

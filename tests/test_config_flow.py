@@ -1,6 +1,8 @@
 """Tests for the config flow."""
 
+from collections.abc import Iterator
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -20,6 +22,13 @@ from custom_components.leafstream.const import (
 from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
 
 USER_INPUT = {CONF_HOST: HOST, CONF_TOKEN: TOKEN, CONF_PORT: 4048, CONF_MAX_FPS: 20}
+
+
+@pytest.fixture(autouse=True)
+def no_sockets() -> Iterator[None]:
+    """Entries created by the flow set up without binding the DDP port."""
+    with patch("custom_components.leafstream.Bridge.async_start"):
+        yield
 
 
 async def test_user_flow_creates_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:

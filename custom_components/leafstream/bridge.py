@@ -1,0 +1,59 @@
+"""Wires DDP in, the pacer and the frame builder, and extControl out."""
+
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import HomeAssistant
+
+from .client import NanoleafClient
+from .const import CONF_MAX_FPS
+from .ddp import DdpAssembler
+from .enabler import StreamEnabler
+from .frame import build_datagrams
+from .mapping import Mapper
+from .pacer import FramePacer
+from .udp import UdpEndpoint, open_listener, open_sender
+
+if TYPE_CHECKING:
+    from . import LeafstreamConfigEntry
+
+NANOLEAF_UDP_PORT: Final = 60222
+
+
+class Bridge:
+    """Frames from WLED to the controller, newest only, capped at max_fps."""
+
+    def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
+        self._host: str = entry.data[CONF_HOST]
+        self._port: int = entry.data[CONF_PORT]
+        self._assembler = DdpAssembler(mapper.led_count)
+        self._ids = mapper.ids()
+        self._pacer = FramePacer(hass.loop, self._send, entry.data[CONF_MAX_FPS])
+        self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
+        self._listener: UdpEndpoint | None = None
+        self._sender: UdpEndpoint | None = None
+
+    async def async_start(self) -> None:
+        """Open the sender, then the listener, so no frame arrives without a way out."""
+        self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)
+        self._listener = await open_listener(self._port, self._on_datagram)
+
+    async def async_stop(self) -> None:
+        """Stop the pacer, then close both sockets; safe to call twice."""
+        self._pacer.stop()
+        listener, self._listener = self._listener, None
+        sender, self._sender = self._sender, None
+        if listener is not None:
+            await listener.close()
+        if sender is not None:
+            await sender.close()
+
+    def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
+        if (frame := self._assembler.feed(data)) is not None:
+            self._pacer.submit(frame)
+            self._enabler.on_frame()
+
+    def _send(self, rgb: bytes) -> None:
+        assert self._sender is not None  # the pacer stops before the sender closes
+        for datagram in build_datagrams(self._ids, rgb):
+            self._sender.send(datagram)

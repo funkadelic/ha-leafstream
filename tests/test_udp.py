@@ -8,11 +8,9 @@ import pytest
 from custom_components.leafstream.pacer import FramePacer
 from custom_components.leafstream.udp import UdpEndpoint, _Protocol, open_listener, open_sender
 
+from .conftest import port_of
+
 pytestmark = pytest.mark.usefixtures("socket_enabled")
-
-
-def port_of(endpoint: UdpEndpoint) -> int:
-    return int(endpoint._transport.get_extra_info("sockname")[1])
 
 
 class FlakyTransport:
