@@ -1,0 +1,34 @@
+{
+  "name": "Nanoleaf Lights",
+  "serialNo": "S0000000000",
+  "manufacturer": "Nanoleaf",
+  "firmwareVersion": "5.2.59",
+  "hardwareVersion": "1.2.0",
+  "model": "NL73K3",
+  "state": {
+    "on": {
+      "value": true
+    },
+    "brightness": {
+      "value": 36,
+      "max": 100,
+      "min": 1
+    },
+    "hue": {
+      "value": 0,
+      "max": 360,
+      "min": 0
+    },
+    "sat": {
+      "value": 100,
+      "max": 100,
+      "min": 0
+    },
+    "ct": {
+      "value": 4700,
+      "max": 6500,
+      "min": 2200
+    },
+    "colorMode": "effect"
+  }
+}
