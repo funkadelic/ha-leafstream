@@ -8,6 +8,7 @@ import aiohttp
 
 HTTP_PORT: Final = 16021
 REQUEST_TIMEOUT: Final = 2.0
+MAX_LED_COUNT: Final = 65535
 
 
 class NanoleafError(Exception):
@@ -33,6 +34,11 @@ class NanoleafInfo:
     has_panel_layout: bool
 
 
+def _text(value: object) -> str | None:
+    """A non-empty string, or None."""
+    return value if isinstance(value, str) and value else None
+
+
 class NanoleafClient:
     """The three controller calls the integration makes."""
 
@@ -43,19 +49,21 @@ class NanoleafClient:
 
     async def get_info(self) -> NanoleafInfo:
         """Read model, serial, name and firmware."""
-        body = await self._request("GET", "/")
+        body = await self._get("/")
         return NanoleafInfo(
-            model=body.get("model") or "",
-            serial=body.get("serialNo"),
-            name=body.get("name"),
-            firmware=body.get("firmwareVersion") or None,
+            model=_text(body.get("model")) or "",
+            serial=_text(body.get("serialNo")),
+            name=_text(body.get("name")),
+            firmware=_text(body.get("firmwareVersion")),
             has_panel_layout="panelLayout" in body,
         )
 
     async def get_length(self) -> int:
-        """Read the LED count."""
-        body = await self._request("GET", "/length")
-        return int(body["numLEDs"])
+        """Read the LED count; only a real int in range is believed."""
+        count = (await self._get("/length")).get("numLEDs")
+        if type(count) is not int or not 0 <= count <= MAX_LED_COUNT:
+            raise ConnectError("unexpected response from controller") from None
+        return count
 
     async def enable_streaming(self) -> None:
         """Switch the controller to extControl v2 streaming."""
@@ -63,10 +71,25 @@ class NanoleafClient:
             "PUT",
             "/effects",
             {"write": {"command": "display", "animType": "extControl", "extControlVersion": "v2"}},
-            parse=False,
         )
 
-    async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, *, parse: bool = True) -> Any:
-        """Send one request; read the JSON reply unless `parse` is off."""
-        async with asyncio.timeout(REQUEST_TIMEOUT), self._session.request(method, self._base + path, json=body) as resp:
-            return await resp.json(content_type=None) if parse else None
+    async def _get(self, path: str) -> dict[str, Any]:
+        """GET a path and return its JSON object."""
+        body = await self._request("GET", path, parse=True)
+        if not isinstance(body, dict):
+            raise ConnectError("unexpected response from controller") from None
+        return body
+
+    async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, *, parse: bool = False) -> Any:
+        """Send one request with fixed-message errors; the URL carries the token, so it is never logged or chained."""
+        try:
+            async with asyncio.timeout(REQUEST_TIMEOUT), self._session.request(method, self._base + path, json=body) as resp:
+                if resp.status == 401:
+                    raise AuthError("controller rejected the token") from None
+                if not 200 <= resp.status < 300:
+                    raise ConnectError(f"controller answered HTTP {resp.status}") from None
+                return await resp.json(content_type=None) if parse else None
+        except TimeoutError, aiohttp.ClientError:
+            raise ConnectError("controller unreachable") from None
+        except ValueError:
+            raise ConnectError("unexpected response from controller") from None
