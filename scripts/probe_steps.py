@@ -14,18 +14,18 @@ STREAM_PORT = 60222
 FRAME_RATE = 10
 FRAME_SECONDS = 2.0
 RED = (255, 0, 0)
+BLACK = (0, 0, 0)
 REBOOT_LIMIT = 180.0
 REBOOT_POLL = 0.5
 DISPLAY_BODY = {"write": {"command": "display", "animType": "extControl", "extControlVersion": "v2"}}
 
 
-def pack_datagrams(num_leds: int, rgb: tuple[int, int, int], chunk: int) -> list[bytes]:
-    """Pack one solid-colour frame as extControl v2 datagrams of at most chunk LEDs each."""
-    red, green, blue = rgb
+def pack_datagrams(num_leds: int, rgb: tuple[int, int, int], chunk: int, only: int | None = None) -> list[bytes]:
+    """Pack one frame as extControl v2 datagrams of at most chunk LEDs each; with only, the rest are black."""
     datagrams = []
     for start in range(0, num_leds, chunk):
         indexes = range(start, min(start + chunk, num_leds))
-        leds = b"".join(struct.pack(">HBBBBH", i, red, green, blue, 0, 0) for i in indexes)
+        leds = b"".join(struct.pack(">HBBBBH", i, *(rgb if only in (None, i) else BLACK), 0, 0) for i in indexes)
         datagrams.append(struct.pack(">H", len(indexes)) + leds)
     return datagrams
 
@@ -45,8 +45,8 @@ def badtoken(rec: Recorder, args: argparse.Namespace) -> None:
     rec.request("GET", "/", token=BAD_TOKEN)
 
 
-def _stream(rec: Recorder, num_leds: int, chunk: int) -> None:
-    datagrams = pack_datagrams(num_leds, RED, chunk)
+def _stream(rec: Recorder, num_leds: int, chunk: int, only: int | None) -> None:
+    datagrams = pack_datagrams(num_leds, RED, chunk, only)
     frames = int(FRAME_RATE * FRAME_SECONDS)
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -58,7 +58,7 @@ def _stream(rec: Recorder, num_leds: int, chunk: int) -> None:
     except OSError as err:
         rec.note("udp", f"send failed: {type(err).__name__}")
         return
-    rec.note("udp", {"frames": frames, "datagrams_per_frame": len(datagrams), "leds": num_leds})
+    rec.note("udp", {"frames": frames, "datagrams_per_frame": len(datagrams), "leds": num_leds, "only": only})
 
 
 def display(rec: Recorder, args: argparse.Namespace) -> None:
@@ -72,7 +72,7 @@ def display(rec: Recorder, args: argparse.Namespace) -> None:
         return
     input(f"Watch the lights: press Enter to show solid red for {FRAME_SECONDS:g} s ")
     rec.request("PUT", "/effects", DISPLAY_BODY)
-    _stream(rec, num_leds, args.chunk)
+    _stream(rec, num_leds, args.chunk, args.led)
     after = rec.request("GET", "/effects/select")
     rec.request("GET", "/")
     print(f"effects/select after: {after['body']}")
@@ -123,7 +123,7 @@ def reboot(rec: Recorder, args: argparse.Namespace) -> None:
 HELP = {
     "info": "Reads the controller. Nothing to watch.",
     "badtoken": "Sends one request with a wrong token. Nothing to watch.",
-    "display": "Shows solid red for 2 s. Check every puck turns red.",
+    "display": "Shows red for 2 s (only one LED with --led). Check which pucks turn red.",
     "off": "Turns the lights off, then sends red. Tests whether red frames switch the lights back on.",
     "scene": "Pick any scene in the Nanoleaf app when asked.",
     "reboot": "Power-cycle the controller when asked. Waits up to 3 minutes for it to come back.",

@@ -56,6 +56,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--token", help="token (prefer --token-env, which keeps it out of shell history)")
     parser.add_argument("--steps", type=_steps, default=["info"], help=f"comma list of: {', '.join(STEPS)}")
     parser.add_argument("--chunk", type=int, default=150, help="LEDs per UDP datagram")
+    parser.add_argument("--led", type=int, help="light only this LED index red, the rest black")
     parser.add_argument("--out", type=Path, default=LOG_DIR / "capture.json", help="redacted capture path")
     parser.add_argument("--fixtures-dir", type=Path, help="write the redacted GET / and GET /length bodies here")
     parser.add_argument("--selftest", action="store_true", help="check the redactor and frame packer, then exit")
@@ -112,6 +113,7 @@ def _selftest() -> int:
         "plain value kept": entry["model"] == "X",
         "one red led": pack_datagrams(1, RED, 150) == [bytes.fromhex("00010000ff0000000000")],
         "chunked frame": [d[:2] for d in pack_datagrams(3, RED, 2)] == [b"\x00\x02", b"\x00\x01"],
+        "one led only": pack_datagrams(2, RED, 150, only=1) == [bytes.fromhex("000200000000000000000001ff0000000000")],
     }
     failed = [name for name, ok in checks.items() if not ok]
     if failed:
