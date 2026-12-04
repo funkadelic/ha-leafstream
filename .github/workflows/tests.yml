@@ -17,6 +17,11 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Job-level env reaches every step, including pip install and pytest, where
+    # a compromised dependency could read it. Only the boolean lives here; the
+    # token is scoped to the scan step below.
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,3 +55,67 @@ jobs:
       # that pytest's default xunit2 drops.
       - name: Run tests with pytest
         run: pytest --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
+
+      # A scan costs ~50s, of which only ~16s is analysis. Skip it when the pull
+      # request touches nothing Sonar reads, or when there is no token (forks).
+      # Pushes to main always analyze so the new-code baseline stays current.
+      - name: Check whether Sonar analysis is needed
+        id: sonar
+        if: >-
+          env.HAS_SONAR_TOKEN == 'true'
+          && !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+          && github.actor != 'dependabot[bot]'
+          && (github.event_name != 'pull_request'
+              || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "Not a pull request; analyzing to keep the main baseline current."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA unavailable; analyzing rather than guessing."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "${BASE_SHA}...HEAD")
+          if printf '%s\n' "$changed" \
+            | grep -qE '^(custom_components/leafstream/|tests/|sonar-project\.properties$|pyproject\.toml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No analyzed sources changed; skipping Sonar."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SonarQube Scan
+        if: steps.sonar.outputs.run == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      # !cancelled() so a failing suite still reports its coverage, matching the
+      # test-results upload below.
+      - name: Upload coverage to Codecov
+        if: >-
+          ${{ !cancelled()
+          && !contains(github.event.pull_request.labels.*.name, 'autorelease: pending') }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./coverage.xml
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Upload test results to Codecov
+        if: >-
+          ${{ !cancelled()
+          && !contains(github.event.pull_request.labels.*.name, 'autorelease: pending') }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./junit.xml
+          report_type: test_results
+          token: ${{ secrets.CODECOV_TOKEN }}
