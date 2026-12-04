@@ -1,0 +1,7 @@
+{
+    "name": "Leafstream",
+    "filename": "leafstream.zip",
+    "zip_release": true,
+    "render_readme": true,
+    "homeassistant": "2026.9.0"
+}
