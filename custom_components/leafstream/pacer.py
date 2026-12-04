@@ -1,0 +1,62 @@
+"""Latest-wins frame pacer that caps the send rate."""
+
+from collections.abc import Callable
+from typing import Protocol
+
+
+class Handle(Protocol):
+    """A scheduled callback that can be cancelled."""
+
+    def cancel(self) -> None:
+        """Cancel the callback."""
+
+
+class Clock(Protocol):
+    """The slice of the event loop the pacer needs."""
+
+    def time(self) -> float:
+        """Return the monotonic loop time in seconds."""
+
+    def call_later(self, delay: float, callback: Callable[[], None], /) -> Handle:
+        """Run the callback after delay seconds."""
+
+
+class FramePacer:
+    """Send at most one frame per interval, always the newest, holding until enabled."""
+
+    def __init__(self, clock: Clock, send: Callable[[bytes], None], max_fps: int) -> None:
+        self._clock = clock
+        self._send = send
+        self._interval = 1.0 / max_fps
+        self._latest: bytes | None = None
+        self._handle: Handle | None = None
+        self._next_at = 0.0
+        self.enabled = False
+
+    def submit(self, frame: bytes) -> None:
+        """Keep frame as the newest and schedule a send."""
+        self._latest = frame
+        self._arm()
+
+    def enable(self) -> None:
+        """Allow sends and release any held frame."""
+        self.enabled = True
+        self._arm()
+
+    def stop(self) -> None:
+        """Cancel the pending send and drop the waiting frame."""
+        if self._handle is not None:
+            self._handle.cancel()
+            self._handle = None
+        self._latest = None
+
+    def _arm(self) -> None:
+        if self._handle is None and self._latest is not None and self.enabled:
+            self._handle = self._clock.call_later(max(0.0, self._next_at - self._clock.time()), self._fire)
+
+    def _fire(self) -> None:
+        self._handle = None
+        frame, self._latest = self._latest, None
+        assert frame is not None  # only armed while a frame waits
+        self._next_at = self._clock.time() + self._interval
+        self._send(frame)
