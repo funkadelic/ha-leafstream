@@ -31,7 +31,7 @@ class Recorder:
         self.step = ""
         self.records: list[dict[str, Any]] = []
 
-    def request(self, method: str, path: str, body: Any = None, *, token: str | None = None) -> dict[str, Any]:
+    def request(self, method: str, path: str, body: Any = None, *, token: str | None = None, log: bool = True) -> dict[str, Any]:
         """Send one request, record it, and return the record. Errors become data."""
         url = f"http://{self.host}:{PORT}/api/v1/{self.token if token is None else token}{path}"
         data = None if body is None else json.dumps(body).encode()
@@ -56,9 +56,28 @@ class Recorder:
             "status": status,
             "body": parsed,
         }
-        self.records.append(record)
-        print(f"{self.step} {method} {path} {status}")
+        if log:
+            self.log(record)
         return record
+
+    def log(self, record: dict[str, Any]) -> None:
+        """Keep a record and print its progress line; the path never carries the token."""
+        self.records.append(record)
+        print(f"{record['step']} {record['method']} {record['path']} {record['status']}")
+
+    def note(self, name: str, body: Any) -> None:
+        """Record a non-HTTP fact, such as a prompt answer or a measured gap."""
+        self.records.append(
+            {
+                "step": self.step,
+                "t": round(time.monotonic() - self.start, 3),
+                "method": "NOTE",
+                "path": name,
+                "status": None,
+                "body": body,
+            }
+        )
+        print(f"{self.step} {name}: {body}")
 
 
 def collect_secrets(host: str, token: str, records: list[dict[str, Any]]) -> dict[str, str]:

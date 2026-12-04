@@ -7,12 +7,13 @@ goes to ~/.leafstream-probe/ with mode 0600. The redacted capture is safe to sha
 Usage:
     python scripts/probe_controller.py --steps info --fixtures-dir tests/fixtures
 
+    # Steps: info, badtoken, display, off, scene, reboot. display, off, scene and reboot touch the lights.
     # Flags: --host (default env LEAFSTREAM_HOST), --token-env (default LEAFSTREAM_TOKEN) or --token,
     # --steps (comma list), --chunk (LEDs per datagram), --out (redacted capture path),
     # --fixtures-dir (write get_root.json and get_length.json from the info step).
     python scripts/probe_controller.py --host 192.0.2.1 --steps info,badtoken --out capture.json
 
-    # Check the redactor without touching a controller.
+    # Check the redactor and frame packer without touching a controller.
     python scripts/probe_controller.py --selftest
 """
 
@@ -34,7 +35,7 @@ from probe_http import (
     mask,
     redact,
 )
-from probe_steps import STEPS
+from probe_steps import RED, STEPS, pack_datagrams
 
 LOG_DIR = Path("~/.leafstream-probe").expanduser()
 FIXTURES = {"/": "get_root.json", "/length": "get_length.json"}
@@ -57,7 +58,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--chunk", type=int, default=150, help="LEDs per UDP datagram")
     parser.add_argument("--out", type=Path, default=LOG_DIR / "capture.json", help="redacted capture path")
     parser.add_argument("--fixtures-dir", type=Path, help="write the redacted GET / and GET /length bodies here")
-    parser.add_argument("--selftest", action="store_true", help="check the redactor and exit")
+    parser.add_argument("--selftest", action="store_true", help="check the redactor and frame packer, then exit")
     return parser.parse_args(argv)
 
 
@@ -109,6 +110,8 @@ def _selftest() -> int:
         "nested serial": entry["serialNo"] == SERIAL_PLACEHOLDER,
         "nested name and addresses": entry["note"] == f"{NAME_PLACEHOLDER} at {IPV4_PLACEHOLDER} mac 00:00:5E:00:53:00",
         "plain value kept": entry["model"] == "X",
+        "one red led": pack_datagrams(1, RED, 150) == [bytes.fromhex("00010000ff0000000000")],
+        "chunked frame": [d[:2] for d in pack_datagrams(3, RED, 2)] == [b"\x00\x02", b"\x00\x01"],
     }
     failed = [name for name, ok in checks.items() if not ok]
     if failed:
