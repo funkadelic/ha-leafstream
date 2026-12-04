@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -83,3 +84,46 @@ async def test_non_push_datagram_sends_nothing(
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_silent_wled_makes_no_put(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """With no frame from WLED the lights are left alone: no PUT, no datagram."""
+    entry = await load(hass, aioclient_mock)
+
+    await hass.async_block_till_done(wait_background_tasks=True)
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.2)
+
+    assert calls(aioclient_mock, "PUT") == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_display_put_401_reloads_once_into_auth_failed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """A revoked token stops the bridge, reloads once, and the reload's GET / ends in SETUP_ERROR."""
+    entry = await load(hass, aioclient_mock)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, root_status=401, effects_status=401)
+    reloading = asyncio.Event()
+    schedule = hass.config_entries.async_schedule_reload
+
+    def spy(entry_id: str) -> None:
+        reloading.set()
+        schedule(entry_id)
+
+    with patch.object(hass.config_entries, "async_schedule_reload", side_effect=spy) as reload_spy:
+        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        async with asyncio.timeout(2):
+            await reloading.wait()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+        assert entry.state is ConfigEntryState.SETUP_ERROR
+        assert (reload_spy.call_count, calls(aioclient_mock, "PUT", "/effects"), calls(aioclient_mock, "GET", "/")) == (1, 1, 1)
+        with pytest.raises(TimeoutError):
+            await arrives(receiver, 0.1)
+
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert (reload_spy.call_count, calls(aioclient_mock, "PUT", "/effects"), calls(aioclient_mock, "GET", "/")) == (1, 1, 1)
