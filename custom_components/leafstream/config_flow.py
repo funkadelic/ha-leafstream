@@ -1,11 +1,76 @@
 """Config flow for the Leafstream integration."""
 
-from homeassistant.config_entries import ConfigFlow
+from typing import Any
 
-from .const import DOMAIN
+import probatio as vol
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .client import NanoleafClient
+from .const import (
+    CONF_LED_COUNT,
+    CONF_MAPPER,
+    CONF_MAX_FPS,
+    CONF_MODEL,
+    DEFAULT_MAX_FPS,
+    DEFAULT_PORT,
+    DOMAIN,
+    MAX_FPS_MAX,
+    MAX_FPS_MIN,
+)
+from .mapping import MAPPER_INDEX, select_mapper
+
+STEP_USER_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): TextSelector(),
+        vol.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+        vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(
+            NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)
+        ),
+        # No min or max here: a selector range would reject out-of-range values instead of clamping them.
+        vol.Required(CONF_MAX_FPS, default=DEFAULT_MAX_FPS): NumberSelector(
+            NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX)
+        ),
+    }
+)
 
 
 class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Placeholder flow: Home Assistant needs the platform to load an entry."""
+    """Add a Nanoleaf controller."""
 
     VERSION = 1
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Validate the token against the controller, then create the entry."""
+        if user_input is None:
+            return self.async_show_form(step_id="user", data_schema=STEP_USER_SCHEMA)
+
+        host = user_input[CONF_HOST].strip()
+        client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])
+        info = await client.get_info()
+        led_count = await client.get_length()
+        select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
+
+        await self.async_set_unique_id(info.serial or host)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=info.name or host,
+            data={
+                CONF_HOST: host,
+                CONF_TOKEN: user_input[CONF_TOKEN],
+                CONF_PORT: int(user_input[CONF_PORT]),
+                CONF_MAX_FPS: min(max(int(user_input[CONF_MAX_FPS]), MAX_FPS_MIN), MAX_FPS_MAX),
+                CONF_LED_COUNT: led_count,
+                CONF_MODEL: info.model,
+                CONF_MAPPER: MAPPER_INDEX,
+            },
+        )
