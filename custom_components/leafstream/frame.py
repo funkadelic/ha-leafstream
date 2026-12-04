@@ -17,6 +17,10 @@ def build_datagrams(
     max_leds_per_datagram: int = MAX_LEDS_PER_DATAGRAM,
 ) -> list[bytes]:
     """Pack RGB bytes (3 per id) into datagrams of at most max_leds_per_datagram LEDs."""
+    if max_leds_per_datagram < 1:
+        raise ValueError("max_leds_per_datagram must be at least 1")
+    if len(rgb) != 3 * len(ids):
+        raise ValueError("rgb must hold 3 bytes per id")
     datagrams: list[bytes] = []
     for start in range(0, len(ids), max_leds_per_datagram):
         chunk = ids[start : start + max_leds_per_datagram]
