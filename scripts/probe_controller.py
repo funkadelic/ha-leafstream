@@ -133,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for name in args.steps:
             rec.step = name
+            print(f"\n== {name} ==")
             STEPS[name](rec, args)
     finally:
         code = _write_outputs(rec, args)

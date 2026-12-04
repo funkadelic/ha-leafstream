@@ -70,6 +70,7 @@ def display(rec: Recorder, args: argparse.Namespace) -> None:
     if not isinstance(num_leds, int) or num_leds < 1:
         rec.note("display", "no LED count from /length; frames not sent")
         return
+    input(f"Watch the lights: press Enter to show solid red for {FRAME_SECONDS:g} s ")
     rec.request("PUT", "/effects", DISPLAY_BODY)
     _stream(rec, num_leds, args.chunk)
     after = rec.request("GET", "/effects/select")
