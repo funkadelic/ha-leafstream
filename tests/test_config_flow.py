@@ -6,7 +6,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData, UnknownFlow
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import (
@@ -93,3 +93,92 @@ async def test_form_recovers_and_keeps_entered_values(hass: HomeAssistant, aiocl
     register_controller(aioclient_mock)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize(
+    ("root", "length", "reason", "model"),
+    [
+        ({"model": "NL22"}, {"numLEDs": 10}, "unsupported_model", "NL22"),
+        ({"panelLayout": {}}, {"numLEDs": 10}, "unsupported_model", "NL73K3"),
+        ({}, {"numLEDs": 0}, "no_leds", "NL73K3"),
+    ],
+)
+async def test_unsupported_controller_aborts(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    root: dict[str, Any],
+    length: dict[str, Any],
+    reason: str,
+    model: str,
+) -> None:
+    """Panel models, panel layouts and zero LEDs abort with a reason and the model."""
+    register_controller(aioclient_mock, root={**load_fixture("get_root.json"), **root}, length=length)
+    result = await _submit(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == reason
+    assert result["description_placeholders"] == {"model": model}
+
+
+async def test_second_flow_is_refused(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """With an entry present the flow aborts before showing the form."""
+    await _submit(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+
+
+@pytest.mark.parametrize(
+    ("root", "host_input", "unique_id"),
+    [
+        ({}, HOST, "S0000000000"),
+        ({"serialNo": None}, f"  {HOST}  ", HOST),
+    ],
+)
+async def test_unique_id_is_serial_or_stripped_host(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    root: dict[str, Any],
+    host_input: str,
+    unique_id: str,
+) -> None:
+    """The serial wins; without one the stripped host is used."""
+    register_controller(aioclient_mock, root={**load_fixture("get_root.json"), **root}, length={"numLEDs": 10})
+    result = await _submit(hass, {**USER_INPUT, CONF_HOST: host_input})
+    assert result["result"].unique_id == unique_id
+    assert result["data"][CONF_HOST] == HOST
+
+
+async def test_concurrent_flows_create_one_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Two flows started before any entry exists end with exactly one."""
+    first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    created = await hass.config_entries.flow.async_configure(first["flow_id"], USER_INPUT)
+    assert created["type"] is FlowResultType.CREATE_ENTRY
+    # Home Assistant drops the pending flow once the single entry exists.
+    with pytest.raises(UnknownFlow):
+        await hass.config_entries.flow.async_configure(second["flow_id"], USER_INPUT)
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+@pytest.mark.parametrize("port", [0, 65536])
+async def test_port_out_of_range_is_rejected(hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int) -> None:
+    """Ports outside 1 to 65535 fail schema validation."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(result["flow_id"], {**USER_INPUT, CONF_PORT: port})
+
+
+@pytest.mark.parametrize(
+    ("port", "fps", "stored_fps"),
+    [(1, 1, 1), (65535, 60, 60), (4048, 0, 1), (4048, 61, 60)],
+)
+async def test_limits_are_applied_and_stored_as_int(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int, fps: int, stored_fps: int
+) -> None:
+    """Ports are accepted at the edges and FPS is clamped to 1 to 60."""
+    result = await _submit(hass, {**USER_INPUT, CONF_PORT: port, CONF_MAX_FPS: fps})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_PORT] == port
+    assert type(result["data"][CONF_PORT]) is int
+    assert result["data"][CONF_MAX_FPS] == stored_fps
+    assert type(result["data"][CONF_MAX_FPS]) is int

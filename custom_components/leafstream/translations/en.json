@@ -17,6 +17,10 @@
         }
       }
     },
+    "abort": {
+      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
+      "no_leds": "The controller reports no lights. Power-cycle it with the light strings connected, then try again."
+    },
     "error": {
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
       "invalid_auth": "The controller rejected this token."

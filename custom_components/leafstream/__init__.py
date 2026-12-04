@@ -1,14 +1,18 @@
 """Stream WLED effects to Nanoleaf Essentials lights."""
 
+import logging
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .client import NanoleafClient
-from .mapping import Mapper, select_mapper
+from .client import AuthError, ConnectError, NanoleafClient
+from .mapping import Mapper, UnsupportedDevice, select_mapper
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -25,8 +29,22 @@ type LeafstreamConfigEntry = ConfigEntry[LeafstreamRuntime]
 async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> bool:
     """Set up Leafstream from a config entry."""
     client = NanoleafClient(async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_TOKEN])
-    info = await client.get_info()
-    selection = select_mapper(info.model, await client.get_length(), has_panel_layout=info.has_panel_layout)
+    # Fixed messages only: the aiohttp error text carries the token-bearing URL.
+    try:
+        info = await client.get_info()
+        selection = select_mapper(info.model, await client.get_length(), has_panel_layout=info.has_panel_layout)
+    except AuthError:
+        raise ConfigEntryAuthFailed("controller rejected the token") from None
+    except ConnectError:
+        raise ConfigEntryNotReady("controller unreachable") from None
+    except UnsupportedDevice as err:
+        if err.reason == "no_leds":
+            raise ConfigEntryNotReady("controller reports no lights") from None
+        raise ConfigEntryError("controller model is not supported") from None
+    if selection.status == "untested":
+        _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", info.model)
+    elif selection.status == "unknown":
+        _LOGGER.warning("Nanoleaf model %s is not a known Essentials model; using the index mapper", info.model)
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper)
     return True
 

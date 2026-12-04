@@ -27,7 +27,7 @@ from .const import (
     MAX_FPS_MAX,
     MAX_FPS_MIN,
 )
-from .mapping import MAPPER_INDEX, select_mapper
+from .mapping import MAPPER_INDEX, UnsupportedDevice, select_mapper
 
 STEP_USER_SCHEMA = vol.Schema(
     {
@@ -58,12 +58,14 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             try:
                 info = await client.get_info()
                 led_count = await client.get_length()
+                select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
+            except UnsupportedDevice as err:
+                return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
             except AuthError:
                 errors["base"] = "invalid_auth"
             except ConnectError:
                 errors["base"] = "cannot_connect"
             else:
-                select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
                 await self.async_set_unique_id(info.serial or host)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
