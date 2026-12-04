@@ -17,11 +17,11 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # Job-level env reaches every step, including pip install and pytest, where
-    # a compromised dependency could read it. Only the boolean lives here; the
-    # token is scoped to the scan step below.
-    env:
-      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+    # id-token lets the Sonar auth step trade the job's OIDC token for a
+    # short-lived analysis token, so no Sonar secret is stored.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,13 +57,12 @@ jobs:
         run: pytest --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
 
       # A scan costs ~50s, of which only ~16s is analysis. Skip it when the pull
-      # request touches nothing Sonar reads, or when there is no token (forks).
+      # request touches nothing Sonar reads, or for forks and Dependabot.
       # Pushes to main always analyze so the new-code baseline stays current.
       - name: Check whether Sonar analysis is needed
         id: sonar
         if: >-
-          env.HAS_SONAR_TOKEN == 'true'
-          && !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+          !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
           && github.actor != 'dependabot[bot]'
           && (github.event_name != 'pull_request'
               || github.event.pull_request.head.repo.full_name == github.repository)
@@ -90,11 +89,15 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Exports SONAR_TOKEN for the scan; org and project key come from
+      # sonar-project.properties.
+      - name: SonarQube auth
+        if: steps.sonar.outputs.run == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
       - name: SonarQube Scan
         if: steps.sonar.outputs.run == 'true'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       # !cancelled() so a failing suite still reports its coverage, matching the
       # test-results upload below.
