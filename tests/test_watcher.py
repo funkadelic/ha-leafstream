@@ -31,30 +31,35 @@ SCENE = "Jolly Holiday"
 
 
 @pytest.mark.parametrize(
-    ("select", "on", "gap_seen", "verdict"),
+    ("select", "mode", "on", "gap_seen", "verdict"),
     [
-        ("", True, False, Verdict.OK),
-        (SCENE, True, False, Verdict.YIELD),
-        (SCENE, True, True, Verdict.REENABLE),
-        ("", True, True, Verdict.REENABLE),
-        ("", False, False, Verdict.YIELD),
-        (SCENE, False, True, Verdict.YIELD),
+        ("", "effect", True, False, Verdict.OK),
+        (SCENE, "effect", True, False, Verdict.YIELD),
+        (SCENE, "effect", True, True, Verdict.REENABLE),
+        ("", "effect", True, True, Verdict.REENABLE),
+        ("", "effect", False, False, Verdict.YIELD),
+        (SCENE, "effect", False, True, Verdict.YIELD),
+        ("", "hs", True, False, Verdict.YIELD),
+        ("", "ct", True, False, Verdict.YIELD),
+        ("", "hs", True, True, Verdict.REENABLE),
+        ("", "hs", False, False, Verdict.YIELD),
+        ("", "rgb", True, False, Verdict.OK),
     ],
 )
-def test_classify(select: str, on: bool, gap_seen: bool, verdict: Verdict) -> None:
-    """Lights off yields first; a gap re-enables even on an empty select; otherwise only empty is streaming."""
-    assert classify(select, on, gap_seen) is verdict
+def test_classify(select: str, mode: str, on: bool, gap_seen: bool, verdict: Verdict) -> None:
+    """Lights off yields, then a gap re-enables; an empty select streams only in effect mode, or an unknown one."""
+    assert classify(select, mode, on, gap_seen) is verdict
 
 
 def make(
-    hass: HomeAssistant, select: list[Any], power: list[Any] | None = None
+    hass: HomeAssistant, select: list[Any], power: list[bool] | None = None, mode: str = "effect"
 ) -> tuple[FakeClock, Mock, AsyncMock, StreamWatcher]:
-    """A started watcher on a fake clock whose client answers select and power reads in order."""
+    """A started watcher on a fake clock whose client answers select and state reads in order."""
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)
     client = AsyncMock()
     client.get_effect_select.side_effect = select
-    client.get_power.side_effect = power or [True] * len(select)
+    client.get_state.side_effect = [(on, mode) for on in power or [True] * len(select)]
     clock, on_verdict = FakeClock(), Mock()
     stream_watcher = StreamWatcher(hass, entry, client, on_verdict, AsyncMock(), clock=clock)
     stream_watcher.start()
@@ -85,8 +90,9 @@ async def test_failed_poll_then_scene_reenables_and_stops(hass: HomeAssistant) -
     assert client.get_effect_select.await_count == 2
 
 
-async def test_scene_without_gap_yields(hass: HomeAssistant) -> None:
-    clock, on_verdict, _client, _sw = make(hass, [SCENE])
+@pytest.mark.parametrize(("select", "mode"), [(SCENE, "effect"), ("", "hs"), ("", "ct")], ids=["scene", "color", "white"])
+async def test_scene_or_solid_color_without_gap_yields(hass: HomeAssistant, select: str, mode: str) -> None:
+    clock, on_verdict, _client, _sw = make(hass, [select], mode=mode)
     await tick(hass, clock)
     on_verdict.assert_called_once_with(Verdict.YIELD)
 
@@ -114,7 +120,7 @@ async def test_single_off_read_waits_and_two_yield(hass: HomeAssistant) -> None:
 async def test_rejected_token_hands_off_and_stops_polling(hass: HomeAssistant) -> None:
     """A 401 on a poll awaits on_rejected once and schedules no next tick."""
     clock, on_verdict, client, sw = make(hass, [""])
-    client.get_power.side_effect = AuthError("x")
+    client.get_state.side_effect = AuthError("x")
     await tick(hass, clock, 2)
     sw._on_rejected.assert_awaited_once_with()  # type: ignore[attr-defined]
     assert len(clock.calls) == 1
@@ -125,12 +131,12 @@ async def test_stop_cancels_pending_tick_and_inflight_poll(hass: HomeAssistant) 
     """Nothing polls or reports after stop, even with a poll in flight."""
     gate = asyncio.Event()
 
-    async def blocked() -> bool:
+    async def blocked() -> tuple[bool, str]:
         await gate.wait()
-        return True
+        return True, "effect"
 
     clock, on_verdict, client, sw = make(hass, [SCENE])
-    client.get_power.side_effect = blocked
+    client.get_state.side_effect = blocked
     clock.advance_to(POLL_INTERVAL)
     await asyncio.sleep(0)
     sw.stop()
@@ -141,13 +147,14 @@ async def test_stop_cancels_pending_tick_and_inflight_poll(hass: HomeAssistant) 
     sw.start()
     sw.stop()
     await tick(hass, clock, 2)
-    assert client.get_power.await_count == 1
+    assert client.get_state.await_count == 1
     on_verdict.assert_not_called()
 
 
 ROOT = {"model": "NL73K3", "serialNo": "S0000000000", "name": "Test", "firmwareVersion": "1.0.0"}
-ON = {**ROOT, "state": {"on": {"value": True}}}
-OFF = {**ROOT, "state": {"on": {"value": False}}}
+ON = {**ROOT, "state": {"on": {"value": True}, "colorMode": "effect"}}
+OFF = {**ROOT, "state": {"on": {"value": False}, "colorMode": "effect"}}
+SOLID = {**ROOT, "state": {"on": {"value": True}, "colorMode": "hs"}}
 
 
 def script(aioclient_mock: AiohttpClientMocker, path: str, answers: list[Any]) -> asyncio.Event:
@@ -231,13 +238,13 @@ async def assert_latched(hass: HomeAssistant, aioclient_mock: AiohttpClientMocke
 @pytest.mark.usefixtures("socket_enabled", "fast")
 @pytest.mark.parametrize(
     ("power", "select"),
-    [([ON, ON, ON], SCENE), ([ON, OFF, OFF, OFF], "")],
-    ids=["scene", "lights_off"],
+    [([ON, ON, ON], SCENE), ([ON, OFF, OFF, OFF], ""), ([ON, SOLID, SOLID], "")],
+    ids=["scene", "lights_off", "solid_color"],
 )
 async def test_yield_holds_until_wled_idles(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, power: list[Any], select: str
 ) -> None:
-    """A scene pick, or two off reads in a row, yields; only WLED going quiet and restarting re-arms."""
+    """A scene pick, a solid color, or two off reads in a row, yields; only WLED going quiet and restarting re-arms."""
     monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.3)
     entry = await yielded(hass, aioclient_mock, power, select)
     await assert_latched(hass, aioclient_mock, entry)
