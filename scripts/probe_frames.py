@@ -4,6 +4,7 @@ import colorsys
 import random
 import socket
 import struct
+import threading
 import time
 from collections.abc import Callable
 from itertools import cycle, islice
@@ -90,3 +91,51 @@ def blind_order(labels: list[str], rng: random.Random) -> list[str]:
     order = list(labels)
     rng.shuffle(order)
     return order * 2
+
+
+def background(fn: Callable[[], dict[str, Any]]) -> tuple[threading.Thread, dict[str, Any]]:
+    """Run fn (a stream) in a thread; its result lands in the returned dict once the thread ends."""
+    result: dict[str, Any] = {}
+    thread = threading.Thread(target=lambda: result.update(fn()), daemon=True)
+    thread.start()
+    return thread, result
+
+
+class Poller(threading.Thread):
+    """GET each path every interval in the background; failed requests are recorded, never raised."""
+
+    def __init__(self, rec: Recorder, paths: list[str], interval: float) -> None:
+        super().__init__(daemon=True)
+        self.rec, self.paths, self.interval = rec, paths, interval
+        self.records: list[dict[str, Any]] = []
+        self._done = threading.Event()
+
+    def run(self) -> None:
+        while not self._done.is_set():
+            for path in self.paths:
+                self.records.append(self.rec.request("GET", path, log=False))
+            self._done.wait(self.interval)
+
+    def finish(self) -> None:
+        """Stop polling and move the timed records into the capture."""
+        self._done.set()
+        self.join()
+        self.rec.records.extend(self.records)
+
+
+def blind_scores(rec: Recorder, labels: list[str], run: Callable[[str], bool], kind: str) -> None:
+    """Run each label twice in blind order, ask a stutter score after each, then note scores, order and means."""
+    order = blind_order(labels, random.Random())
+    scores: list[str] = []
+    for n, label in enumerate(order, 1):
+        print(f"Run {n} of {len(order)}")
+        if not run(label):
+            return
+        scores.append(ask(rec, "Stutter score 0 (none) to 3 (bad)?"))
+    rec.note(f"{kind}_scores", scores)
+    rec.note(f"{kind}_arms", order)
+    means = {}
+    for label in labels:
+        marks = [int(s) for s, arm in zip(scores, order, strict=True) if arm == label and s.isdigit()]
+        means[label] = sum(marks) / len(marks) if marks else None
+    rec.note(f"{kind}_means", means)

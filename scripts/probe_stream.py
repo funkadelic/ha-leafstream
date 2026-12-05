@@ -22,16 +22,18 @@ import os
 import random
 import socket
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 
 import probe_behavior
+import probe_state
 from probe_controller import LOG_DIR, _bounded, _write_outputs
-from probe_frames import CS5, blind_order, pack, padded, stream
+from probe_frames import CS5, Poller, blind_order, pack, padded, stream
 from probe_http import Recorder
 
-STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {**probe_behavior.STEPS}
-HELP = {**probe_behavior.HELP}
+STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {**probe_behavior.STEPS, **probe_state.STEPS}
+HELP = {**probe_behavior.HELP, **probe_state.HELP}
 
 
 def _steps(value: str) -> list[str]:
@@ -73,6 +75,10 @@ def _selftest() -> int:
         pass
     listener.close()
     order = blind_order(["A", "B"], random.Random(1))
+    poller = Poller(Recorder("127.0.0.1", "token"), ["/"], 0.05)
+    poller.start()
+    time.sleep(0.3)
+    poller.finish()
     leds = [(i, (i, 0, 0)) for i in range(10)]
     checks = {
         "transition record": pack([(0, (255, 0, 0))], transition=2) == bytes.fromhex("00010000ff000000" + "0002"),
@@ -81,6 +87,8 @@ def _selftest() -> int:
         "padding repeats real records": padded(leds, 12)[10:] == leds[:2],
         "loopback frames": received >= 8 and stats["frames"] == 10,
         "tos read back": stats["tos"] == "0xa0",
+        "poller keeps records": len(poller.records) >= 2,
+        "delta record": len(pack([(0, (0, 0, 255))])) == 10,
         "blind order": sorted(order) == ["A", "A", "B", "B"] and order[0] != order[1] and order[:2] == order[2:],
     }
     failed = [name for name, ok in checks.items() if not ok]
