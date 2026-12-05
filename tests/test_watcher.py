@@ -19,7 +19,7 @@ from custom_components.leafstream import bridge, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.idle import IDLE_TIMEOUT
-from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, Verdict, classify
+from custom_components.leafstream.watcher import POLL_INTERVAL, RETRY_INTERVAL, StreamWatcher, Verdict, classify
 
 from .conftest import LOCAL, base_url, calls, register_controller
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
@@ -103,6 +103,32 @@ async def test_two_failed_polls_in_a_row_are_a_reboot(hass: HomeAssistant, selec
     await tick(hass, clock, len(select) + 1)
     on_verdict.assert_called_once_with(verdict)
     assert client.get_effect_select.await_count == len(select)
+
+
+async def test_polls_sooner_after_a_failed_poll(hass: HomeAssistant) -> None:
+    """A failed poll schedules the next one at the retry interval; a good one goes back to the normal interval."""
+    clock, _on_verdict, _client, sw = make(hass, [FAIL, ""])
+    await tick(hass, clock, 2)
+    assert [h.delay for h in clock.calls] == [POLL_INTERVAL, RETRY_INTERVAL, POLL_INTERVAL]
+    sw.stop()
+
+
+async def test_outage_shorter_than_a_reboot_reenables(hass: HomeAssistant) -> None:
+    """A 10 s outage starting just after a poll still fails two polls in a row, so the lit read after it re-enables."""
+    clock, on_verdict, client, sw = make(hass, [""] * 10)
+
+    async def get_state() -> tuple[bool, str]:
+        if 5.01 <= clock.now < 15.01:
+            clock.now += 2.0  # the request times out
+            raise FAIL
+        return True, "effect"
+
+    client.get_state.side_effect = get_state
+    while not on_verdict.called and clock.now < 30:
+        clock.advance_to(clock.now + 0.5)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    on_verdict.assert_called_once_with(Verdict.REENABLE)
+    sw.stop()
 
 
 @pytest.mark.parametrize(("select", "mode"), [(SCENE, "effect"), ("", "hs"), ("", "ct")], ids=["scene", "color", "white"])
@@ -206,6 +232,7 @@ def polls(aioclient_mock: AiohttpClientMocker) -> int:
 @pytest.fixture
 def fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
+    monkeypatch.setattr(watcher, "RETRY_INTERVAL", 0.01)
     monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
 
 
