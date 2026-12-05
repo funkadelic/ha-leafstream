@@ -48,9 +48,9 @@ With 10 LEDs, `--chunk 20` is a single datagram per frame. `--chunk 3` (4 datagr
 
 `--led 0` lit the puck nearest the controller and `--led 9` lit the last puck: one index per puck. Through WLED, a 1-LED segment at LED 0 in red lit only the first puck.
 
-## End to end (pace open)
+## End to end (answered)
 
-WLED Rainbow through the integration played per-puck and moved across the pucks. Reloading the entry while the effect ran brought it back almost immediately. Open: pace against WLED's own preview was not measured.
+WLED Rainbow through the integration played per-puck and moved across the pucks. Reloading the entry while the effect ran brought it back almost immediately. Pace was settled later at 45 fps on the live install: see Live confirmation.
 
 ## Session setup (answered)
 
@@ -70,7 +70,7 @@ A walking puck streamed for 10 s at each level, one question per level: stutter 
 
 Sender lag was 0 ms and no frame went out late at any level. The highest clean level is 60, so the ceiling is 60 and the default is floor(0.75 x 60) = 45.
 
-The walker moves one puck every 0.3 s, so a run is many identical frames. It cannot show frames the controller skips silently. The default of 45 follows the rule, but a fast WLED effect has to be checked live at 45, and the default lowered if it looks steppy.
+The walker moves one puck every 0.3 s, so a run is many identical frames. It cannot show frames the controller skips silently. The default of 45 follows the rule, so a fast WLED effect was checked live at 45 (answered): it looked smooth with no missing pucks, so the default stays. See Live confirmation.
 
 ## Datagram size (answered: no size limit measured)
 
@@ -155,3 +155,21 @@ The rule (a higher value is chosen only when it scores at least 1 point less stu
 | state/on shape | differs |
 | Lights off mid-stream | state/on reads false |
 | 5 s poll | no disturbance |
+
+## Live confirmation (answered)
+
+Setup: the branch build ran on the author's Home Assistant OS install, and the Leafstream entry was re-added at max FPS 45 so it stored the measured defaults. WLED 16.0.1 was checked through its config before the run: Wi-Fi sleep off and target refresh rate 45 FPS, matching the max FPS. The effect was "Rainbow". Every check below was observed by the author on the lights and answered yes.
+
+- (a) answered: Rainbow played per puck at 45 fps, smooth, with no missing pucks.
+- (b) answered: after a controller power cycle with Rainbow running, the effect came back on its own about 5 s after the controller was reachable again.
+- (c) answered: a scene picked in the Nanoleaf app stayed in place while WLED kept sending.
+- (d) answered: turning WLED off, waiting 5 s and turning it on took the lights back.
+- (e) answered: with WLED off, the core Nanoleaf light entity changed the lights with nothing fighting it.
+- (f) answered: with Paused on, the lights froze as they were, and the core Nanoleaf entity controlled them while paused.
+- (g) answered: after a Home Assistant restart, Paused was still on and the lights were left as last set.
+- (h) answered: turning Paused off brought Rainbow back.
+- (i) answered: lights switched off in the Nanoleaf app stayed off, and turning WLED off then on after 5 s brought Rainbow back.
+- (j) answered: with the controller unplugged and WLED sending, the display PUT retries came about 7, 12, 22 and 40 s apart. That is the 5, 10, 20 and 40 s backoff plus about 2 s for each failed request. The effect returned about 12 s after power was restored. The 60 s cap was not reached because the controller came back during the 40 s wait. The first failure logs as a warning and later repeats at debug level.
+- (k) answered: a solid color set from the Nanoleaf app stayed in place, because the bridge yields on the controller's color mode. Turning WLED off then on brought Rainbow back.
+
+The fast-effect check at 45 fps (a) settles the open pace item and the fps caveat above.
