@@ -11,11 +11,15 @@ from probe_http import Recorder
 ON = {"on": {"value": True}}
 
 
+def color_mode(root: object) -> object:
+    """GET / nests the color mode under state."""
+    state = root.get("state") if isinstance(root, dict) else None
+    return state.get("colorMode") if isinstance(state, dict) else None
+
+
 def _read(rec: Recorder, state: str) -> None:
     selects = [rec.request("GET", "/effects/select")["body"] for _ in range(3)]
-    root = rec.request("GET", "/")["body"]
-    mode = root.get("colorMode") if isinstance(root, dict) else None
-    rec.note("signal", {"state": state, "selects": selects, "color_mode": mode})
+    rec.note("signal", {"state": state, "selects": selects, "color_mode": color_mode(rec.request("GET", "/")["body"])})
 
 
 def signal(rec: Recorder, args: argparse.Namespace) -> None:

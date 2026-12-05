@@ -97,6 +97,8 @@ def _selftest() -> int:
         "delta record": len(pack([(0, (0, 0, 255))])) == 10,
         "transition 2 record": pack([(0, (1, 2, 3))], transition=2).endswith(bytes.fromhex("0002")),
         "blind order cs5 plain": sorted(blind_order(["cs5", "plain"], random.Random(2))) == ["cs5", "cs5", "plain", "plain"],
+        "nested color mode": probe_state.color_mode({"state": {"colorMode": "hs"}}) == "hs"
+        and probe_state.color_mode({"colorMode": "hs"}) is None,
         "blind order": sorted(order) == ["A", "A", "B", "B"] and order[0] != order[1] and order[:2] == order[2:],
     }
     failed = [name for name, ok in checks.items() if not ok]
