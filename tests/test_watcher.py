@@ -119,6 +119,14 @@ async def test_single_off_read_waits_and_two_yield(hass: HomeAssistant) -> None:
     on_verdict.assert_called_once_with(Verdict.YIELD)
 
 
+async def test_lights_off_yields_without_reading_the_select(hass: HomeAssistant) -> None:
+    """A lit poll reads the select; two off reads yield even while the select request fails."""
+    clock, on_verdict, client, _sw = make(hass, ["", ConnectError("x"), ConnectError("x")], [True, False, False])
+    await tick(hass, clock, 3)
+    on_verdict.assert_called_once_with(Verdict.YIELD)
+    assert client.get_effect_select.await_count == 1
+
+
 async def test_rejected_token_hands_off_and_stops_polling(hass: HomeAssistant) -> None:
     """A 401 on a poll awaits on_rejected once and schedules no next tick."""
     clock, on_verdict, client, sw = make(hass, [""])
