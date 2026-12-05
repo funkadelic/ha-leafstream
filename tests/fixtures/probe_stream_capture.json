@@ -1,0 +1,8458 @@
+[
+  {
+    "step": "state_shape",
+    "t": 0.06,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "state_shape",
+    "t": 0.089,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "state_shape",
+    "t": 0.121,
+    "method": "GET",
+    "path": "/state",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      },
+      "brightness": {
+        "value": 100,
+        "max": 100,
+        "min": 1
+      },
+      "hue": {
+        "value": 120,
+        "max": 360,
+        "min": 0
+      },
+      "sat": {
+        "value": 100,
+        "max": 100,
+        "min": 0
+      },
+      "ct": {
+        "value": 4700,
+        "max": 6500,
+        "min": 2200
+      },
+      "colorMode": "effect"
+    }
+  },
+  {
+    "step": "state_shape",
+    "t": 0.157,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "signal",
+    "t": 0.208,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "signal",
+    "t": 0.246,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "signal",
+    "t": 2.278,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 2.31,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 2.339,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 2.407,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "hs"
+      }
+    }
+  },
+  {
+    "step": "signal",
+    "t": 2.407,
+    "method": "NOTE",
+    "path": "signal",
+    "status": null,
+    "body": {
+      "state": "solid",
+      "selects": [
+        {
+          "select": ""
+        },
+        {
+          "select": ""
+        },
+        {
+          "select": ""
+        }
+      ],
+      "color_mode": null
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.321,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.382,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.443,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.503,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.503,
+    "method": "NOTE",
+    "path": "signal",
+    "status": null,
+    "body": {
+      "state": "scene",
+      "selects": [
+        {
+          "select": "Jolly Holiday"
+        },
+        {
+          "select": "Jolly Holiday"
+        },
+        {
+          "select": "Jolly Holiday"
+        }
+      ],
+      "color_mode": null
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.559,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "signal",
+    "t": 34.592,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.653,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.712,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.775,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.775,
+    "method": "NOTE",
+    "path": "signal",
+    "status": null,
+    "body": {
+      "state": "off",
+      "selects": [
+        {
+          "select": "Jolly Holiday"
+        },
+        {
+          "select": "Jolly Holiday"
+        },
+        {
+          "select": "Jolly Holiday"
+        }
+      ],
+      "color_mode": null
+    }
+  },
+  {
+    "step": "signal",
+    "t": 34.849,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "signal",
+    "t": 34.897,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "signal",
+    "t": 34.98,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 35.04,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 35.121,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "signal",
+    "t": 35.189,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "signal",
+    "t": 35.189,
+    "method": "NOTE",
+    "path": "signal",
+    "status": null,
+    "body": {
+      "state": "streaming",
+      "selects": [
+        {
+          "select": ""
+        },
+        {
+          "select": ""
+        },
+        {
+          "select": ""
+        }
+      ],
+      "color_mode": null
+    }
+  },
+  {
+    "step": "delta_hold",
+    "t": 40.949,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "delta_hold",
+    "t": 41.019,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "delta_hold",
+    "t": 59.269,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Is LED 0 blue and are the other pucks still red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "delta_hold",
+    "t": 59.269,
+    "method": "NOTE",
+    "path": "delta_hold",
+    "status": null,
+    "body": "y"
+  },
+  {
+    "step": "fps",
+    "t": 59.317,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "fps",
+    "t": 59.387,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "fps",
+    "t": 258.933,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks at 10 fps? [y/n]",
+      "answer": "n"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 258.933,
+    "method": "NOTE",
+    "path": "fps_level",
+    "status": null,
+    "body": {
+      "fps": 10,
+      "answer": "n",
+      "frames": 100,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 258.978,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "fps",
+    "t": 259.044,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "fps",
+    "t": 273.476,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks at 20 fps? [y/n]",
+      "answer": "n"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 273.476,
+    "method": "NOTE",
+    "path": "fps_level",
+    "status": null,
+    "body": {
+      "fps": 20,
+      "answer": "n",
+      "frames": 200,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 273.528,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "fps",
+    "t": 273.595,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "fps",
+    "t": 286.572,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks at 30 fps? [y/n]",
+      "answer": "n"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 286.572,
+    "method": "NOTE",
+    "path": "fps_level",
+    "status": null,
+    "body": {
+      "fps": 30,
+      "answer": "n",
+      "frames": 300,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 286.607,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "fps",
+    "t": 286.675,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "fps",
+    "t": 302.098,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks at 40 fps? [y/n]",
+      "answer": "n"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 302.098,
+    "method": "NOTE",
+    "path": "fps_level",
+    "status": null,
+    "body": {
+      "fps": 40,
+      "answer": "n",
+      "frames": 400,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 302.126,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "fps",
+    "t": 302.195,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "fps",
+    "t": 314.924,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks at 60 fps? [y/n]",
+      "answer": "n"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 314.924,
+    "method": "NOTE",
+    "path": "fps_level",
+    "status": null,
+    "body": {
+      "fps": 60,
+      "answer": "n",
+      "frames": 600,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "fps",
+    "t": 314.925,
+    "method": "NOTE",
+    "path": "fps_choice",
+    "status": null,
+    "body": {
+      "highest_clean": 60,
+      "default": 45
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 314.966,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 315.034,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "chunk",
+    "t": 415.271,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 415.271,
+    "method": "NOTE",
+    "path": "chunk_size",
+    "status": null,
+    "body": {
+      "size": 150,
+      "bytes": 1202,
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 415.325,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 415.366,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "chunk",
+    "t": 427.203,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 427.203,
+    "method": "NOTE",
+    "path": "chunk_size",
+    "status": null,
+    "body": {
+      "size": 183,
+      "bytes": 1466,
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 427.241,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 427.309,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "chunk",
+    "t": 472.406,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 472.407,
+    "method": "NOTE",
+    "path": "chunk_size",
+    "status": null,
+    "body": {
+      "size": 184,
+      "bytes": 1474,
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 472.446,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 472.513,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "chunk",
+    "t": 483.853,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter or missing pucks? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "chunk",
+    "t": 483.853,
+    "method": "NOTE",
+    "path": "chunk_size",
+    "status": null,
+    "body": {
+      "size": 300,
+      "bytes": 2402,
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 483.916,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 483.981,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 486.523,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 486.556,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.092,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.125,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.513,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.547,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.616,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.671,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.721,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 487.757,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 557.558,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 561.752,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 561.752,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 1,
+      "arm": "polled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 561.8,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 561.868,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 565.4,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 565.433,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 565.489,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 565.523,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 565.6,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 565.647,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 571.005,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 573.645,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 573.645,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 1,
+      "arm": "unpolled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 573.679,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 573.747,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 576.295,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 576.352,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 576.89,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 576.952,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 577.489,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 577.527,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.061,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.122,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.27,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.302,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.359,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.393,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.45,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 578.482,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 581.244,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 584.959,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 584.959,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 2,
+      "arm": "polled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 584.994,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 585.059,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 589.58,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 589.641,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 589.7,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 589.76,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 589.791,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 589.85,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 595.532,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 598.12,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 598.12,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 2,
+      "arm": "unpolled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 598.164,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 598.232,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 600.773,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 600.807,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 601.345,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 601.408,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 601.944,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 601.982,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 602.513,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 602.548,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 603.083,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 603.117,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 603.653,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 603.686,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 604.223,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 604.288,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 604.823,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 604.856,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.394,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.426,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.762,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.816,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.874,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.938,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 605.993,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 606.027,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 608.448,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 610.443,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 610.443,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 5,
+      "arm": "polled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 610.493,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 610.56,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 618.084,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 618.118,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 618.173,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 618.206,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 618.263,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 618.297,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 619.773,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 621.694,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 621.694,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 5,
+      "arm": "unpolled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 621.745,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 621.814,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 624.353,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 624.395,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 624.923,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 624.956,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 625.493,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 625.526,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 626.063,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 626.097,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 626.633,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 626.696,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 627.233,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 627.271,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 627.803,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 627.836,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 628.377,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 628.442,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 628.973,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 629.036,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 629.577,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 629.637,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 630.174,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 630.239,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 630.773,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 630.806,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 631.345,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 631.406,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 631.944,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 632.005,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 632.544,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 632.578,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 633.113,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 633.147,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 633.683,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 633.716,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.254,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.322,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.373,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.407,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.462,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.497,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.554,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 634.592,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 636.665,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 638.846,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 638.846,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 10,
+      "arm": "polled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 638.873,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 638.94,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 651.473,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 651.534,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 651.564,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 651.597,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 651.651,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 651.687,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 657.927,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 659.247,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 659.247,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 10,
+      "arm": "unpolled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 659.278,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 659.35,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 661.887,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 661.921,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 662.461,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 662.519,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 663.057,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 663.12,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 663.658,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 663.718,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 664.257,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 664.291,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 664.827,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 664.86,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 665.397,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 665.431,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 665.969,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 666.03,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 666.567,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 666.602,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 667.138,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 667.2,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 667.737,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 667.776,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 668.308,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 668.367,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 668.907,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 668.94,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 669.477,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 669.54,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 670.077,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 670.112,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 670.647,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 670.681,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 671.218,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 671.26,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 671.817,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 671.849,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 672.389,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 672.448,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 672.988,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 673.048,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 673.587,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 673.621,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 674.161,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 674.224,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 674.756,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 674.79,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 675.328,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 675.392,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 675.927,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 675.963,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 676.497,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 676.56,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 677.096,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 677.13,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 677.667,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 677.707,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 678.237,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 678.271,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 678.808,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 678.842,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 679.378,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 679.439,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 679.976,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 680.009,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 680.547,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 680.584,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 681.119,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 681.182,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 681.717,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 681.75,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 682.289,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 682.357,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 682.887,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 682.922,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 683.457,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 683.491,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 684.027,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 684.06,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 684.598,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 684.664,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 685.196,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 685.231,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 685.766,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 685.802,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 686.336,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 686.37,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 686.907,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 686.973,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 687.506,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 687.57,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 688.107,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 688.141,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 688.677,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 688.72,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 689.247,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 689.281,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 689.817,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 689.862,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 690.417,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 690.451,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 690.986,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.019,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.557,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.59,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.888,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.922,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 691.979,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 692.04,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 692.096,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 692.131,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 696.261,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 697.982,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 697.983,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 30,
+      "arm": "polled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 698.034,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "silence",
+    "t": 698.079,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "silence",
+    "t": 730.62,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 730.652,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 730.711,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 730.774,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 730.83,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "silence",
+    "t": 730.892,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 120,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "silence",
+    "t": 737.617,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights keep the green frame? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 744.525,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights turn red? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "silence",
+    "t": 744.525,
+    "method": "NOTE",
+    "path": "silence_gap",
+    "status": null,
+    "body": {
+      "gap": 30,
+      "arm": "unpolled",
+      "held": "y",
+      "frames_apply": "y"
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 744.57,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 744.64,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "state_off_live",
+    "t": 747.691,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "state_off_live",
+    "t": 747.751,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 747.812,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 748.86,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 748.919,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 751.115,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 751.168,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 752.233,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 752.278,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 753.333,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 753.389,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 754.438,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 754.503,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 755.549,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 755.609,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 756.661,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": false
+      }
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 756.718,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 784.555,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Did the lights go dark and stay dark while frames kept coming? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 784.555,
+    "method": "NOTE",
+    "path": "off_live",
+    "status": null,
+    "body": {
+      "answer": "y",
+      "frames": 675,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0x0"
+    }
+  },
+  {
+    "step": "state_off_live",
+    "t": 784.605,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "poll_disturb",
+    "t": 784.657,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 784.721,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "poll_disturb",
+    "t": 784.788,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 784.862,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 789.903,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 789.963,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 795.003,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 795.061,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 800.105,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 800.165,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 858.606,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score 0 (none) to 3 (bad)?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 858.641,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 858.704,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "poll_disturb",
+    "t": 897.127,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score 0 (none) to 3 (bad)?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 897.195,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 897.259,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "poll_disturb",
+    "t": 897.317,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 897.369,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 902.416,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 902.469,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 907.51,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 907.545,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 912.581,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 912.641,
+    "method": "GET",
+    "path": "/state/on",
+    "status": 200,
+    "body": {
+      "on": {
+        "value": true
+      }
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 921.541,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score 0 (none) to 3 (bad)?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 921.58,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 921.649,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "poll_disturb",
+    "t": 948.797,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score 0 (none) to 3 (bad)?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "poll_disturb",
+    "t": 948.797,
+    "method": "NOTE",
+    "path": "poll_disturb_scores",
+    "status": null,
+    "body": [
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  {
+    "step": "poll_disturb",
+    "t": 948.797,
+    "method": "NOTE",
+    "path": "poll_disturb_arms",
+    "status": null,
+    "body": [
+      "polled",
+      "unpolled",
+      "polled",
+      "unpolled"
+    ]
+  },
+  {
+    "step": "poll_disturb",
+    "t": 948.798,
+    "method": "NOTE",
+    "path": "poll_disturb_means",
+    "status": null,
+    "body": {
+      "unpolled": 0.0,
+      "polled": 0.0
+    }
+  },
+  {
+    "step": "wled_count",
+    "t": 0.055,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "wled_count",
+    "t": 125.952,
+    "method": "NOTE",
+    "path": "wled_count",
+    "status": null,
+    "body": {
+      "static_packets_per_second": 65.6,
+      "last_packet_after_off_s": 0.7
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 0.041,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 0.109,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "dscp",
+    "t": 96.584,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Now run tcpdump -vni any udp port 60222 in the other shell. Do the lines show tos 0xa0? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 96.584,
+    "method": "NOTE",
+    "path": "dscp_wire",
+    "status": null,
+    "body": {
+      "marked": true,
+      "frames": 675,
+      "late": 0,
+      "max_lag_ms": 0.0,
+      "tos": "0xa0"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 128.837,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Start the download on the second device if it is not running. Type what it is and the AP model, then Enter",
+      "answer": ""
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 128.877,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 128.967,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "dscp",
+    "t": 162.093,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 162.123,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 162.19,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "dscp",
+    "t": 187.256,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 187.292,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 187.36,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "dscp",
+    "t": 212.3,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 212.348,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 212.418,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "dscp",
+    "t": 237.028,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "dscp",
+    "t": 237.028,
+    "method": "NOTE",
+    "path": "dscp_scores",
+    "status": null,
+    "body": [
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  {
+    "step": "dscp",
+    "t": 237.028,
+    "method": "NOTE",
+    "path": "dscp_arms",
+    "status": null,
+    "body": [
+      "plain",
+      "cs5",
+      "plain",
+      "cs5"
+    ]
+  },
+  {
+    "step": "dscp",
+    "t": 237.028,
+    "method": "NOTE",
+    "path": "dscp_means",
+    "status": null,
+    "body": {
+      "cs5": 0.0,
+      "plain": 0.0
+    }
+  },
+  {
+    "step": "transition",
+    "t": 237.071,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 251.753,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Is the download on the second device still running? [y/n]",
+      "answer": "y"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 251.802,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 251.843,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 279.814,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 309.782,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 309.823,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 309.891,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 327.115,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 331.345,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 331.398,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 331.465,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 344.232,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 346.316,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 346.316,
+    "method": "NOTE",
+    "path": "transition_fast_scores",
+    "status": null,
+    "body": [
+      {
+        "stutter": "0",
+        "smear": "0"
+      },
+      {
+        "stutter": "0",
+        "smear": "0"
+      },
+      {
+        "stutter": "0",
+        "smear": "0"
+      }
+    ]
+  },
+  {
+    "step": "transition",
+    "t": 346.316,
+    "method": "NOTE",
+    "path": "transition_fast_order",
+    "status": null,
+    "body": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "step": "transition",
+    "t": 346.367,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 346.437,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 364.88,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 371.322,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 371.36,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 371.429,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 390.748,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 395.224,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 395.271,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  },
+  {
+    "step": "transition",
+    "t": 395.338,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "transition",
+    "t": 410.459,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 413.084,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": {
+      "prompt": "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?",
+      "answer": "0"
+    }
+  },
+  {
+    "step": "transition",
+    "t": 413.084,
+    "method": "NOTE",
+    "path": "transition_slow_scores",
+    "status": null,
+    "body": [
+      {
+        "stutter": "0",
+        "smear": "0"
+      },
+      {
+        "stutter": "0",
+        "smear": "0"
+      },
+      {
+        "stutter": "0",
+        "smear": "0"
+      }
+    ]
+  },
+  {
+    "step": "transition",
+    "t": 413.084,
+    "method": "NOTE",
+    "path": "transition_slow_order",
+    "status": null,
+    "body": [
+      0,
+      2,
+      1
+    ]
+  }
+]

@@ -81,7 +81,7 @@ async def _frame(hass: HomeAssistant, enabler: StreamEnabler) -> None:
 async def test_failed_put_waits_for_cooldown(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A failed PUT backs off 5 s, logs once per streak, and recovery logs one info line."""
+    """A failed PUT backs off 5 s then 10 s, logs once per streak, and recovery logs one info line."""
     _script(aioclient_mock, [500, 500, 204])
     clock = Clock()
     on_enabled = Mock()
@@ -103,7 +103,11 @@ async def test_failed_put_waits_for_cooldown(
     assert _puts(aioclient_mock) == 2
     assert [r.levelno for r in caplog.records] == [logging.WARNING, logging.DEBUG]
 
-    clock.now += 5
+    clock.now += 9
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 2
+
+    clock.now += 1
     await _frame(hass, enabler)
     assert _puts(aioclient_mock) == 3
     assert enabler.enabled
@@ -144,10 +148,8 @@ async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_
     assert enabler.enabled
 
 
-async def test_auth_rejection_stops_and_reloads_once(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
-) -> None:
-    """A 401 logs once, awaits on_rejected, schedules one reload, and no later frame sends."""
+async def test_auth_rejection_hands_off_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 401 awaits on_rejected once and no later frame sends; logging and the reload are the bridge's job."""
     _script(aioclient_mock, [401])
     clock = Clock()
     on_rejected = AsyncMock()
@@ -160,6 +162,72 @@ async def test_auth_rejection_stops_and_reloads_once(
 
     assert _puts(aioclient_mock) == 1
     on_rejected.assert_awaited_once_with()
-    reload.assert_called_once_with(enabler._entry.entry_id)
-    assert [r.levelno for r in caplog.records if r.name.endswith("enabler")] == [logging.ERROR]
+    reload.assert_not_called()
     assert not enabler.enabled
+
+
+async def test_backoff_doubles_to_the_cap(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Retries start exactly at 5, 10, 20, 40, 60 and 60 s after each failure, and not a tick earlier."""
+    _script(aioclient_mock, [500] * 6)
+    clock = Clock()
+    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+
+    for puts, at in enumerate([100, 105, 115, 135, 175, 235], start=1):
+        if puts > 1:
+            clock.now = at - 0.001
+            await _frame(hass, enabler)
+            assert _puts(aioclient_mock) == puts - 1
+        clock.now = at
+        await _frame(hass, enabler)
+        assert _puts(aioclient_mock) == puts
+
+
+async def test_backoff_restarts_at_five_seconds_after_success_and_reset(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Success, and reset(), each put the next failure back on the 5 s delay."""
+    _script(aioclient_mock, [500, 500, 204, 500, 500, 500, 500])
+    clock = Clock()
+    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+
+    await _frame(hass, enabler)
+    clock.now += 5
+    await _frame(hass, enabler)
+    clock.now += 10
+    await _frame(hass, enabler)
+    assert enabler.enabled
+
+    enabler.enabled = False
+    await _frame(hass, enabler)
+    clock.now += 4.999
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 4
+    clock.now += 0.001
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 5
+
+    enabler.reset()
+    await _frame(hass, enabler)
+    clock.now += 5
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 7
+
+
+async def test_reset_cancels_an_inflight_put(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A reset mid-PUT means that PUT never enables; the next frame starts a fresh one at once."""
+    gate = asyncio.Event()
+    _script(aioclient_mock, [204, 204], gate)
+    on_enabled = Mock()
+    enabler = _enabler(hass, Clock(), on_enabled, AsyncMock())
+
+    enabler.on_frame()
+    await asyncio.sleep(0)
+    enabler.reset()
+    gate.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    on_enabled.assert_not_called()
+    assert not enabler.enabled
+
+    await _frame(hass, enabler)
+    assert (_puts(aioclient_mock), enabler.enabled) == (2, True)
+    on_enabled.assert_called_once_with()

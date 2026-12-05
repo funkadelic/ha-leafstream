@@ -16,7 +16,11 @@ from custom_components.leafstream.const import (
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
+    CONF_TRANSITION,
+    DEFAULT_MAX_FPS,
+    DEFAULT_TRANSITION,
     DOMAIN,
+    MAX_FPS_MAX,
 )
 
 from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
@@ -49,10 +53,18 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, mock_controller: Aio
         CONF_LED_COUNT: load_fixture("get_length.json")["numLEDs"],
         CONF_MODEL: load_fixture("get_root.json")["model"],
         CONF_MAPPER: "index",
+        CONF_TRANSITION: DEFAULT_TRANSITION,
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.mapper.led_count == load_fixture("get_length.json")["numLEDs"]
+
+
+async def test_form_default_fps_is_stored(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Leaving max FPS at the form default stores the measured default."""
+    user_input = {k: v for k, v in USER_INPUT.items() if k != CONF_MAX_FPS}
+    result = await _submit(hass, user_input)
+    assert result["data"][CONF_MAX_FPS] == DEFAULT_MAX_FPS
 
 
 async def _submit(hass: HomeAssistant, user_input: dict[str, Any] = USER_INPUT) -> dict[str, Any]:
@@ -210,12 +222,12 @@ async def test_port_out_of_range_is_rejected(hass: HomeAssistant, mock_controlle
 
 @pytest.mark.parametrize(
     ("port", "fps", "stored_fps"),
-    [(1, 1, 1), (65535, 60, 60), (4048, 0, 1), (4048, 61, 60)],
+    [(1, 1, 1), (65535, MAX_FPS_MAX, MAX_FPS_MAX), (4048, 0, 1), (4048, MAX_FPS_MAX + 1, MAX_FPS_MAX)],
 )
 async def test_limits_are_applied_and_stored_as_int(
     hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int, fps: int, stored_fps: int
 ) -> None:
-    """Ports are accepted at the edges and FPS is clamped to 1 to 60."""
+    """Ports are accepted at the edges and FPS is clamped to 1 up to the measured ceiling."""
     result = await _submit(hass, {**USER_INPUT, CONF_PORT: port, CONF_MAX_FPS: fps})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_PORT] == port

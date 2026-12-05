@@ -3,9 +3,10 @@
 import logging
 import socket
 from dataclasses import dataclass
+from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -15,6 +16,8 @@ from .client import AuthError, ConnectError, NanoleafClient
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 
 _LOGGER = logging.getLogger(__name__)
+
+PLATFORMS: Final = [Platform.SWITCH]
 
 
 @dataclass(frozen=True)
@@ -58,9 +61,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     except OSError as err:
         raise ConfigEntryNotReady(f"cannot open the UDP sockets (DDP port {entry.data[CONF_PORT]})") from err
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)
+    # The restore lands inside this await, so the bridge stays paused until then.
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if not bridge.pause_set:
+        bridge.set_paused(False)  # no Paused switch was added, so nothing else would un-pause
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> bool:
     """Unload a config entry."""
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
