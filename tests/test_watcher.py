@@ -257,18 +257,23 @@ async def test_yield_holds_until_wled_idles(
 
 
 @pytest.mark.usefixtures("socket_enabled", "fast")
-async def test_pause_toggle_clears_a_yield(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Pausing and resuming after a scene pick re-arms with a fresh display PUT."""
+@pytest.mark.parametrize(
+    ("services", "after"), [(["turn_on", "turn_off"], (2, 2)), (["turn_off"], (1, 1))], ids=["toggle", "noop_off"]
+)
+async def test_pause_toggle_clears_a_yield(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, services: list[str], after: tuple[int, int]
+) -> None:
+    """Pausing and resuming after a scene pick re-arms; turning off an already-off switch keeps the yield."""
     entry = await yielded(hass, aioclient_mock, [ON, ON, ON], SCENE)
     await assert_latched(hass, aioclient_mock, entry)
 
     entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_paused")
     assert entity_id is not None
-    await turn(hass, entity_id, "turn_on")
-    await turn(hass, entity_id, "turn_off")
+    for service in services:
+        await turn(hass, entity_id, service)
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await settle(hass)
-    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == after
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
