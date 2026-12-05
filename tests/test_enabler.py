@@ -148,10 +148,8 @@ async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_
     assert enabler.enabled
 
 
-async def test_auth_rejection_stops_and_reloads_once(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
-) -> None:
-    """A 401 logs once, awaits on_rejected, schedules one reload, and no later frame sends."""
+async def test_auth_rejection_hands_off_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 401 awaits on_rejected once and no later frame sends; logging and the reload are the bridge's job."""
     _script(aioclient_mock, [401])
     clock = Clock()
     on_rejected = AsyncMock()
@@ -164,8 +162,7 @@ async def test_auth_rejection_stops_and_reloads_once(
 
     assert _puts(aioclient_mock) == 1
     on_rejected.assert_awaited_once_with()
-    reload.assert_called_once_with(enabler._entry.entry_id)
-    assert [r.levelno for r in caplog.records if r.name.endswith("enabler")] == [logging.ERROR]
+    reload.assert_not_called()
     assert not enabler.enabled
 
 

@@ -1,11 +1,13 @@
 """Tests for the streaming watcher: classification, the poll tick, and recovery end to end."""
 
 import asyncio
+import logging
 from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -14,11 +16,11 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge, watcher
-from custom_components.leafstream.client import ConnectError
+from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, Verdict, classify
 
-from .conftest import LOCAL, base_url, calls
+from .conftest import LOCAL, base_url, calls, register_controller
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
 from .test_pacer import FakeClock
 from .test_switch import sent, settle, turn
@@ -54,7 +56,7 @@ def make(
     client.get_effect_select.side_effect = select
     client.get_power.side_effect = power or [True] * len(select)
     clock, on_verdict = FakeClock(), Mock()
-    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, clock=clock)
+    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, AsyncMock(), clock=clock)
     stream_watcher.start()
     return clock, on_verdict, client, stream_watcher
 
@@ -107,6 +109,16 @@ async def test_single_off_read_waits_and_two_yield(hass: HomeAssistant) -> None:
     on_verdict.assert_not_called()
     await tick(hass, clock)
     on_verdict.assert_called_once_with(Verdict.YIELD)
+
+
+async def test_rejected_token_hands_off_and_stops_polling(hass: HomeAssistant) -> None:
+    """A 401 on a poll awaits on_rejected once and schedules no next tick."""
+    clock, on_verdict, client, sw = make(hass, [""])
+    client.get_power.side_effect = AuthError("x")
+    await tick(hass, clock, 2)
+    sw._on_rejected.assert_awaited_once_with()  # type: ignore[attr-defined]
+    assert len(clock.calls) == 1
+    on_verdict.assert_not_called()
 
 
 async def test_stop_cancels_pending_tick_and_inflight_poll(hass: HomeAssistant) -> None:
@@ -279,3 +291,35 @@ async def test_no_polls_before_streaming_or_once_idle_or_paused(
     await asyncio.sleep(0.2)
     assert polls(aioclient_mock) == before
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled", "fast")
+async def test_poll_401_stops_and_reloads_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], caplog: pytest.LogCaptureFixture
+) -> None:
+    """A token rejected on a poll stops the bridge and reloads once, into the auth-failed state."""
+    entry = await load(hass, aioclient_mock)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, root_status=401)
+    reloading = asyncio.Event()
+    schedule = hass.config_entries.async_schedule_reload
+
+    def spy(entry_id: str) -> None:
+        reloading.set()
+        schedule(entry_id)
+
+    with patch.object(hass.config_entries, "async_schedule_reload", side_effect=spy) as reload_spy:
+        await send_ddp(entry.data[CONF_PORT], FRAME)
+        assert await arrives(receiver) == FULL
+        async with asyncio.timeout(2):
+            await reloading.wait()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await asyncio.sleep(0.1)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    # One poll's GET / and the reload's GET /; the select is never read.
+    assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/"), polls(aioclient_mock) - 2) == (1, 2, 0)
+    assert [r.levelno for r in caplog.records if "rejected the token" in r.getMessage()] == [logging.ERROR]
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.1)
