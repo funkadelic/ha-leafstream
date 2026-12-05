@@ -44,6 +44,7 @@ class Bridge:
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
         self._paused = True  # until the Paused switch's restored state says otherwise
         self.pause_set = False
+        self._yielded = False  # a scene pick or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
 
     async def async_start(self) -> None:
@@ -70,6 +71,8 @@ class Bridge:
         if self._paused:
             self._held = (frame, self._loop.time())
             return
+        if self._yielded:
+            return
         self._pacer.submit(frame)
         self._enabler.on_frame()
 
@@ -86,16 +89,19 @@ class Bridge:
         self._watcher.start()
 
     def _on_verdict(self, verdict: Verdict) -> None:
-        """A reboot re-arms through the next frame's display PUT."""
+        """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
+        self._yielded = verdict is Verdict.YIELD
         self._release()
 
     def _on_idle(self) -> None:
+        self._yielded = False
         self._release()
         self._held = None
 
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
         self.pause_set = True
+        self._yielded = False
         was_paused, self._paused = self._paused, paused
         if paused:
             self._release()
