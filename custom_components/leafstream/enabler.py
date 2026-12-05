@@ -42,11 +42,12 @@ class StreamEnabler:
         self._delay = BACKOFF_BASE
         self._task: asyncio.Task[None] | None = None
 
-    def reset(self) -> None:
-        """Forget the enabled state and cancel any in-flight PUT, so the next frame starts a new one."""
+    def reset(self, *, forget_backoff: bool = False) -> None:
+        """Forget the enabled state and cancel any in-flight PUT; a failure backoff holds unless forgotten."""
         self.enabled = False
-        self._next_at = 0.0
-        self._delay = BACKOFF_BASE
+        if forget_backoff:
+            self._next_at = 0.0
+            self._delay = BACKOFF_BASE
         if self._task is not None:
             self._task.cancel()
             self._task = None

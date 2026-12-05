@@ -136,7 +136,7 @@ class Bridge:
         if not was_paused:
             return  # a no-op resume keeps any yield
         self._yielded = False
-        self._enabler.reset()
+        self._enabler.reset(forget_backoff=True)  # an explicit resume retries at once
         held, self._held = self._held, None
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
             self._pacer.submit(held[0])
