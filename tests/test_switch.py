@@ -135,6 +135,20 @@ async def test_switch_disabled_at_runtime_while_paused_streams(hass: HomeAssista
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize("restored", [STATE_ON, "off"])
+async def test_switch_removed_streams(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, restored: str) -> None:
+    """Removing the switch from the registry leaves the bridge streaming, paused or not."""
+    entry, entity_id = await setup(hass, aioclient_mock, restored)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await settle(hass)
+
+    er.async_get(hass).async_remove(entity_id)
+    await settle(hass)
+    assert hass.states.get(entity_id) is None
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_switch_disabled_at_runtime_while_off_changes_nothing(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:

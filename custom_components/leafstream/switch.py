@@ -44,6 +44,11 @@ class PauseSwitch(LeafstreamEntity, SwitchEntity, RestoreEntity):
         if self.is_on and disabled_by not in (None, er.RegistryEntryDisabler.CONFIG_ENTRY):
             self._bridge.set_paused(False)
 
+    async def async_removed_from_registry(self) -> None:
+        """Un-pause when the switch is deleted while on; HA clears registry_entry before the removal above."""
+        if self.is_on:
+            self._bridge.set_paused(False)
+
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Pause."""
         self._set(True)
