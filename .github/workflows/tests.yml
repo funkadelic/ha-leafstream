@@ -17,6 +17,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # id-token lets the Sonar auth step trade the job's OIDC token for a
     # short-lived analysis token, so no Sonar secret is stored.
     permissions:

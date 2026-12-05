@@ -19,6 +19,7 @@ concurrency:
 jobs:
   validate-hacs:
     runs-on: "ubuntu-latest"
+    timeout-minutes: 10
     steps:
       # Pinned to a commit rather than @main so a repointed branch cannot
       # change what runs here; refresh by hand when HACS validation needs to move.
