@@ -144,3 +144,13 @@ async def test_async_stop_twice(hass: HomeAssistant, mock_controller: AiohttpCli
 
     await entry.runtime_data.bridge.async_stop()
     await entry.runtime_data.bridge.async_stop()
+
+
+async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """A host that does not resolve retries, and the reason names the host, not the port."""
+    entry = add_entry(hass, free_udp_port())
+    with patch.object(bridge, "open_sender", side_effect=socket.gaierror("no such host")):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.reason == "cannot resolve the controller host"

@@ -140,3 +140,10 @@ async def test_enable_streaming_errors(
 
     assert type(excinfo.value) is error
     _assert_no_token(excinfo.value, caplog)
+
+
+@pytest.mark.parametrize("host", ["2001:db8::5", "[2001:db8::5]"])
+async def test_ipv6_host_is_bracketed(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, host: str) -> None:
+    """An IPv6 literal, bare or bracketed, reaches the controller at a valid URL."""
+    aioclient_mock.get(f"http://[2001:db8::5]:16021/api/v1/{TOKEN}/length", json={"numLEDs": 3})
+    assert await NanoleafClient(async_get_clientsession(hass), host, TOKEN).get_length() == 3

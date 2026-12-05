@@ -45,6 +45,8 @@ class NanoleafClient:
     def __init__(self, session: aiohttp.ClientSession, host: str, token: str) -> None:
         """Keep the session and the token-bearing base URL private."""
         self._session = session
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"  # IPv6 literal
         self._base = f"http://{host}:{HTTP_PORT}/api/v1/{token}"
 
     async def get_info(self) -> NanoleafInfo:

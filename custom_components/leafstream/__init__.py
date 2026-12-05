@@ -1,6 +1,7 @@
 """Stream WLED effects to Nanoleaf Essentials lights."""
 
 import logging
+import socket
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
@@ -52,6 +53,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     entry.async_on_unload(bridge.async_stop)
     try:
         await bridge.async_start()
+    except socket.gaierror:
+        raise ConfigEntryNotReady("cannot resolve the controller host") from None
     except OSError as err:
         raise ConfigEntryNotReady(f"cannot listen on UDP port {entry.data[CONF_PORT]}") from err
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)

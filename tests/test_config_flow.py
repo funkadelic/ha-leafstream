@@ -109,7 +109,6 @@ async def test_form_recovers_and_keeps_entered_values(hass: HomeAssistant, aiocl
     [
         ({"model": "NL22"}, {"numLEDs": 10}, "unsupported_model", "NL22"),
         ({"panelLayout": {}}, {"numLEDs": 10}, "unsupported_model", "NL73K3"),
-        ({}, {"numLEDs": 0}, "no_leds", "NL73K3"),
     ],
 )
 async def test_unsupported_controller_aborts(
@@ -120,12 +119,35 @@ async def test_unsupported_controller_aborts(
     reason: str,
     model: str,
 ) -> None:
-    """Panel models, panel layouts and zero LEDs abort with a reason and the model."""
+    """Panel models and panel layouts abort with a reason and the model."""
     register_controller(aioclient_mock, root={**load_fixture("get_root.json"), **root}, length=length)
     result = await _submit(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == reason
     assert result["description_placeholders"] == {"model": model}
+
+
+async def test_zero_leds_shows_error_and_can_resubmit(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Zero LEDs is temporary: the form shows no_leds and a later submit succeeds."""
+    register_controller(aioclient_mock, length={"numLEDs": 0})
+    result = await _submit(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_leds"}
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize("host", ["http://192.0.2.1", "192.0.2.1:16021", "192.0.2.1/api"])
+async def test_host_with_scheme_port_or_path_is_rejected(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, host: str
+) -> None:
+    """Only a bare host is accepted, and nothing is sent to the controller."""
+    result = await _submit(hass, {**USER_INPUT, CONF_HOST: host})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_host"}
+    assert aioclient_mock.call_count == 0
 
 
 async def test_second_flow_is_refused(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:

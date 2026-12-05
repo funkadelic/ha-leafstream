@@ -54,13 +54,19 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
+            if "/" in host or host.count(":") == 1:
+                # A scheme, path or port; IPv6 literals have two or more colons.
+                errors["base"] = "invalid_host"
+                return self._show_form(user_input, errors)
             client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])
             try:
                 info = await client.get_info()
                 led_count = await client.get_length()
                 select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
             except UnsupportedDevice as err:
-                return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
+                if err.reason != "no_leds":
+                    return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
+                errors["base"] = "no_leds"
             except AuthError:
                 errors["base"] = "invalid_auth"
             except ConnectError:
@@ -80,5 +86,8 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_MAPPER: MAPPER_INDEX,
                     },
                 )
+        return self._show_form(user_input, errors)
+
+    def _show_form(self, user_input: dict[str, Any] | None, errors: dict[str, str]) -> ConfigFlowResult:
         schema = self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input)
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

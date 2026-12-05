@@ -18,12 +18,13 @@
       }
     },
     "abort": {
-      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
-      "no_leds": "The controller reports no lights. Power-cycle it with the light strings connected, then try again."
+      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet."
     },
     "error": {
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
-      "invalid_auth": "The controller rejected this token."
+      "invalid_auth": "The controller rejected this token.",
+      "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
+      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again."
     }
   }
 }
