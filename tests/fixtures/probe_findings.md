@@ -68,7 +68,7 @@ A walking puck streamed for 10 s at each level, one question per level: stutter 
 - 40 fps: 400 frames, no stutter.
 - 60 fps: 600 frames, no stutter.
 
-Sender lag was 0 ms and no frame went out late at any level. The highest clean level is 60, so the ceiling is 60 and the default is floor(0.75 x 60) = 45.
+Sender lag was 0 ms and no frame went out late at any level. The highest tested level, 60, was clean, so the ceiling is set at 60 and the default is floor(0.75 x 60) = 45. No rate above 60 was tested, so 60 is a cap, not a measured limit.
 
 The walker moves one puck every 0.3 s, so a run is many identical frames. It cannot show frames the controller skips silently. The default of 45 follows the rule, so a fast WLED effect was checked live at 45 (answered): it looked smooth with no missing pucks, so the default stays. See Live confirmation.
 
@@ -92,7 +92,7 @@ At every gap and in both arms the pucks held green through the silence and turne
 
 In the polled arm `effects/select` read empty on all 115 polls, and `colorMode` read `effect` on all of them. It never changed during or after a gap.
 
-The keyframe interval is the 1.0 s cap because frames applied after every gap in both arms.
+The keyframe interval stays at 1.0 s as a design choice. This step sent no frames during the gap and a full frame after it, so it shows the controller holds a frame and takes a full frame after up to 30 s of silence; it does not measure how often a full frame is needed.
 
 ## Streaming-active signal (answered)
 

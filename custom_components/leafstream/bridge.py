@@ -97,7 +97,7 @@ class Bridge:
         self._enabler.on_frame()
 
     def _release(self) -> None:
-        """Go silent: nothing is sent and the next frame re-arms with a fresh display PUT."""
+        """Go silent: nothing is sent and the next eligible frame re-arms with a fresh display PUT."""
         self._pacer.hold()
         self._enabler.reset()
         self._delta.reset()
