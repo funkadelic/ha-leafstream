@@ -64,6 +64,7 @@ class Bridge:
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
+        self._enabler.stop()  # a PUT answered after this would restart the watcher
         self._idle.cancel()
         self._watcher.stop()
         self._recheck.stop()

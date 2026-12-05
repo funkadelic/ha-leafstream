@@ -51,6 +51,11 @@ class StreamEnabler:
             self._task.cancel()
             self._task = None
 
+    def stop(self) -> None:
+        """Cancel any in-flight PUT and start no more."""
+        self._stopped = True
+        self.reset()
+
     def on_frame(self) -> None:
         """Called per emitted frame; starts an enable attempt when one is due."""
         if self._stopped or self.enabled or self._running or self._clock() < self._next_at:
@@ -73,6 +78,7 @@ class StreamEnabler:
             await self._client.enable_streaming()
         except AuthError:
             self._stopped = True
+            self._task = None  # a reset() during the hand-off would otherwise cancel it
             await self._on_rejected()
         except ConnectError:
             self._next_at = self._next_attempt(self._clock())
