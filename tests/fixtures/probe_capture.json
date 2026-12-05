@@ -1,0 +1,446 @@
+[
+  {
+    "step": "info",
+    "t": 0.04,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "info",
+    "t": 0.096,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 90
+    }
+  },
+  {
+    "step": "info",
+    "t": 0.128,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "badtoken",
+    "t": 0.184,
+    "method": "GET",
+    "path": "/",
+    "status": 401,
+    "body": ""
+  },
+  {
+    "step": "display",
+    "t": 0.216,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "display",
+    "t": 0.25,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 90
+    }
+  },
+  {
+    "step": "display",
+    "t": 4.695,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "display",
+    "t": 6.699,
+    "method": "NOTE",
+    "path": "udp",
+    "status": null,
+    "body": {
+      "frames": 20,
+      "datagrams_per_frame": 1,
+      "leds": 90
+    }
+  },
+  {
+    "step": "display",
+    "t": 6.754,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "display",
+    "t": 6.793,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "off",
+    "t": 6.847,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "off",
+    "t": 6.907,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "off",
+    "t": 6.965,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 90
+    }
+  },
+  {
+    "step": "off",
+    "t": 18.797,
+    "method": "PUT",
+    "path": "/effects",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "off",
+    "t": 20.801,
+    "method": "NOTE",
+    "path": "udp",
+    "status": null,
+    "body": {
+      "frames": 20,
+      "datagrams_per_frame": 1,
+      "leds": 90
+    }
+  },
+  {
+    "step": "off",
+    "t": 20.86,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": ""
+    }
+  },
+  {
+    "step": "off",
+    "t": 20.892,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "off",
+    "t": 27.124,
+    "method": "NOTE",
+    "path": "answer",
+    "status": null,
+    "body": "y"
+  },
+  {
+    "step": "off",
+    "t": 27.168,
+    "method": "PUT",
+    "path": "/state",
+    "status": 204,
+    "body": ""
+  },
+  {
+    "step": "scene",
+    "t": 98.628,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "scene",
+    "t": 98.69,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "reboot",
+    "t": 109.232,
+    "method": "GET",
+    "path": "/",
+    "status": null,
+    "body": "TimeoutError"
+  },
+  {
+    "step": "reboot",
+    "t": 121.86,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "reboot",
+    "t": 121.86,
+    "method": "NOTE",
+    "path": "unreachable_seconds",
+    "status": null,
+    "body": 12.628
+  },
+  {
+    "step": "reboot",
+    "t": 121.97,
+    "method": "GET",
+    "path": "/effects/select",
+    "status": 200,
+    "body": {
+      "select": "Jolly Holiday"
+    }
+  },
+  {
+    "step": "reboot",
+    "t": 122.07,
+    "method": "GET",
+    "path": "/",
+    "status": 200,
+    "body": {
+      "name": "Nanoleaf Lights",
+      "serialNo": "S0000000000",
+      "manufacturer": "Nanoleaf",
+      "firmwareVersion": "5.2.59",
+      "hardwareVersion": "1.2.0",
+      "model": "NL73K3",
+      "state": {
+        "on": {
+          "value": true
+        },
+        "brightness": {
+          "value": 100,
+          "max": 100,
+          "min": 1
+        },
+        "hue": {
+          "value": 0,
+          "max": 360,
+          "min": 0
+        },
+        "sat": {
+          "value": 100,
+          "max": 100,
+          "min": 0
+        },
+        "ct": {
+          "value": 4700,
+          "max": 6500,
+          "min": 2200
+        },
+        "colorMode": "effect"
+      }
+    }
+  },
+  {
+    "step": "reboot",
+    "t": 122.176,
+    "method": "GET",
+    "path": "/length",
+    "status": 200,
+    "body": {
+      "numLEDs": 10
+    }
+  }
+]
