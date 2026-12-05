@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
 
 NANOLEAF_UDP_PORT: Final = 60222
+HELD_MAX_AGE: Final = 2.0
 
 
 class Bridge:
@@ -32,6 +33,10 @@ class Bridge:
         self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
+        self._loop = hass.loop
+        self._paused = True  # until the Paused switch's restored state says otherwise
+        self.pause_set = False
+        self._held: tuple[bytes, float] | None = None
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
@@ -49,8 +54,23 @@ class Bridge:
             await sender.close()
 
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
-        if (frame := self._assembler.feed(data)) is not None:
-            self._pacer.submit(frame)
+        if (frame := self._assembler.feed(data)) is None:
+            return
+        if self._paused:
+            self._held = (frame, self._loop.time())
+            return
+        self._pacer.submit(frame)
+        self._enabler.on_frame()
+
+    def set_paused(self, paused: bool) -> None:
+        """Hold frames while paused; on resume send the held one if it is fresh."""
+        self.pause_set = True
+        self._paused = paused
+        if paused:
+            return
+        held, self._held = self._held, None
+        if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
+            self._pacer.submit(held[0])
             self._enabler.on_frame()
 
     def _send(self, rgb: bytes) -> None:
