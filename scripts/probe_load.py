@@ -20,7 +20,10 @@ def dscp(rec: Recorder, args: argparse.Namespace) -> None:
     rate = args.fps or 10
     rec.request("PUT", "/effects", DISPLAY_BODY)
     thread, result = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15, tos=CS5))
-    seen = ask(rec, "Now run tcpdump -vni any udp port 60222 in the other shell. Do the lines show tos 0xa0? [y/n]")
+    seen = ask(
+        rec,
+        "In the other shell, start tcpdump -v -ni any -c 5 'udp port 60222' first. Answer y if the lines show tos 0xa0 [y/n]",
+    )
     thread.join()
     rec.note("dscp_wire", {"marked": seen.lower() == "y", **result})
     if seen.lower() != "y":
@@ -87,8 +90,9 @@ def wled_count(rec: Recorder, args: argparse.Namespace) -> None:
 
 HELP = {
     "dscp": (
-        "Needs tcpdump in a second shell and a running download on another Wi-Fi device. The walker runs 15 s with a\n"
-        "priority mark; confirm tcpdump shows it. Then four 20 s runs, two marked and two not (you are not told which)."
+        "Start tcpdump in a second shell before running this step. Have a download running on another Wi-Fi device.\n"
+        "The walker runs 15 s with a priority mark; confirm tcpdump shows it.\n"
+        "Then four 20 s runs, two marked and two not (you are not told which)."
     ),
     "transition": (
         "Keep the download running. Six 10 s runs: the walker, then a slow color fade, each at three blend settings\n"
