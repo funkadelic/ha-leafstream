@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -49,14 +50,24 @@ def _steps(value: str) -> list[str]:
     return names
 
 
+def _bounded(minimum: int) -> Callable[[str], int]:
+    def parse(value: str) -> int:
+        number = int(value)
+        if number < minimum:
+            raise argparse.ArgumentTypeError(f"must be >= {minimum}")
+        return number
+
+    return parse
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Record a Nanoleaf controller's answers, redacted.")
     parser.add_argument("--host", default=os.environ.get("LEAFSTREAM_HOST"), help="controller address")
     parser.add_argument("--token-env", default="LEAFSTREAM_TOKEN", help="environment variable holding the token")
     parser.add_argument("--token", help="token (prefer --token-env, which keeps it out of shell history)")
     parser.add_argument("--steps", type=_steps, default=["info"], help=f"comma list of: {', '.join(STEPS)}")
-    parser.add_argument("--chunk", type=int, default=150, help="LEDs per UDP datagram")
-    parser.add_argument("--led", type=int, help="light only this LED index red, the rest black")
+    parser.add_argument("--chunk", type=_bounded(1), default=150, help="LEDs per UDP datagram")
+    parser.add_argument("--led", type=_bounded(0), help="light only this LED index red, the rest black")
     parser.add_argument("--out", type=Path, default=LOG_DIR / "capture.json", help="redacted capture path")
     parser.add_argument("--fixtures-dir", type=Path, help="write the redacted GET / and GET /length bodies here")
     parser.add_argument("--selftest", action="store_true", help="check the redactor and frame packer, then exit")
@@ -80,16 +91,17 @@ def _write_outputs(rec: Recorder, args: argparse.Namespace) -> int:
     _write_private(args.out, redacted)
     if args.fixtures_dir is None:
         return 0
-    written = set()
-    for record in redacted:
-        name = FIXTURES.get(record["path"])
-        if record["step"] == "info" and name and isinstance(record["body"], dict):
-            args.fixtures_dir.mkdir(parents=True, exist_ok=True)
-            (args.fixtures_dir / name).write_text(json.dumps(record["body"], indent=2) + "\n")
-            written.add(name)
-    if written != set(FIXTURES.values()):
-        print("fixtures not written: the info step got no JSON object for both GET / and GET /length", file=sys.stderr)
+    found = {
+        FIXTURES[r["path"]]: r["body"]
+        for r in redacted
+        if r["step"] == "info" and r["path"] in FIXTURES and r["status"] == 200 and isinstance(r["body"], dict)
+    }
+    if len(found) != len(FIXTURES):
+        print("fixtures not written: the info step got no 200 JSON object for both GET / and GET /length", file=sys.stderr)
         return 1
+    args.fixtures_dir.mkdir(parents=True, exist_ok=True)
+    for name, body in found.items():
+        (args.fixtures_dir / name).write_text(json.dumps(body, indent=2) + "\n")
     return 0
 
 
@@ -132,14 +144,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"need --host (or LEAFSTREAM_HOST) and a token in --token or ${args.token_env}", file=sys.stderr)
         return 2
     rec = Recorder(args.host, token)
+    failed = False
     try:
         for position, name in enumerate(args.steps, 1):
             rec.step = name
             print(f"\n== Step {position} of {len(args.steps)}: {name} ==\n{HELP[name]}")
             STEPS[name](rec, args)
+    except Exception as err:
+        print(f"step {rec.step} failed: {type(err).__name__}", file=sys.stderr)
+        failed = True
     finally:
         code = _write_outputs(rec, args)
-    return code
+    return 1 if failed else code
 
 
 if __name__ == "__main__":

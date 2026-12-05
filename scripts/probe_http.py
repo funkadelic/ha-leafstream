@@ -33,16 +33,20 @@ class Recorder:
 
     def request(self, method: str, path: str, body: Any = None, *, token: str | None = None, log: bool = True) -> dict[str, Any]:
         """Send one request, record it, and return the record. Errors become data."""
-        url = f"http://{self.host}:{PORT}/api/v1/{self.token if token is None else token}{path}"
-        data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(url, data=data, method=method)
         status: int | None = None
         try:
+            url = f"http://{self.host}:{PORT}/api/v1/{self.token if token is None else token}{path}"
+            data = None if body is None else json.dumps(body).encode()
+            req = urllib.request.Request(url, data=data, method=method)
             with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
                 status, text = resp.status, resp.read().decode(errors="replace")
         except urllib.error.HTTPError as err:
-            status, text = err.code, err.read().decode(errors="replace")
-        except (OSError, http.client.HTTPException) as err:
+            status = err.code
+            try:
+                text = err.read().decode(errors="replace")
+            except OSError, http.client.HTTPException:
+                text = type(err).__name__
+        except (OSError, http.client.HTTPException, TypeError, ValueError) as err:
             text = type(err).__name__
         try:
             parsed: Any = json.loads(text)
@@ -81,7 +85,7 @@ class Recorder:
 
 
 def collect_secrets(host: str, token: str, records: list[dict[str, Any]]) -> dict[str, str]:
-    """Map every identifying string seen in the capture to its placeholder."""
+    """Map the token, the host and each body's top-level serialNo and name to their placeholders."""
     secrets = {token: TOKEN_PLACEHOLDER, host: IPV4_PLACEHOLDER}
     for rec in records:
         body = rec["body"]

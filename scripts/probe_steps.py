@@ -67,8 +67,11 @@ def display(rec: Recorder, args: argparse.Namespace) -> None:
     print(f"effects/select before: {before['body']}")
     length = rec.request("GET", "/length")["body"]
     num_leds = length.get("numLEDs") if isinstance(length, dict) else None
-    if not isinstance(num_leds, int) or num_leds < 1:
+    if type(num_leds) is not int or num_leds < 1:
         rec.note("display", "no LED count from /length; frames not sent")
+        return
+    if args.led is not None and args.led >= num_leds:
+        rec.note("display", f"--led {args.led} is outside 0..{num_leds - 1}; frames not sent")
         return
     input(f"Watch the lights: press Enter to show solid red for {FRAME_SECONDS:g} s ")
     rec.request("PUT", "/effects", DISPLAY_BODY)
@@ -79,7 +82,7 @@ def display(rec: Recorder, args: argparse.Namespace) -> None:
 
 
 def off(rec: Recorder, args: argparse.Namespace) -> None:
-    """Turn the light off, run display, ask what was seen, and always turn the light back on."""
+    """Turn the light off, run display, ask what was seen, and always attempt to turn the light back on."""
     try:
         rec.request("PUT", "/state", {"on": {"value": False}})
         print("The lights should now be dark. If they are not, say so after the step.")
