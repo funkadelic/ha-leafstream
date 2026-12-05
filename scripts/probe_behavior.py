@@ -41,6 +41,9 @@ def chunk(rec: Recorder, args: argparse.Namespace) -> None:
     """Stream datagrams padded to several record counts and ask which sizes the controller shows cleanly."""
     rate = args.fps or 10
     for size in (150, 183, 184, 300):
+        if size < args.leds:  # padding to fewer records than LEDs would drop real ones
+            rec.note("chunk_skipped", {"size": size, "reason": f"smaller than --leds {args.leds}"})
+            continue
         if not check_length(rec, args.leds):
             return
         rec.request("PUT", EFFECTS, DISPLAY_BODY)
