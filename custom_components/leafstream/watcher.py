@@ -2,14 +2,14 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from enum import StrEnum
 from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .client import ConnectError, NanoleafClient
+from .client import AuthError, ConnectError, NanoleafClient
 from .pacer import Clock, Handle
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,6 +43,7 @@ class StreamWatcher:
         entry: ConfigEntry,
         client: NanoleafClient,
         on_verdict: Callable[[Verdict], None],
+        on_rejected: Callable[[], Awaitable[None]],
         *,
         clock: Clock | None = None,
     ) -> None:
@@ -50,6 +51,7 @@ class StreamWatcher:
         self._entry = entry
         self._client = client
         self._on_verdict = on_verdict
+        self._on_rejected = on_rejected
         self._clock: Clock = clock or hass.loop
         self._handle: Handle | None = None
         self._task: asyncio.Task[None] | None = None
@@ -84,6 +86,10 @@ class StreamWatcher:
         try:
             on = await self._client.get_power()
             select = await self._client.get_effect_select()
+        except AuthError:
+            self._task = None  # the bridge's stop would otherwise cancel this poll mid-handoff
+            await self._on_rejected()
+            return
         except ConnectError:
             self._gap_seen = True
             _LOGGER.debug("Nanoleaf poll failed; the controller may be rebooting")

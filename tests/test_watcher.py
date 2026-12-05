@@ -320,6 +320,6 @@ async def test_poll_401_stops_and_reloads_once(
     assert entry.state is ConfigEntryState.SETUP_ERROR
     # One poll's GET / and the reload's GET /; the select is never read.
     assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/"), polls(aioclient_mock) - 2) == (1, 2, 0)
-    assert [r.levelno for r in caplog.records if "rejected the token" in r.getMessage()] == [logging.ERROR]
+    assert [r.levelno for r in caplog.records if r.name.endswith("bridge")] == [logging.ERROR]
     with pytest.raises(TimeoutError):
         await arrives(receiver, 0.1)

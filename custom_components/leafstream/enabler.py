@@ -73,9 +73,7 @@ class StreamEnabler:
             await self._client.enable_streaming()
         except AuthError:
             self._stopped = True
-            _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
             await self._on_rejected()
-            self._hass.config_entries.async_schedule_reload(self._entry.entry_id)
         except ConnectError:
             self._next_at = self._next_attempt(self._clock())
             _LOGGER.log(logging.DEBUG if self._failing else logging.WARNING, "Could not turn on Nanoleaf streaming; will retry")

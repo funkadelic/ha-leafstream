@@ -1,5 +1,6 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
+import logging
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -20,6 +21,8 @@ from .watcher import StreamWatcher, Verdict
 if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
 
+_LOGGER = logging.getLogger(__name__)
+
 NANOLEAF_UDP_PORT: Final = 60222
 HELD_MAX_AGE: Final = 2.0
 
@@ -28,6 +31,8 @@ class Bridge:
     """Frames from WLED to the controller, newest only, capped at max_fps."""
 
     def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
+        self._hass = hass
+        self._entry_id = entry.entry_id
         self._host: str = entry.data[CONF_HOST]
         self._port: int = entry.data[CONF_PORT]
         self._transition: int = entry.data.get(CONF_TRANSITION, DEFAULT_TRANSITION)  # absent on older entries
@@ -36,8 +41,8 @@ class Bridge:
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         # Clamp: an entry stored before the ceiling was measured may hold a higher value.
         self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
-        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict)
-        self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self.async_stop)
+        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
+        self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
@@ -46,6 +51,7 @@ class Bridge:
         self.pause_set = False
         self._yielded = False  # a scene pick or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
+        self._rejected = False
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
@@ -63,6 +69,15 @@ class Bridge:
             await listener.close()
         if sender is not None:
             await sender.close()
+
+    async def _on_rejected(self) -> None:
+        """A rejected token from any request: stop, then reload once into the auth-failed state."""
+        if self._rejected:
+            return
+        self._rejected = True
+        _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
+        await self.async_stop()
+        self._hass.config_entries.async_schedule_reload(self._entry_id)
 
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
         if (frame := self._assembler.feed(data)) is None:
