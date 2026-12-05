@@ -12,7 +12,8 @@ from .client import AuthError, ConnectError, NanoleafClient
 
 _LOGGER = logging.getLogger(__name__)
 
-RETRY_COOLDOWN: Final = 5.0
+BACKOFF_BASE: Final = 5.0
+BACKOFF_MAX: Final = 60.0
 
 
 class StreamEnabler:
@@ -38,12 +39,14 @@ class StreamEnabler:
         self._stopped = False
         self._next_at = 0.0
         self._failing = False
+        self._delay = BACKOFF_BASE
         self._task: asyncio.Task[None] | None = None
 
     def reset(self) -> None:
         """Forget the enabled state and cancel any in-flight PUT, so the next frame starts a new one."""
         self.enabled = False
         self._next_at = 0.0
+        self._delay = BACKOFF_BASE
         if self._task is not None:
             self._task.cancel()
             self._task = None
@@ -59,10 +62,10 @@ class StreamEnabler:
         """Whether an attempt is in flight (tasks may start eagerly, so no reset inside the task)."""
         return self._task is not None and not self._task.done()
 
-    @staticmethod
-    def _next_attempt(now: float) -> float:
-        """When the next attempt may start after a failure."""
-        return now + RETRY_COOLDOWN
+    def _next_attempt(self, now: float) -> float:
+        """When the next attempt may start after a failure; the delay doubles up to the cap."""
+        delay, self._delay = self._delay, min(self._delay * 2, BACKOFF_MAX)
+        return now + delay
 
     async def _run(self) -> None:
         """Send the display PUT and handle the outcome."""
@@ -81,5 +84,6 @@ class StreamEnabler:
             if self._failing:
                 _LOGGER.info("Nanoleaf streaming enabled after earlier failures")
             self._failing = False
+            self._delay = BACKOFF_BASE
             self.enabled = True
             self._on_enabled()
