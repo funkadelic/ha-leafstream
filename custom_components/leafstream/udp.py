@@ -1,0 +1,93 @@
+"""Non-blocking UDP listener and connected sender."""
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import Callable
+from typing import Final
+
+_LOGGER = logging.getLogger(__name__)
+
+LISTEN_HOST: Final = "0.0.0.0"  # WLED is another host on the LAN.
+
+type DatagramHandler = Callable[[bytes, tuple[str, int]], None]
+
+
+class _Protocol(asyncio.DatagramProtocol):
+    def __init__(self, on_datagram: DatagramHandler | None = None) -> None:
+        self._on_datagram = on_datagram
+        self._failing: set[str] = set()
+        self.errors = 0
+        self.closed: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+
+    def fail(self, kind: str) -> None:
+        """Count a failure; warn on the first of a streak, debug after."""
+        self.errors += 1
+        level = logging.DEBUG if kind in self._failing else logging.WARNING
+        self._failing.add(kind)
+        _LOGGER.log(level, "UDP %s failed", kind, exc_info=True)
+
+    def ok(self, kind: str) -> None:
+        """End the failure streak for kind."""
+        self._failing.discard(kind)
+
+    def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
+        if self._on_datagram is None:
+            return
+        try:
+            self._on_datagram(data, addr)
+        except Exception:
+            self.fail("datagram callback")
+        else:
+            self.ok("datagram callback")
+
+    def error_received(self, exc: Exception) -> None:
+        self.errors += 1
+        _LOGGER.debug("UDP error received: %s", exc)
+
+    def connection_lost(self, exc: Exception | None) -> None:
+        self.closed.set_result(None)
+
+
+class UdpEndpoint:
+    """An open datagram transport and its protocol."""
+
+    def __init__(self, transport: asyncio.DatagramTransport, protocol: _Protocol) -> None:
+        self._transport = transport
+        self._protocol = protocol
+
+    @property
+    def errors(self) -> int:
+        """Callback, send and socket errors seen so far."""
+        return self._protocol.errors
+
+    def send(self, data: bytes) -> None:
+        """Send one datagram to the connected peer; failures are counted, not raised."""
+        try:
+            self._transport.sendto(data)
+        except OSError:
+            self._protocol.fail("send")
+        else:
+            self._protocol.ok("send")
+
+    async def close(self) -> None:
+        """Close the transport and wait up to 1 s for the socket to be released."""
+        if self._protocol.closed.done():
+            return
+        self._transport.close()
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(asyncio.shield(self._protocol.closed), 1.0)
+
+
+async def open_listener(port: int, on_datagram: DatagramHandler) -> UdpEndpoint:
+    """Bind a listener; OSError propagates when the port is taken."""
+    transport, protocol = await asyncio.get_running_loop().create_datagram_endpoint(
+        lambda: _Protocol(on_datagram), local_addr=(LISTEN_HOST, port)
+    )
+    return UdpEndpoint(transport, protocol)
+
+
+async def open_sender(host: str, port: int) -> UdpEndpoint:
+    """Open a datagram socket connected to host:port."""
+    transport, protocol = await asyncio.get_running_loop().create_datagram_endpoint(_Protocol, remote_addr=(host, port))
+    return UdpEndpoint(transport, protocol)

@@ -1,0 +1,121 @@
+"""DDP (Distributed Display Protocol) datagram parsing and frame assembly."""
+
+import logging
+import struct
+from collections import Counter
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Final
+
+_LOGGER = logging.getLogger(__name__)
+
+HEADER: Final = struct.Struct(">BBBBIH")
+VERSION_MASK: Final = 0xC0
+VERSION_1: Final = 0x40
+FLAG_PUSH: Final = 0x01
+FLAG_QUERY: Final = 0x02
+FLAG_REPLY: Final = 0x04
+FLAG_STORAGE: Final = 0x08
+FLAG_TIMECODE: Final = 0x10
+TIMECODE_LEN: Final = 4
+MAX_DATA_LEN: Final = 1440
+DISPLAY_IDS: Final = frozenset({1, 255})
+RGB_TYPES: Final = frozenset({0x0B, 0x01, 0x00})
+
+
+class DropReason(StrEnum):
+    """Why a datagram was not applied to the frame."""
+
+    SHORT = "short"
+    VERSION = "version"
+    QUERY_REPLY = "query_reply"
+    STORAGE = "storage"
+    DEST_ID = "dest_id"
+    DATA_TYPE = "data_type"
+    OVERSIZED = "oversized"
+    TRUNCATED = "truncated"
+    OUT_OF_RANGE = "out_of_range"
+
+
+@dataclass(frozen=True, slots=True)
+class DdpPacket:
+    """One parsed DDP packet."""
+
+    push: bool
+    offset: int
+    payload: bytes
+
+
+def parse(data: bytes) -> DdpPacket | DropReason:
+    """Parse a datagram, returning the drop reason for anything unusable."""
+    if len(data) < HEADER.size:
+        return DropReason.SHORT
+    flags, _seq, data_type, dest, offset, length = HEADER.unpack_from(data)
+    start = HEADER.size + (TIMECODE_LEN if flags & FLAG_TIMECODE else 0)
+    if len(data) < start:
+        return DropReason.SHORT
+    if flags & VERSION_MASK != VERSION_1:
+        return DropReason.VERSION
+    if flags & (FLAG_QUERY | FLAG_REPLY):
+        return DropReason.QUERY_REPLY
+    if flags & FLAG_STORAGE:
+        return DropReason.STORAGE
+    if dest not in DISPLAY_IDS:
+        return DropReason.DEST_ID
+    if data_type not in RGB_TYPES:
+        return DropReason.DATA_TYPE
+    if length > MAX_DATA_LEN:
+        return DropReason.OVERSIZED
+    if len(data) < start + length:
+        return DropReason.TRUNCATED
+    return DdpPacket(bool(flags & FLAG_PUSH), offset, data[start : start + length])
+
+
+class DdpAssembler:
+    """Writes packet payloads into one fixed RGB buffer and emits it on push."""
+
+    def __init__(self, led_count: int) -> None:
+        """Allocate a buffer of led_count * 3 bytes, kept across frames."""
+        self._buffer = bytearray(led_count * 3)
+        self._extent = 0
+        self._warned = False
+        self.led_count = led_count
+        self.accepted = 0
+        self.drops: Counter[DropReason] = Counter()
+
+    def feed(self, data: bytes) -> bytes | None:
+        """Apply one datagram; return a frame snapshot when it carries push."""
+        packet = parse(data)
+        if isinstance(packet, DropReason):
+            self.drops[packet] += 1
+            return None
+        size = len(self._buffer)
+        payload = packet.payload
+        if payload:
+            self._extent = max(self._extent, packet.offset + len(payload))
+        if payload and packet.offset >= size:
+            self.drops[DropReason.OUT_OF_RANGE] += 1
+        else:
+            chunk = payload[: size - packet.offset]
+            self._buffer[packet.offset : packet.offset + len(chunk)] = chunk
+            self.accepted += 1
+        if not packet.push:
+            return None
+        if 0 < self._extent < size:
+            self._buffer[self._extent :] = bytes(size - self._extent)  # shorter frame: pad with black
+        self._check_led_count()
+        return bytes(self._buffer)
+
+    def _check_led_count(self) -> None:
+        """Warn once when WLED's LED count differs from the controller's."""
+        wled_leds, self._extent = self._extent // 3, 0
+        if self._warned or not wled_leds or wled_leds == self.led_count:
+            return
+        self._warned = True
+        fate = "clipped" if wled_leds > self.led_count else "padded with black"
+        _LOGGER.warning(
+            "WLED sends %d LEDs but the controller has %d: the difference is %s",
+            wled_leds,
+            self.led_count,
+            fate,
+        )

@@ -1,0 +1,165 @@
+"""Tests for the lazy streaming enabler."""
+
+import asyncio
+import logging
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+from homeassistant.const import CONF_HOST, CONF_TOKEN
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
+from yarl import URL
+
+from custom_components.leafstream.client import NanoleafClient
+from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.enabler import StreamEnabler
+
+from .conftest import HOST, TOKEN, base_url, register_controller
+
+
+class Clock:
+    """A settable clock."""
+
+    def __init__(self) -> None:
+        self.now = 100.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _enabler(hass: HomeAssistant, clock: Clock, on_enabled: Mock, on_rejected: AsyncMock) -> StreamEnabler:
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_HOST: HOST, CONF_TOKEN: TOKEN})
+    entry.add_to_hass(hass)
+    client = NanoleafClient(async_get_clientsession(hass), HOST, TOKEN)
+    return StreamEnabler(hass, entry, client, on_enabled, on_rejected, clock=clock)
+
+
+def _puts(aioclient_mock: AiohttpClientMocker) -> int:
+    return len([call for call in aioclient_mock.mock_calls if call[0] == "PUT"])
+
+
+async def test_first_frame_enables_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Three quick frames start one PUT; success enables and later frames start none."""
+    register_controller(aioclient_mock)
+    on_enabled = Mock()
+    enabler = _enabler(hass, Clock(), on_enabled, AsyncMock())
+
+    for _ in range(3):
+        enabler.on_frame()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _puts(aioclient_mock) == 1
+    assert enabler.enabled
+    on_enabled.assert_called_once_with()
+
+    enabler.on_frame()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _puts(aioclient_mock) == 1
+
+
+def _script(aioclient_mock: AiohttpClientMocker, outcomes: list[int | Exception], gate: asyncio.Event | None = None) -> None:
+    """Answer successive PUT /effects calls from outcomes (a status or an exception to raise)."""
+
+    async def answer(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
+        if gate is not None:
+            await gate.wait()
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return AiohttpClientMockResponse(method, url, status=outcome)
+
+    aioclient_mock.put(f"{base_url()}/effects", side_effect=answer)
+
+
+async def _frame(hass: HomeAssistant, enabler: StreamEnabler) -> None:
+    enabler.on_frame()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_failed_put_waits_for_cooldown(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A failed PUT backs off 5 s, logs once per streak, and recovery logs one info line."""
+    _script(aioclient_mock, [500, 500, 204])
+    clock = Clock()
+    on_enabled = Mock()
+    enabler = _enabler(hass, clock, on_enabled, AsyncMock())
+    caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.enabler")
+
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 1
+    assert not enabler.enabled
+    on_enabled.assert_not_called()
+    assert [r.levelno for r in caplog.records] == [logging.WARNING]
+
+    clock.now += 1
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 1
+
+    clock.now += 4
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 2
+    assert [r.levelno for r in caplog.records] == [logging.WARNING, logging.DEBUG]
+
+    clock.now += 5
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 3
+    assert enabler.enabled
+    on_enabled.assert_called_once_with()
+    assert [r.levelno for r in caplog.records] == [logging.WARNING, logging.DEBUG, logging.INFO]
+
+
+async def test_one_request_in_flight(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Frames during an unanswered PUT start no second request."""
+    gate = asyncio.Event()
+    _script(aioclient_mock, [204], gate)
+    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+
+    enabler.on_frame()
+    await asyncio.sleep(0)
+    enabler.on_frame()
+    enabler.on_frame()
+    gate.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _puts(aioclient_mock) == 1
+    assert enabler.enabled
+
+
+async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A timed-out PUT leaves streaming off and waits out the cooldown."""
+    _script(aioclient_mock, [TimeoutError(), 204])
+    clock = Clock()
+    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+
+    await _frame(hass, enabler)
+    assert not enabler.enabled
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 1
+
+    clock.now += 5
+    await _frame(hass, enabler)
+    assert enabler.enabled
+
+
+async def test_auth_rejection_stops_and_reloads_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A 401 logs once, awaits on_rejected, schedules one reload, and no later frame sends."""
+    _script(aioclient_mock, [401])
+    clock = Clock()
+    on_rejected = AsyncMock()
+    enabler = _enabler(hass, clock, Mock(), on_rejected)
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await _frame(hass, enabler)
+        clock.now += 5
+        await _frame(hass, enabler)
+
+    assert _puts(aioclient_mock) == 1
+    on_rejected.assert_awaited_once_with()
+    reload.assert_called_once_with(enabler._entry.entry_id)
+    assert [r.levelno for r in caplog.records if r.name.endswith("enabler")] == [logging.ERROR]
+    assert not enabler.enabled

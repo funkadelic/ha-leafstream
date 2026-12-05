@@ -1,0 +1,77 @@
+"""Lazy display enable: the first frame turns extControl streaming on."""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Final
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+
+from .client import AuthError, ConnectError, NanoleafClient
+
+_LOGGER = logging.getLogger(__name__)
+
+RETRY_COOLDOWN: Final = 5.0
+
+
+class StreamEnabler:
+    """Start at most one background display PUT, and none once enabled."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        client: NanoleafClient,
+        on_enabled: Callable[[], None],
+        on_rejected: Callable[[], Awaitable[None]],
+        *,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        self._hass = hass
+        self._entry = entry
+        self._client = client
+        self._on_enabled = on_enabled
+        self._on_rejected = on_rejected
+        self._clock = clock or hass.loop.time
+        self.enabled = False
+        self._stopped = False
+        self._next_at = 0.0
+        self._failing = False
+        self._task: asyncio.Task[None] | None = None
+
+    def on_frame(self) -> None:
+        """Called per emitted frame; starts an enable attempt when one is due."""
+        if self._stopped or self.enabled or self._running or self._clock() < self._next_at:
+            return
+        self._task = self._entry.async_create_background_task(self._hass, self._run(), "leafstream enable streaming")
+
+    @property
+    def _running(self) -> bool:
+        """Whether an attempt is in flight (tasks may start eagerly, so no reset inside the task)."""
+        return self._task is not None and not self._task.done()
+
+    @staticmethod
+    def _next_attempt(now: float) -> float:
+        """When the next attempt may start after a failure."""
+        return now + RETRY_COOLDOWN
+
+    async def _run(self) -> None:
+        """Send the display PUT and handle the outcome."""
+        try:
+            await self._client.enable_streaming()
+        except AuthError:
+            self._stopped = True
+            _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
+            await self._on_rejected()
+            self._hass.config_entries.async_schedule_reload(self._entry.entry_id)
+        except ConnectError:
+            self._next_at = self._next_attempt(self._clock())
+            _LOGGER.log(logging.DEBUG if self._failing else logging.WARNING, "Could not turn on Nanoleaf streaming; will retry")
+            self._failing = True
+        else:
+            if self._failing:
+                _LOGGER.info("Nanoleaf streaming enabled after earlier failures")
+            self._failing = False
+            self.enabled = True
+            self._on_enabled()

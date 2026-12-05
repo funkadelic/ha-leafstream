@@ -1,0 +1,89 @@
+"""Shared fixtures and helpers."""
+
+import json
+import socket
+from pathlib import Path
+from typing import Any
+
+import pytest
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.leafstream.client import HTTP_PORT
+from custom_components.leafstream.const import CONF_MAX_FPS, DOMAIN
+from custom_components.leafstream.udp import UdpEndpoint
+
+HOST = "192.0.2.10"
+TOKEN = "test-token-0123456789"
+LOCAL = "127.0.0.1"
+
+# A WLED push packet for three LEDs (red, green, blue) and the extControl datagram it becomes.
+GOLDEN_DDP = bytes.fromhex("41 01 0B 01 00 00 00 00 00 09 FF 00 00 00 FF 00 00 00 FF")
+GOLDEN_EXTCONTROL = bytes.fromhex("00 03 00 00 FF 00 00 00 00 00 00 01 00 FF 00 00 00 00 00 02 00 00 FF 00 00 00")
+
+
+def load_fixture(name: str) -> dict[str, Any]:
+    """Read a redacted controller response from tests/fixtures."""
+    return json.loads((Path(__file__).parent / "fixtures" / name).read_text())
+
+
+def base_url(host: str = HOST) -> str:
+    """The controller's API base URL for the test token."""
+    return f"http://{host}:{HTTP_PORT}/api/v1/{TOKEN}"
+
+
+def register_controller(
+    aioclient_mock: AiohttpClientMocker,
+    host: str = HOST,
+    *,
+    root: dict[str, Any] | None = None,
+    length: dict[str, Any] | None = None,
+    root_status: int = 200,
+    effects_status: int = 204,
+) -> None:
+    """Register GET /, GET /length and PUT /effects for a controller."""
+    base = base_url(host)
+    aioclient_mock.get(
+        f"{base}/",
+        status=root_status,
+        json=root
+        if root is not None
+        else {"model": "NL73K3", "serialNo": "S0000000000", "name": "Test", "firmwareVersion": "1.0.0"},
+    )
+    aioclient_mock.get(f"{base}/length", json=length if length is not None else {"numLEDs": 3})
+    aioclient_mock.put(f"{base}/effects", status=effects_status)
+
+
+@pytest.fixture
+def mock_controller(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
+    """A controller answering with the recorded real responses."""
+    for host in (HOST, LOCAL):
+        register_controller(aioclient_mock, host, root=load_fixture("get_root.json"), length=load_fixture("get_length.json"))
+    return aioclient_mock
+
+
+def free_udp_port() -> int:
+    """Find a UDP port that is free right now (needs the socket_enabled fixture)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("0.0.0.0", 0))
+        return int(probe.getsockname()[1])
+
+
+def port_of(endpoint: UdpEndpoint) -> int:
+    """The local port an endpoint is bound to."""
+    return int(endpoint._transport.get_extra_info("sockname")[1])
+
+
+def calls(aioclient_mock: AiohttpClientMocker, method: str, path: str = "") -> int:
+    """Count recorded HTTP calls by method and path suffix."""
+    return len([c for c in aioclient_mock.mock_calls if c[0] == method and str(c[1]).endswith(path)])
+
+
+def add_entry(hass: HomeAssistant, port: int | None = None, host: str = LOCAL) -> MockConfigEntry:
+    """Add an entry for a controller on loopback, listening on a free DDP port."""
+    data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_PORT: port or free_udp_port(), CONF_MAX_FPS: 20}
+    entry = MockConfigEntry(domain=DOMAIN, data=data)
+    entry.add_to_hass(hass)
+    return entry

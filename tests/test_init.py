@@ -1,0 +1,157 @@
+"""Tests for the integration lifecycle."""
+
+import socket
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_PORT
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.leafstream import LeafstreamRuntime, bridge
+from custom_components.leafstream.udp import UdpEndpoint, open_sender
+
+from .conftest import LOCAL, TOKEN, add_entry, base_url, free_udp_port, load_fixture, register_controller
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+
+async def test_setup_and_unload(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """An entry loads with typed runtime data, then unloads cleanly."""
+    entry = add_entry(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert isinstance(entry.runtime_data, LeafstreamRuntime)
+    assert entry.runtime_data.mapper.led_count == 10
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+    entry = add_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_rejected_token_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 401 from the controller is an auth failure."""
+    register_controller(aioclient_mock, LOCAL, root_status=401)
+    assert (await _setup(hass)).state is ConfigEntryState.SETUP_ERROR
+
+
+async def test_unreachable_controller_retries(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A timeout retries, and the token stays out of the log."""
+    aioclient_mock.get(f"{base_url(LOCAL)}/", exc=TimeoutError)
+    assert (await _setup(hass)).state is ConfigEntryState.SETUP_RETRY
+    assert TOKEN not in caplog.text
+
+
+async def test_zero_leds_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A controller with no lights is retried, not failed."""
+    register_controller(aioclient_mock, LOCAL, root=load_fixture("get_root.json"), length={"numLEDs": 0})
+    assert (await _setup(hass)).state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_panel_model_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A panel-API controller cannot be driven."""
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": "NL22"})
+    assert (await _setup(hass)).state is ConfigEntryState.SETUP_ERROR
+
+
+@pytest.mark.parametrize(
+    ("model", "warned"),
+    [("NL73K3", False), ("NL71K1", True), ("NX0000", True)],
+)
+async def test_untested_or_unknown_model_warns_once(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    model: str,
+    warned: bool,
+) -> None:
+    """Only a model outside the tested set logs a warning, and it names the model."""
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": model}, length={"numLEDs": 10})
+    assert (await _setup(hass)).state is ConfigEntryState.LOADED
+    warnings = [r for r in caplog.records if r.levelname == "WARNING" and model in r.getMessage()]
+    assert len(warnings) == int(warned)
+
+
+async def test_unload_then_setup_rebinds_same_port(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Unloading frees the DDP port for the next setup."""
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_reload_keeps_port(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """A reload ends loaded on the same port."""
+    entry = await _setup(hass)
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_remove_frees_port(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Removing a loaded entry releases its port."""
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("0.0.0.0", entry.data[CONF_PORT]))
+
+
+async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """A port in use means SETUP_RETRY with the sender closed, and a later reload succeeds."""
+    senders: list[UdpEndpoint] = []
+
+    async def recording_sender(host: str, port: int) -> UdpEndpoint:
+        senders.append(await open_sender(host, port))
+        return senders[-1]
+
+    entry = add_entry(hass, free_udp_port())
+    with (
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as holder,
+        patch.object(bridge, "open_sender", recording_sender),
+    ):
+        holder.bind(("0.0.0.0", entry.data[CONF_PORT]))
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert entry.state is ConfigEntryState.SETUP_RETRY
+        assert len(senders) == 1
+        assert senders[0]._protocol.closed.done()
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_async_stop_twice(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Stopping a stopped bridge does nothing, as when the reload's unload follows a 401 stop."""
+    entry = await _setup(hass)
+
+    await entry.runtime_data.bridge.async_stop()
+    await entry.runtime_data.bridge.async_stop()
+
+
+async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """A host that does not resolve retries, and the reason names the host, not the port."""
+    entry = add_entry(hass, free_udp_port())
+    with patch.object(bridge, "open_sender", side_effect=socket.gaierror("no such host")):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.reason == "cannot resolve the controller host"

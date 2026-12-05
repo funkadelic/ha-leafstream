@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the Nanoleaf controller",
+        "data": {
+          "host": "Host",
+          "token": "Token",
+          "port": "DDP port",
+          "max_fps": "Maximum frames per second"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Nanoleaf controller.",
+          "token": "API token for the controller. The core Nanoleaf integration's token works too.",
+          "port": "UDP port that WLED's DDP output sends to.",
+          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
+        }
+      }
+    },
+    "abort": {
+      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet."
+    },
+    "error": {
+      "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
+      "invalid_auth": "The controller rejected this token.",
+      "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
+      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again."
+    }
+  }
+}
