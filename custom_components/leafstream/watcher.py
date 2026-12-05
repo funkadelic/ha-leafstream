@@ -15,6 +15,8 @@ from .pacer import Clock, Handle
 _LOGGER = logging.getLogger(__name__)
 
 POLL_INTERVAL: Final = 5.0
+# Poll sooner after a failure so the second failure lands well inside a reboot.
+RETRY_INTERVAL: Final = 2.5
 
 
 class Verdict(StrEnum):
@@ -80,8 +82,8 @@ class StreamWatcher:
             self._task.cancel()
             self._task = None
 
-    def _schedule(self) -> None:
-        self._handle = self._clock.call_later(POLL_INTERVAL, self._tick)
+    def _schedule(self, retry: bool = False) -> None:
+        self._handle = self._clock.call_later(RETRY_INTERVAL if retry else POLL_INTERVAL, self._tick)
 
     def _tick(self) -> None:
         self._handle = None
@@ -99,7 +101,7 @@ class StreamWatcher:
             self._fails += 1
             self._gap_seen = self._gap_seen or self._fails >= 2  # one slow poll is not a reboot
             _LOGGER.debug("Nanoleaf poll failed; the controller may be rebooting")
-            self._schedule()
+            self._schedule(retry=True)
             return
         self._fails = 0
         self._off_reads = 0 if on else self._off_reads + 1

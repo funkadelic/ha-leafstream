@@ -124,6 +124,7 @@ async def test_stop_cancels_the_pending_second_read(hass: HomeAssistant, reload:
 @pytest.fixture
 def fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
+    monkeypatch.setattr(watcher, "RETRY_INTERVAL", 0.01)
     monkeypatch.setattr(recovery, "LENGTH_RECHECK_DELAY", 0.02)
     monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
 
