@@ -38,9 +38,9 @@ def signal(rec: Recorder, args: argparse.Namespace) -> None:
     finally:
         rec.request("PUT", "/state", ON)
     rec.request("PUT", "/effects", DISPLAY_BODY)
-    thread, _ = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 6))
+    future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 6))
     _read(rec, "streaming")
-    thread.join()
+    future.result()
 
 
 def state_shape(rec: Recorder, args: argparse.Namespace) -> None:
@@ -57,7 +57,7 @@ def state_off_live(rec: Recorder, args: argparse.Namespace) -> None:
         return
     rate = args.fps or 10
     rec.request("PUT", "/effects", DISPLAY_BODY)
-    thread, result = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15))
+    future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15))
     try:
         time.sleep(3)
         rec.request("PUT", "/state", {"on": {"value": False}})
@@ -65,7 +65,7 @@ def state_off_live(rec: Recorder, args: argparse.Namespace) -> None:
             rec.request("GET", "/state/on")
             rec.request("GET", "/effects/select")
             time.sleep(1)
-        thread.join()
+        result = future.result()
         answer = ask(rec, "Did the pucks go dark after about 3 s and stay dark to the end? [y/n]")
         rec.note("off_live", {"answer": answer, **result})
     finally:

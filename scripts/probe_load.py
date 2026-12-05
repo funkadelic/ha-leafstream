@@ -19,13 +19,12 @@ def dscp(rec: Recorder, args: argparse.Namespace) -> None:
         return
     rate = args.fps or 10
     rec.request("PUT", "/effects", DISPLAY_BODY)
-    thread, result = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15, tos=CS5))
+    future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15, tos=CS5))
     seen = ask(
         rec,
         "In the other shell, start tcpdump -v -ni any -c 5 'udp port 60222' first. Answer y if the lines show tos 0xa0 [y/n]",
     )
-    thread.join()
-    rec.note("dscp_wire", {"marked": seen.lower() == "y", **result})
+    rec.note("dscp_wire", {"marked": seen.lower() == "y", **future.result()})
     if seen.lower() != "y":
         return
     ask(rec, "Start the download on the second device if it is not running. Type what it is and the AP model, then Enter")

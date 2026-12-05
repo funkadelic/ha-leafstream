@@ -7,6 +7,7 @@ import struct
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import Future
 from itertools import cycle, islice
 from typing import Any
 
@@ -113,12 +114,18 @@ def blind_order(labels: list[str], rng: random.Random) -> list[str]:
     return order * 2
 
 
-def background(fn: Callable[[], dict[str, Any]]) -> tuple[threading.Thread, dict[str, Any]]:
-    """Run fn (a stream) in a thread; its result lands in the returned dict once the thread ends."""
-    result: dict[str, Any] = {}
-    thread = threading.Thread(target=lambda: result.update(fn()), daemon=True)
-    thread.start()
-    return thread, result
+def background(fn: Callable[[], dict[str, Any]]) -> Future[dict[str, Any]]:
+    """Run fn (a stream) in a thread; result() on the returned future waits, then returns or re-raises."""
+    future: Future[dict[str, Any]] = Future()
+
+    def run() -> None:
+        try:
+            future.set_result(fn())
+        except Exception as err:
+            future.set_exception(err)
+
+    threading.Thread(target=run, daemon=True).start()
+    return future
 
 
 class Poller(threading.Thread):

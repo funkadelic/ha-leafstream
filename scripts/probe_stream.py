@@ -30,7 +30,7 @@ import probe_behavior
 import probe_load
 import probe_state
 from probe_controller import LOG_DIR, _bounded, _write_outputs
-from probe_frames import CS5, Poller, blind_order, pack, padded, stream
+from probe_frames import CS5, Poller, background, blind_order, pack, padded, stream
 from probe_http import Recorder
 
 STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {
@@ -63,6 +63,17 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--selftest", action="store_true", help="check the packer and streamer, then exit")
     parser.set_defaults(fixtures_dir=None)
     return parser.parse_args(argv)
+
+
+def _reraises() -> bool:
+    def boom() -> dict[str, int]:
+        raise ValueError
+
+    try:
+        background(boom).result()
+    except ValueError:
+        return True
+    return False
 
 
 def _selftest() -> int:
@@ -100,6 +111,8 @@ def _selftest() -> int:
         "padding repeats real records": padded(leds, 12)[10:] == leds[:2],
         "loopback frames": received >= 8 and stats["frames"] == 10,
         "5 ms late wakeups": (lagged["late"], lagged["max_lag_ms"]) == (9, 5.0),
+        "background result": background(lambda: {"frames": 1}).result() == {"frames": 1},
+        "background re-raises": _reraises(),
         "tos read back": stats["tos"] == "0xa0",
         "poller keeps records": len(poller.records) >= 2,
         "delta record": len(pack([(0, (0, 0, 255))])) == 10,
