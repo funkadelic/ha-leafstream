@@ -84,12 +84,25 @@ async def test_ok_keeps_polling(hass: HomeAssistant) -> None:
     sw.stop()
 
 
-async def test_failed_poll_then_scene_reenables_and_stops(hass: HomeAssistant) -> None:
-    """A gap followed by a scene name is a reboot; the watcher reports it and stops polling."""
-    clock, on_verdict, client, _sw = make(hass, [ConnectError("x"), SCENE])
-    await tick(hass, clock, 3)
-    on_verdict.assert_called_once_with(Verdict.REENABLE)
-    assert client.get_effect_select.await_count == 2
+FAIL = ConnectError("x")
+
+
+@pytest.mark.parametrize(
+    ("select", "verdict"),
+    [
+        ([FAIL, FAIL, SCENE], Verdict.REENABLE),
+        ([FAIL, FAIL, ""], Verdict.REENABLE),
+        ([FAIL, SCENE], Verdict.YIELD),
+        ([FAIL, "", FAIL, SCENE], Verdict.YIELD),
+    ],
+    ids=["two_fails_then_scene", "two_fails_then_lit", "one_fail_then_scene", "success_resets_the_count"],
+)
+async def test_two_failed_polls_in_a_row_are_a_reboot(hass: HomeAssistant, select: list[Any], verdict: Verdict) -> None:
+    """Only two failed polls in a row mark a reboot; the watcher reports the next verdict and stops polling."""
+    clock, on_verdict, client, _sw = make(hass, select)
+    await tick(hass, clock, len(select) + 1)
+    on_verdict.assert_called_once_with(verdict)
+    assert client.get_effect_select.await_count == len(select)
 
 
 @pytest.mark.parametrize(("select", "mode"), [(SCENE, "effect"), ("", "hs"), ("", "ct")], ids=["scene", "color", "white"])
@@ -101,8 +114,8 @@ async def test_scene_or_solid_color_without_gap_yields(hass: HomeAssistant, sele
 
 async def test_restart_forgets_the_gap(hass: HomeAssistant) -> None:
     """A gap seen before a stop does not turn a later scene into a re-enable."""
-    clock, on_verdict, _client, sw = make(hass, [ConnectError("x"), SCENE])
-    await tick(hass, clock)
+    clock, on_verdict, _client, sw = make(hass, [FAIL, FAIL, SCENE])
+    await tick(hass, clock, 2)
     sw.stop()
     sw.start()
     sw.start()  # already running: no second tick
@@ -203,9 +216,10 @@ FRAME, FULL = ddp(RED, GREEN, BLUE), ext((0, RED), (1, GREEN), (2, BLUE))
 async def test_reboot_reenables_with_a_fresh_put_and_full_frame(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
 ) -> None:
-    """Streaming, a failed poll, then a scene: the next frame sends a new display PUT and a full frame."""
+    """Streaming, two failed polls, then a scene: the next frame sends a new display PUT and a full frame."""
     script(aioclient_mock, "/", [ON])
-    played = script(aioclient_mock, "/effects/select", [{"select": ""}, aiohttp.ClientError(), {"select": SCENE}, {"select": ""}])
+    gap = [aiohttp.ClientError(), aiohttp.ClientError()]
+    played = script(aioclient_mock, "/effects/select", [{"select": ""}, *gap, {"select": SCENE}, {"select": ""}])
     entry = await load(hass, aioclient_mock)
     await send_ddp(entry.data[CONF_PORT], FRAME)
     assert await arrives(receiver) == FULL

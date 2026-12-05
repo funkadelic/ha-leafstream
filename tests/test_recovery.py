@@ -139,7 +139,7 @@ async def until(hass: HomeAssistant, done: Callable[[], bool]) -> None:
 
 
 async def recover(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """Stream until a failed poll then a scene gives a reboot verdict, then send the frame that re-enables."""
+    """Stream until two failed polls then a scene give a reboot verdict, then send the frame that re-enables."""
     current = entry.runtime_data.bridge
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await until(hass, lambda: current._recovering)
@@ -153,7 +153,8 @@ async def test_changed_count_reloads_once_and_the_sticky_count_does_not_loop(
     """A reboot leaving /length at 90 reloads once; the reloaded entry's own recovery reads 90 and stops."""
     script(aioclient_mock, "/", [ON])
     script(aioclient_mock, "/length", [{"numLEDs": 3}, {"numLEDs": 90}])
-    selects: list[Any] = [{"select": ""}, aiohttp.ClientError(), {"select": SCENE}, {"select": ""}]
+    gap = [aiohttp.ClientError(), aiohttp.ClientError()]
+    selects: list[Any] = [{"select": ""}, *gap, {"select": SCENE}, {"select": ""}]
     script(aioclient_mock, "/effects/select", selects)
     entry = await load(hass, aioclient_mock)
     first = entry.runtime_data.bridge
@@ -171,7 +172,7 @@ async def test_changed_count_reloads_once_and_the_sticky_count_does_not_loop(
         await until(hass, lambda: entry.state is ConfigEntryState.LOADED and entry.runtime_data.bridge is not first)
         assert entry.runtime_data.bridge._led_count == 90
 
-        selects[:] = [aiohttp.ClientError(), {"select": SCENE}, {"select": ""}]
+        selects[:] = [*gap, {"select": SCENE}, {"select": ""}]
         await recover(hass, entry)
         await settle(hass)
         # Setup, two re-check reads, the reload's setup, and the second recovery's single read.
