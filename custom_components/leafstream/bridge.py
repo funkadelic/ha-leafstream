@@ -103,7 +103,8 @@ class Bridge:
         self._enabler.reset()
         self._delta.reset()
         self._watcher.stop()
-        self._recheck.stop()
+        if self._recheck.stop():
+            self._recovering = True  # cut short: the next enable re-runs it
 
     def _on_enabled(self) -> None:
         """The display PUT succeeded: send, and start watching the controller."""

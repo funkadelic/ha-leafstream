@@ -41,14 +41,16 @@ class LengthRecheck:
         """Read the count now, comparing it with the one the bridge was built for."""
         self._spawn(self._first(expected))
 
-    def stop(self) -> None:
-        """Cancel a pending second read and any read in flight."""
+    def stop(self) -> bool:
+        """Cancel a pending second read and any read in flight; True when that cut a check short."""
+        cut = self._handle is not None or (self._task is not None and not self._task.done())
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
         if self._task is not None:
             self._task.cancel()
             self._task = None
+        return cut
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         self._handle = None
