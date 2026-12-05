@@ -162,8 +162,9 @@ async def test_getters_reject_malformed_bodies(
     """Only a real str select, a real bool on state and a str colorMode are believed."""
     aioclient_mock.get(f"{base_url()}{path}", json=body)
 
+    read = getattr(_client(hass), method)
     with pytest.raises(ConnectError) as excinfo:
-        await getattr(_client(hass), method)()
+        await read()
 
     _assert_no_token(excinfo.value, caplog)
 

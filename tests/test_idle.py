@@ -57,7 +57,7 @@ async def test_quiet_wled_releases_then_next_frame_takes_back(
     await asyncio.sleep(IDLE + 0.1)
     before = (sent(entry), len(aioclient_mock.mock_calls))
     await asyncio.sleep(0.3)
-    assert (sent(entry), len(aioclient_mock.mock_calls)) == before
+    assert before == (sent(entry), len(aioclient_mock.mock_calls))
 
     await send_ddp(port, GOLDEN_DDP)
     await until(hass, lambda: sent(entry) == 2)

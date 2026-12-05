@@ -275,7 +275,7 @@ async def test_pause_toggle_clears_a_yield(
         await turn(hass, entity_id, service)
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await settle(hass)
-    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == after
+    assert after == (calls(aioclient_mock, "PUT", "/effects"), sent(entry))
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

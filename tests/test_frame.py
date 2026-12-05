@@ -60,6 +60,7 @@ def test_184_leds_split_183_and_1() -> None:
 
 
 def test_two_full_datagrams_at_default() -> None:
+    assert MAX_LEDS_PER_DATAGRAM == 150  # carried over unmeasured; a change needs a new measurement
     n = 2 * MAX_LEDS_PER_DATAGRAM
     out = build_datagrams(range(n), rgb_for(n))
     assert sizes(out) == [MAX_LEDS_PER_DATAGRAM] * 2

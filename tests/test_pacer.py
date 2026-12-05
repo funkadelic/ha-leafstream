@@ -150,6 +150,8 @@ def test_hold_cancels_pending_send_and_drops_the_frame() -> None:
     pacer.hold()
     assert clock.calls[0].cancelled
     clock.advance_to(10.0)
+    pacer.enable()
+    clock.advance_to(10.0)
     assert out == []
 
 

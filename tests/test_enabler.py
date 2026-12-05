@@ -148,8 +148,11 @@ async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_
     assert enabler.enabled
 
 
-async def test_auth_rejection_hands_off_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_auth_rejection_hands_off_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
     """A 401 awaits on_rejected once and no later frame sends; logging and the reload are the bridge's job."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.enabler")
     _script(aioclient_mock, [401])
     clock = Clock()
     on_rejected = AsyncMock()
@@ -164,15 +167,16 @@ async def test_auth_rejection_hands_off_once(hass: HomeAssistant, aioclient_mock
     on_rejected.assert_awaited_once_with()
     reload.assert_not_called()
     assert not enabler.enabled
+    assert [r for r in caplog.records if r.name == "custom_components.leafstream.enabler"] == []
 
 
 async def test_backoff_doubles_to_the_cap(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Retries start exactly at 5, 10, 20, 40, 60 and 60 s after each failure, and not a tick earlier."""
-    _script(aioclient_mock, [500] * 6)
+    _script(aioclient_mock, [500] * 7)
     clock = Clock()
     enabler = _enabler(hass, clock, Mock(), AsyncMock())
 
-    for puts, at in enumerate([100, 105, 115, 135, 175, 235], start=1):
+    for puts, at in enumerate([100, 105, 115, 135, 175, 235, 295], start=1):
         if puts > 1:
             clock.now = at - 0.001
             await _frame(hass, enabler)
