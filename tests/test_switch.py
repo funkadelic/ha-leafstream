@@ -9,12 +9,13 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
+from yarl import URL
 
 from custom_components.leafstream import bridge
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, add_entry, calls, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, add_entry, base_url, calls, register_controller
 from .test_bridge import send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -184,4 +185,69 @@ async def test_pause_survives_reload_and_entity_identity(hass: HomeAssistant, ai
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (0, 0)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pausing_a_live_stream_stops_the_frames(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Frames after a pause send nothing; resuming runs the display PUT again before the held frame goes out."""
+    entry, entity_id = await setup(hass, aioclient_mock, "off")
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
+
+    await turn(hass, entity_id, "turn_on")
+    after_pause = len(aioclient_mock.mock_calls)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await settle(hass)
+    assert (sent(entry), len(aioclient_mock.mock_calls)) == (1, after_pause)
+
+    await turn(hass, entity_id, "turn_off")
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_turning_off_an_unpaused_switch_does_not_rearm(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Resuming when nothing was paused leaves the running stream alone."""
+    entry, entity_id = await setup(hass, aioclient_mock, "off")
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await settle(hass)
+
+    await turn(hass, entity_id, "turn_off")
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pause_cancels_an_inflight_display_put(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A PUT pending at pause never enables the pacer; resume sends a second PUT, and only its success sends."""
+    gates = [asyncio.Event(), asyncio.Event()]
+    started = [asyncio.Event(), asyncio.Event()]
+
+    async def gated_put(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
+        index = calls(aioclient_mock, "PUT", "/effects") - 1
+        started[index].set()
+        await gates[index].wait()
+        return AiohttpClientMockResponse(method, url, status=204)
+
+    aioclient_mock.put(f"{base_url(LOCAL)}/effects", side_effect=gated_put)
+    entry, entity_id = await setup(hass, aioclient_mock, "off")
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    async with asyncio.timeout(2):
+        await started[0].wait()
+
+    await turn(hass, entity_id, "turn_on")
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    gates[0].set()
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 0)
+
+    await turn(hass, entity_id, "turn_off")
+    async with asyncio.timeout(2):
+        await started[1].wait()
+    assert sent(entry) == 0
+    gates[1].set()
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 1)
     assert await hass.config_entries.async_unload(entry.entry_id)
