@@ -4,4 +4,4 @@ reviews:
   ignore:
     files:
       # Captured controller responses, kept verbatim as test data.
-      - tests/fixtures/**
+      - tests/fixtures/*.json

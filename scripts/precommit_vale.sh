@@ -3,7 +3,7 @@
 set -uo pipefail
 
 # The Slop package is synced, not committed; re-sync when the Packages line changes.
-want=$(grep '^Packages' .vale.ini)
+want=$(grep '^Packages' .vale.ini) || { echo "no Packages line in .vale.ini" >&2; exit 1; }
 if [[ ! -d .vale/Slop || "$(cat .vale/.synced 2>/dev/null)" != "$want" ]]; then
     vale sync >/dev/null || exit 1
     printf '%s' "$want" > .vale/.synced
