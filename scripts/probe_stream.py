@@ -2,7 +2,7 @@
 """Measure how a Nanoleaf controller takes streamed frames, with the token and identifying values redacted.
 
 Stdlib only; it never imports the integration. Run it on the Home Assistant host (Python 3.14). Every step
-re-reads GET /length first and aborts when it is not --leds. Prompt answers and pacing stats are recorded in
+re-reads GET /length first and stops the whole run when it is not --leds. Prompt answers and pacing stats are recorded in
 the redacted capture. The raw log (token masked) goes to ~/.leafstream-probe/ with mode 0600.
 
 Usage:

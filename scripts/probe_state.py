@@ -24,8 +24,7 @@ def _read(rec: Recorder, state: str) -> None:
 
 def signal(rec: Recorder, args: argparse.Namespace) -> None:
     """Read the effect select and color mode with a solid color, a scene, lights off, and streaming."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     rate = args.fps or 10
     rec.request("PUT", STATE, {"on": {"value": True}, "hue": {"value": 120}, "sat": {"value": 100}})
     time.sleep(2)
@@ -45,16 +44,14 @@ def signal(rec: Recorder, args: argparse.Namespace) -> None:
 
 def state_shape(rec: Recorder, args: argparse.Namespace) -> None:
     """Record the raw on-state getter, the full state and the root, to settle which one carries on/off."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     for path in (STATE_ON, STATE, "/"):
         rec.request("GET", path)
 
 
 def state_off_live(rec: Recorder, args: argparse.Namespace) -> None:
     """Switch the lights off while frames keep coming, reading the on state and effect each second."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     rate = args.fps or 10
     rec.request("PUT", EFFECTS, DISPLAY_BODY)
     future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15))

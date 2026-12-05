@@ -14,8 +14,7 @@ def fps(rec: Recorder, args: argparse.Namespace) -> None:
     """Stream at each level, ask about stutter, and set the default rate from the highest clean level."""
     answers = []
     for level in LEVELS:
-        if not check_length(rec, args.leds):
-            return
+        check_length(rec, args.leds)
         rec.request("PUT", EFFECTS, DISPLAY_BODY)
         stats = stream(rec.host, walking(args.leds, level), level, args.seconds)
         answer = ask(rec, f"At {level} fps, did the walker jerk, pause, skip, or did a puck drop out? [y/n]")
@@ -44,8 +43,7 @@ def chunk(rec: Recorder, args: argparse.Namespace) -> None:
         if size < args.leds:  # padding to fewer records than LEDs would drop real ones
             rec.note("chunk_skipped", {"size": size, "reason": f"smaller than --leds {args.leds}"})
             continue
-        if not check_length(rec, args.leds):
-            return
+        check_length(rec, args.leds)
         rec.request("PUT", EFFECTS, DISPLAY_BODY)
         stream(rec.host, _padded_frames(args.leds, rate, size), rate, args.seconds)
         answer = ask(rec, "Did the walker stutter, freeze, or did the lights not change at all? [y/n]")
@@ -54,8 +52,7 @@ def chunk(rec: Recorder, args: argparse.Namespace) -> None:
 
 def delta_hold(rec: Recorder, args: argparse.Namespace) -> None:
     """Send full red, then a frame that only sets LED 0 blue, and ask whether the omitted LEDs stayed red."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     rec.request("PUT", EFFECTS, DISPLAY_BODY)
     red = pack([(i, (255, 0, 0)) for i in range(args.leds)])
     stream(rec.host, lambda n: [red], 5, 1)
@@ -64,9 +61,8 @@ def delta_hold(rec: Recorder, args: argparse.Namespace) -> None:
     rec.note("delta_hold", ask(rec, f"Is the first puck blue and are the other {args.leds - 1} still red? [y/n]"))
 
 
-def _silence(rec: Recorder, args: argparse.Namespace, gap: int, arm: str) -> bool:
-    if not check_length(rec, args.leds):
-        return False
+def _silence(rec: Recorder, args: argparse.Namespace, gap: int, arm: str) -> None:
+    check_length(rec, args.leds)
     rate = args.fps or 10
     rec.request("PUT", EFFECTS, DISPLAY_BODY)
     stream(rec.host, walking(args.leds, rate), rate, 2)
@@ -86,24 +82,21 @@ def _silence(rec: Recorder, args: argparse.Namespace, gap: int, arm: str) -> boo
     stream(rec.host, lambda n: [red], rate, 1)
     applied = ask(rec, "Did the pucks then turn red? [y/n]")
     rec.note("silence_gap", {"gap": gap, "arm": arm, "held": held, "frames_apply": applied})
-    return True
 
 
 def silence(rec: Recorder, args: argparse.Namespace) -> None:
     """Stop frames for 1 to 30 s, once with controller polls through the gap and once with none."""
     for gap in (1, 2, 5, 10, 30):
         for arm in ("polled", "unpolled"):
-            if not _silence(rec, args, gap, arm):
-                return
+            _silence(rec, args, gap, arm)
 
 
 def poll_disturb(rec: Recorder, args: argparse.Namespace) -> None:
     """Blind A/B of 20 s streams with and without a 5 s poll; score stutter, then see which was which."""
     rate = args.fps or 10
 
-    def run(arm: str) -> bool:
-        if not check_length(rec, args.leds):
-            return False
+    def run(arm: str) -> None:
+        check_length(rec, args.leds)
         rec.request("PUT", EFFECTS, DISPLAY_BODY)
         poller = Poller(rec, [EFFECT_SELECT, STATE_ON], 5)
         if arm == "polled":
@@ -111,7 +104,6 @@ def poll_disturb(rec: Recorder, args: argparse.Namespace) -> None:
         stream(rec.host, walking(args.leds, rate), rate, 20)
         if arm == "polled":
             poller.finish()
-        return True
 
     blind_scores(rec, ["unpolled", "polled"], run, "poll_disturb")
 

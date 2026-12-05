@@ -87,14 +87,18 @@ def stream(
     return {"frames": frames, "late": late, "max_lag_ms": round(lag, 1), "tos": hex(readback)}
 
 
-def check_length(rec: Recorder, expected: int) -> bool:
-    """Re-read GET /length; on any other count note an abort and return False."""
+class LengthAbort(RuntimeError):
+    """GET /length disagreed with --leds; the whole run stops."""
+
+
+def check_length(rec: Recorder, expected: int) -> None:
+    """Re-read GET /length; on any other count note an abort and raise LengthAbort."""
     body = rec.request("GET", "/length")["body"]
     count = body.get("numLEDs") if isinstance(body, dict) else None
-    if count == expected:
-        return True
-    rec.note("aborted", f"/length reported {count}, expected {expected}")
-    return False
+    if count != expected:
+        message = f"/length reported {count}, expected {expected}"
+        rec.note("aborted", message)
+        raise LengthAbort(message)
 
 
 STUTTER = "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?"
@@ -150,14 +154,13 @@ class Poller(threading.Thread):
         self.rec.records.extend(self.records)
 
 
-def blind_scores(rec: Recorder, labels: list[str], run: Callable[[str], bool], kind: str) -> None:
+def blind_scores(rec: Recorder, labels: list[str], run: Callable[[str], None], kind: str) -> None:
     """Run each label twice in blind order, ask a stutter score after each, then note scores, order and means."""
     order = blind_order(labels, random.Random())
     scores: list[str] = []
     for n, label in enumerate(order, 1):
         print(f"Run {n} of {len(order)}")
-        if not run(label):
-            return
+        run(label)
         scores.append(ask(rec, STUTTER))
     rec.note(f"{kind}_scores", scores)
     rec.note(f"{kind}_arms", order)

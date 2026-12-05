@@ -16,8 +16,7 @@ SMEAR = "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between puc
 
 def dscp(rec: Recorder, args: argparse.Namespace) -> None:
     """Check CS5 marks reach the wire, then blind A/B marked against unmarked frames under a download."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     rate = args.fps or 10
     rec.request("PUT", EFFECTS, DISPLAY_BODY)
     future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15, tos=CS5))
@@ -30,20 +29,17 @@ def dscp(rec: Recorder, args: argparse.Namespace) -> None:
         return
     ask(rec, "Start the download on the second device if it is not running. Type what it is and the AP model, then Enter")
 
-    def run(arm: str) -> bool:
-        if not check_length(rec, args.leds):
-            return False
+    def run(arm: str) -> None:
+        check_length(rec, args.leds)
         rec.request("PUT", EFFECTS, DISPLAY_BODY)
         stream(rec.host, walking(args.leds, rate), rate, 20, tos=CS5 if arm == "cs5" else None)
-        return True
 
     blind_scores(rec, ["cs5", "plain"], run, "dscp")
 
 
 def transition(rec: Recorder, args: argparse.Namespace) -> None:
     """Blind A/B of transition 0, 1 and 2 on a fast effect and a slow fade, scoring stutter and smear."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     if ask(rec, "Is the download on the second device still running? [y/n]").lower() != "y":
         return
     rate, rng = args.fps or 10, random.Random()
@@ -52,8 +48,7 @@ def transition(rec: Recorder, args: argparse.Namespace) -> None:
         scores = []
         for n, level in enumerate(order, 1):
             print(f"Run {n} of {len(order)}")
-            if not check_length(rec, args.leds):
-                return
+            check_length(rec, args.leds)
             rec.request("PUT", EFFECTS, DISPLAY_BODY)
             stream(rec.host, source(args.leds, rate, level), rate, 10)
             scores.append({"stutter": ask(rec, STUTTER), "smear": ask(rec, SMEAR)})
@@ -80,8 +75,7 @@ def _arrivals(sock: socket.socket, seconds: float) -> list[float]:
 
 def wled_count(rec: Recorder, args: argparse.Namespace) -> None:
     """Count the DDP packets WLED sends under a static effect, and how long they continue after WLED is off."""
-    if not check_length(rec, args.leds):
-        return
+    check_length(rec, args.leds)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("", args.ddp_port))
         input("Set WLED to a static solid color, then press Enter (counts for 10 s) ")
