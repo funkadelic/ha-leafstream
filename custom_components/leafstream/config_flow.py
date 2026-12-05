@@ -44,6 +44,18 @@ STEP_USER_SCHEMA = vol.Schema(
 )
 
 
+def _bare_host(raw: str) -> str | None:
+    """The host without IPv6 brackets, or None if it carries a scheme, path, port or stray bracket."""
+    host = raw.strip()
+    bracketed = host.startswith("[")
+    if bracketed and host.endswith("]"):
+        host = host[1:-1]
+    # IPv6 literals have two or more colons, so exactly one means a port.
+    if (bracketed and host.startswith("[")) or "/" in host or host.count(":") == 1:
+        return None
+    return host
+
+
 class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
     """Add a Nanoleaf controller."""
 
@@ -53,12 +65,8 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         """Validate the token against the controller, then create the entry."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = user_input[CONF_HOST].strip()
-            bracketed = host.startswith("[")
-            if bracketed and host.endswith("]"):
-                host = host[1:-1]
-            if (bracketed and host.startswith("[")) or "/" in host or host.count(":") == 1:
-                # A scheme, path, port or unclosed bracket; IPv6 literals have two or more colons.
+            host = _bare_host(user_input[CONF_HOST])
+            if host is None:
                 errors["base"] = "invalid_host"
                 return self._show_form(user_input, errors)
             client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])

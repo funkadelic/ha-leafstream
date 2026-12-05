@@ -65,5 +65,9 @@ def select_mapper(model: str, led_count: int, *, has_panel_layout: bool) -> Sele
         raise UnsupportedDevice("unsupported_model", model)
     if led_count < 1:
         raise UnsupportedDevice("no_leds", model)
-    status: Status = "tested" if model in TESTED_MODELS else "untested" if model in ESSENTIALS_MODELS else "unknown"
+    status: Status = "unknown"
+    if model in TESTED_MODELS:
+        status = "tested"
+    elif model in ESSENTIALS_MODELS:
+        status = "untested"
     return Selection(IndexMapper(led_count), status)

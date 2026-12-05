@@ -10,6 +10,8 @@ from typing import Any
 from probe_http import Recorder
 
 BAD_TOKEN = "0" * 32
+LENGTH = "/length"
+EFFECT = "/effects/select"
 STREAM_PORT = 60222
 FRAME_RATE = 10
 FRAME_SECONDS = 2.0
@@ -33,8 +35,8 @@ def pack_datagrams(num_leds: int, rgb: tuple[int, int, int], chunk: int, only: i
 def info(rec: Recorder, args: argparse.Namespace) -> None:
     """Read the identity, LED count and current effect, and report whether a serial number exists."""
     root = rec.request("GET", "/")
-    rec.request("GET", "/length")
-    rec.request("GET", "/effects/select")
+    rec.request("GET", LENGTH)
+    rec.request("GET", EFFECT)
     body = root["body"]
     present = isinstance(body, dict) and bool(body.get("serialNo"))
     print(f"serialNo present: {'yes' if present else 'no'}")
@@ -63,9 +65,9 @@ def _stream(rec: Recorder, num_leds: int, chunk: int, only: int | None) -> None:
 
 def display(rec: Recorder, args: argparse.Namespace) -> None:
     """Switch to extControl v2, stream solid red for about 2 s, and read the effect before and after."""
-    before = rec.request("GET", "/effects/select")
+    before = rec.request("GET", EFFECT)
     print(f"effects/select before: {before['body']}")
-    length = rec.request("GET", "/length")["body"]
+    length = rec.request("GET", LENGTH)["body"]
     num_leds = length.get("numLEDs") if isinstance(length, dict) else None
     if type(num_leds) is not int or num_leds < 1:
         rec.note("display", "no LED count from /length; frames not sent")
@@ -76,7 +78,7 @@ def display(rec: Recorder, args: argparse.Namespace) -> None:
     input(f"Watch the lights: press Enter to show solid red for {FRAME_SECONDS:g} s ")
     rec.request("PUT", "/effects", DISPLAY_BODY)
     _stream(rec, num_leds, args.chunk, args.led)
-    after = rec.request("GET", "/effects/select")
+    after = rec.request("GET", EFFECT)
     rec.request("GET", "/")
     print(f"effects/select after: {after['body']}")
 
@@ -95,7 +97,7 @@ def off(rec: Recorder, args: argparse.Namespace) -> None:
 def scene(rec: Recorder, args: argparse.Namespace) -> None:
     """After the human picks a scene in the Nanoleaf app, read the effect and state."""
     input("Pick a scene in the Nanoleaf app, then press Enter ")
-    rec.request("GET", "/effects/select")
+    rec.request("GET", EFFECT)
     rec.request("GET", "/")
 
 
@@ -118,9 +120,9 @@ def reboot(rec: Recorder, args: argparse.Namespace) -> None:
             time.sleep(REBOOT_POLL)
     gap = round(up["t"] - down["t"], 3) if up and down else None
     rec.note("unreachable_seconds", gap if gap is not None else "timeout or never went down")
-    rec.request("GET", "/effects/select")
+    rec.request("GET", EFFECT)
     rec.request("GET", "/")
-    rec.request("GET", "/length")
+    rec.request("GET", LENGTH)
 
 
 HELP = {

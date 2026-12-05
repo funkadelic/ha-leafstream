@@ -77,8 +77,9 @@ async def test_get_errors(
     """Every GET failure maps to AuthError or ConnectError without leaking the token."""
     aioclient_mock.get(f"{base_url()}{path}", **mock_kwargs)
 
+    call = getattr(_client(hass), method)
     with pytest.raises(error) as excinfo:
-        await getattr(_client(hass), method)()
+        await call()
 
     assert type(excinfo.value) is error
     _assert_no_token(excinfo.value, caplog)
@@ -88,8 +89,9 @@ async def test_redirect_is_not_followed(hass: HomeAssistant, aioclient_mock: Aio
     """A 3xx is a bad answer; the token-bearing URL is never re-sent elsewhere."""
     aioclient_mock.get(f"{base_url()}/length", status=302, headers={"Location": "http://198.51.100.1/"})
 
+    client = _client(hass)
     with pytest.raises(ConnectError):
-        await _client(hass).get_length()
+        await client.get_length()
     assert aioclient_mock.call_count == 1
 
 
@@ -98,16 +100,18 @@ async def test_get_length_rejects_bad_counts(hass: HomeAssistant, aioclient_mock
     """A numLEDs that is not a real int in range is a malformed response."""
     register_controller(aioclient_mock, length={"numLEDs": value})
 
+    client = _client(hass)
     with pytest.raises(ConnectError):
-        await _client(hass).get_length()
+        await client.get_length()
 
 
 async def test_get_length_missing_count(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A body without numLEDs is a malformed response."""
     aioclient_mock.get(f"{base_url()}/length", json={})
 
+    client = _client(hass)
     with pytest.raises(ConnectError):
-        await _client(hass).get_length()
+        await client.get_length()
 
 
 @pytest.mark.parametrize("value", [0, 65535])
@@ -144,8 +148,9 @@ async def test_enable_streaming_errors(
     """Every PUT failure maps to AuthError or ConnectError without leaking the token."""
     aioclient_mock.put(f"{base_url()}/effects", **mock_kwargs)
 
+    client = _client(hass)
     with pytest.raises(error) as excinfo:
-        await _client(hass).enable_streaming()
+        await client.enable_streaming()
 
     assert type(excinfo.value) is error
     _assert_no_token(excinfo.value, caplog)

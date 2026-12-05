@@ -18,7 +18,7 @@ MAC_PLACEHOLDER = "00:00:5E:00:53:00"
 
 _IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _MAC = re.compile(r"\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b")
-_ID_KEY = re.compile(r"(?i)(.*serial.*|.*name|ssid|.*mac|ip|location|lat|lon)")
+_ID_KEY = re.compile(r"(?i)serial|name$|mac$|^(?:ssid|ip|location|lat|lon)$")
 
 
 class Recorder:
@@ -122,7 +122,7 @@ def _placeholder(key: str) -> str:
 def redact(obj: Any, secrets: dict[str, str]) -> Any:
     """Mask secrets, identifying keys, IPv4 and MAC addresses in a new structure."""
     if isinstance(obj, dict):
-        return {key: _placeholder(key) if _ID_KEY.fullmatch(key) else redact(value, secrets) for key, value in obj.items()}
+        return {key: _placeholder(key) if _ID_KEY.search(key) else redact(value, secrets) for key, value in obj.items()}
     if isinstance(obj, list):
         return [redact(value, secrets) for value in obj]
     if isinstance(obj, str):

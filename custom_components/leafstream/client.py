@@ -39,6 +39,9 @@ def _text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+_UNEXPECTED = "unexpected response from controller"
+
+
 class NanoleafClient:
     """The three controller calls the integration makes."""
 
@@ -64,7 +67,7 @@ class NanoleafClient:
         """Read the LED count; only a real int in range is believed."""
         count = (await self._get("/length")).get("numLEDs")
         if type(count) is not int or not 0 <= count <= MAX_LED_COUNT:
-            raise ConnectError("unexpected response from controller") from None
+            raise ConnectError(_UNEXPECTED) from None
         return count
 
     async def enable_streaming(self) -> None:
@@ -79,7 +82,7 @@ class NanoleafClient:
         """GET a path and return its JSON object."""
         body = await self._request("GET", path, parse=True)
         if not isinstance(body, dict):
-            raise ConnectError("unexpected response from controller") from None
+            raise ConnectError(_UNEXPECTED) from None
         return body
 
     async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, *, parse: bool = False) -> Any:
@@ -97,4 +100,4 @@ class NanoleafClient:
         except TimeoutError, aiohttp.ClientError:
             raise ConnectError("controller unreachable") from None
         except ValueError:
-            raise ConnectError("unexpected response from controller") from None
+            raise ConnectError(_UNEXPECTED) from None
