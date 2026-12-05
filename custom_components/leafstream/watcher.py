@@ -1,4 +1,4 @@
-"""Polls the controller while streaming to notice a reboot, a scene pick or the lights switched off."""
+"""Polls the controller while streaming to notice a reboot, a scene or color pick, or the lights switched off."""
 
 import asyncio
 import logging
@@ -25,13 +25,16 @@ class Verdict(StrEnum):
     REENABLE = "reenable"
 
 
-def classify(select: str, on: bool, gap_seen: bool) -> Verdict:
-    """Lights off yields; after a failed poll a lit controller rebooted; otherwise only an empty select streams."""
+def classify(select: str, mode: str, on: bool, gap_seen: bool) -> Verdict:
+    """Lights off yields; after a failed poll a lit controller rebooted; a scene or a solid color yields."""
     if not on:
         return Verdict.YIELD
     if gap_seen:
         return Verdict.REENABLE  # checked before the select: solid color also reads empty
-    return Verdict.OK if select == "" else Verdict.YIELD
+    if select:
+        return Verdict.YIELD
+    # Color or white set from another app; an unknown mode keeps streaming rather than stop a working stream.
+    return Verdict.YIELD if mode in ("hs", "ct") else Verdict.OK
 
 
 class StreamWatcher:
@@ -84,7 +87,7 @@ class StreamWatcher:
 
     async def _poll(self) -> None:
         try:
-            on = await self._client.get_power()
+            on, mode = await self._client.get_state()
             select = await self._client.get_effect_select()
         except AuthError:
             self._task = None  # the bridge's stop would otherwise cancel this poll mid-handoff
@@ -99,7 +102,7 @@ class StreamWatcher:
         if self._off_reads == 1:  # state settles after a change; yield only on two off reads in a row
             self._schedule()
             return
-        verdict = classify(select, on, self._gap_seen)
+        verdict = classify(select, mode, on, self._gap_seen)
         if verdict is Verdict.OK:
             self._schedule()
             return

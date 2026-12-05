@@ -77,16 +77,16 @@ class NanoleafClient:
             raise ConnectError(_UNEXPECTED) from None
         return select
 
-    async def get_power(self) -> bool:
-        """Read state.on.value from `GET /`; `GET /state/on` wraps it in a different shape."""
+    async def get_state(self) -> tuple[bool, str]:
+        """Read state.on.value and state.colorMode from one `GET /`; `GET /state/on` wraps on differently."""
         body = await self._get("/")
         try:
-            value = body["state"]["on"]["value"]
+            on, mode = body["state"]["on"]["value"], body["state"]["colorMode"]
         except KeyError, TypeError:
             raise ConnectError(_UNEXPECTED) from None
-        if type(value) is not bool:
+        if type(on) is not bool or not isinstance(mode, str):
             raise ConnectError(_UNEXPECTED) from None
-        return value
+        return on, mode
 
     async def enable_streaming(self) -> None:
         """Switch the controller to extControl v2 streaming."""

@@ -53,7 +53,7 @@ class Bridge:
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
         self._paused = True  # until the Paused switch's restored state says otherwise
         self.pause_set = False
-        self._yielded = False  # a scene pick or lights off: hands off until WLED idles or pause toggles
+        self._yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
 
