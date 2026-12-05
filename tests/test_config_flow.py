@@ -16,6 +16,8 @@ from custom_components.leafstream.const import (
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
+    CONF_TRANSITION,
+    DEFAULT_TRANSITION,
     DOMAIN,
 )
 
@@ -49,6 +51,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, mock_controller: Aio
         CONF_LED_COUNT: load_fixture("get_length.json")["numLEDs"],
         CONF_MODEL: load_fixture("get_root.json")["model"],
         CONF_MAPPER: "index",
+        CONF_TRANSITION: DEFAULT_TRANSITION,
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED

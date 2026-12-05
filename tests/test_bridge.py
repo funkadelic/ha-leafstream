@@ -13,7 +13,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge
-from custom_components.leafstream.const import CONF_MAX_FPS
+from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION
 from custom_components.leafstream.udp import open_listener, open_sender
 
 from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
@@ -41,11 +41,11 @@ async def send_ddp(port: int, *datagrams: bytes) -> None:
     await sender.close()
 
 
-async def load(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, max_fps: int = 20) -> MockConfigEntry:
-    """Load an entry for a three-LED controller on loopback."""
+async def load(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, max_fps: int = 20, **extra: int) -> MockConfigEntry:
+    """Load an entry for a three-LED controller on loopback; extra keys go into the entry data."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAX_FPS: max_fps})
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAX_FPS: max_fps, **extra})
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
@@ -86,12 +86,35 @@ def ddp(*leds: tuple[int, int, int]) -> bytes:
     return GOLDEN_DDP[:8] + (3 * len(leds)).to_bytes(2) + bytes(c for led in leds for c in led)
 
 
-def ext(*records: tuple[int, tuple[int, int, int]]) -> bytes:
+def ext(*records: tuple[int, tuple[int, int, int]], transition: int = 0) -> bytes:
     """The extControl datagram for (id, color) records."""
-    return len(records).to_bytes(2) + b"".join(i.to_bytes(2) + bytes(rgb) + b"\x00\x00\x00" for i, rgb in records)
+    tail = b"\x00" + transition.to_bytes(2)
+    return len(records).to_bytes(2) + b"".join(i.to_bytes(2) + bytes(rgb) + tail for i, rgb in records)
 
 
 RED, GREEN, BLUE = (255, 0, 0), (0, 255, 0), (0, 0, 255)
+
+
+async def test_stored_transition_is_in_every_record(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """The entry's transition goes out in each record."""
+    entry = await load(hass, aioclient_mock, **{CONF_TRANSITION: 2})
+    await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE), transition=2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_entry_without_transition_uses_the_default(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An entry stored before the setting existed streams with the default transition."""
+    monkeypatch.setattr(bridge, "DEFAULT_TRANSITION", 3)
+    entry = await load(hass, aioclient_mock)
+    assert CONF_TRANSITION not in entry.data
+    await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE), transition=3)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_changed_puck_goes_out_alone_between_keyframes(

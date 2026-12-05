@@ -6,7 +6,7 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 
 from .client import NanoleafClient
-from .const import CONF_MAX_FPS, KEYFRAME_INTERVAL
+from .const import CONF_MAX_FPS, CONF_TRANSITION, DEFAULT_TRANSITION, KEYFRAME_INTERVAL
 from .ddp import DdpAssembler
 from .delta import DeltaEncoder
 from .enabler import StreamEnabler
@@ -29,6 +29,7 @@ class Bridge:
     def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
         self._host: str = entry.data[CONF_HOST]
         self._port: int = entry.data[CONF_PORT]
+        self._transition: int = entry.data.get(CONF_TRANSITION, DEFAULT_TRANSITION)  # absent on older entries
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
@@ -97,5 +98,5 @@ class Bridge:
         assert self._sender is not None  # the pacer stops before the sender closes
         if (encoded := self._delta.encode(rgb)) is None:
             return
-        for datagram in build_datagrams(*encoded):
+        for datagram in build_datagrams(*encoded, transition=self._transition):
             self._sender.send(datagram)
