@@ -13,6 +13,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge
+from custom_components.leafstream.const import CONF_MAX_FPS
 from custom_components.leafstream.udp import open_listener, open_sender
 
 from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
@@ -40,10 +41,11 @@ async def send_ddp(port: int, *datagrams: bytes) -> None:
     await sender.close()
 
 
-async def load(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> MockConfigEntry:
+async def load(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, max_fps: int = 20) -> MockConfigEntry:
     """Load an entry for a three-LED controller on loopback."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAX_FPS: max_fps})
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
@@ -123,6 +125,58 @@ async def test_zero_keyframe_interval_sends_every_frame_in_full(
     assert await arrives(receiver) == full
     await send_ddp(port, ddp(RED, GREEN, BLUE))
     assert await arrives(receiver) == full
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_idle_release_restarts_with_a_full_frame(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first frame after the idle release is whole, even when it equals the last one sent."""
+    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.1)
+    entry = await load(hass, aioclient_mock)
+    port = entry.data[CONF_PORT]
+
+    full = ext((0, RED), (1, GREEN), (2, BLUE))
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    await asyncio.sleep(0.3)
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_resume_restarts_with_a_full_frame(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first frame after pause then resume is whole, even when it equals the last one sent."""
+    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    entry = await load(hass, aioclient_mock)
+    port = entry.data[CONF_PORT]
+
+    full = ext((0, RED), (1, GREEN), (2, BLUE))
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    entry.runtime_data.bridge.set_paused(True)
+    entry.runtime_data.bridge.set_paused(False)
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_dropped_frame_never_becomes_the_diff_base(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A frame the pacer replaces is never sent, so the next delta is measured against the last one sent."""
+    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    entry = await load(hass, aioclient_mock, max_fps=5)
+    port = entry.data[CONF_PORT]
+
+    black = (0, 0, 0)
+    await send_ddp(port, ddp(RED, black, black))
+    assert await arrives(receiver) == ext((0, RED), (1, black), (2, black))
+    await send_ddp(port, ddp(BLUE, black, black), ddp(BLUE, GREEN, black))
+    assert await arrives(receiver) == ext((0, BLUE), (1, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
