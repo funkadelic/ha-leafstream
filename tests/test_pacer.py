@@ -141,3 +141,36 @@ def test_stop_is_final() -> None:
     assert len(clock.calls) == 1
     assert out == []
     assert pacer.dropped == 0
+
+
+def test_hold_cancels_pending_send_and_drops_the_frame() -> None:
+    clock, out, pacer = make()
+    pacer.enable()
+    pacer.submit(b"a")
+    pacer.hold()
+    assert clock.calls[0].cancelled
+    clock.advance_to(10.0)
+    assert out == []
+
+
+def test_hold_then_enable_sends_again() -> None:
+    clock, out, pacer = make()
+    pacer.enable()
+    pacer.hold()
+    pacer.submit(b"a")
+    assert len(clock.calls) == 0
+    pacer.enable()
+    pacer.submit(b"b")
+    clock.advance_to(0.0)
+    assert out == [b"b"]
+
+
+def test_stop_after_hold_stays_terminal() -> None:
+    clock, out, pacer = make()
+    pacer.enable()
+    pacer.hold()
+    pacer.stop()
+    pacer.enable()
+    pacer.submit(b"a")
+    clock.advance_to(10.0)
+    assert (out, clock.calls) == ([], [])
