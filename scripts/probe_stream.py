@@ -27,13 +27,18 @@ from collections.abc import Callable
 from pathlib import Path
 
 import probe_behavior
+import probe_load
 import probe_state
 from probe_controller import LOG_DIR, _bounded, _write_outputs
 from probe_frames import CS5, Poller, blind_order, pack, padded, stream
 from probe_http import Recorder
 
-STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {**probe_behavior.STEPS, **probe_state.STEPS}
-HELP = {**probe_behavior.HELP, **probe_state.HELP}
+STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {
+    **probe_behavior.STEPS,
+    **probe_state.STEPS,
+    **probe_load.STEPS,
+}
+HELP = {**probe_behavior.HELP, **probe_state.HELP, **probe_load.HELP}
 
 
 def _steps(value: str) -> list[str]:
@@ -53,6 +58,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--leds", type=_bounded(1), default=10, help="LED count /length must report")
     parser.add_argument("--fps", type=_bounded(1), default=None, help="frame rate after the fps step (default: from it, else 10)")
     parser.add_argument("--seconds", type=_bounded(1), default=10, help="seconds per stream")
+    parser.add_argument("--ddp-port", type=_bounded(1), default=4048, help="UDP port wled_count listens on")
     parser.add_argument("--out", type=Path, default=LOG_DIR / "stream_capture.json", help="redacted capture path")
     parser.add_argument("--selftest", action="store_true", help="check the packer and streamer, then exit")
     parser.set_defaults(fixtures_dir=None)
@@ -89,6 +95,8 @@ def _selftest() -> int:
         "tos read back": stats["tos"] == "0xa0",
         "poller keeps records": len(poller.records) >= 2,
         "delta record": len(pack([(0, (0, 0, 255))])) == 10,
+        "transition 2 record": pack([(0, (1, 2, 3))], transition=2).endswith(bytes.fromhex("0002")),
+        "blind order cs5 plain": sorted(blind_order(["cs5", "plain"], random.Random(2))) == ["cs5", "cs5", "plain", "plain"],
         "blind order": sorted(order) == ["A", "A", "B", "B"] and order[0] != order[1] and order[:2] == order[2:],
     }
     failed = [name for name, ok in checks.items() if not ok]

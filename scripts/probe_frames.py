@@ -47,6 +47,11 @@ def walking(leds: int, fps: int, transition: int = 0) -> Datagrams:
     return lambda n: [pack(pattern(leds, n * 10 // fps), transition)]
 
 
+def fade(leds: int, fps: int, transition: int = 0) -> Datagrams:
+    """Frame source for stream(): every puck on one color wheel that turns once in 10 s."""
+    return lambda n: [pack([(i, _rgb(n / (fps * 10), 1.0)) for i in range(leds)], transition)]
+
+
 def stream(
     host: str, datagrams_for: Datagrams, fps: int, seconds: float, *, port: int = STREAM_PORT, tos: int | None = None
 ) -> dict[str, Any]:
