@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from probe_behavior import DISPLAY_BODY
 from probe_frames import ask, background, check_length, stream, walking
-from probe_http import Recorder
+from probe_http import EFFECT_SELECT, EFFECTS, STATE, STATE_ON, Recorder
 
 ON = {"on": {"value": True}}
 
@@ -18,7 +18,7 @@ def color_mode(root: object) -> object:
 
 
 def _read(rec: Recorder, state: str) -> None:
-    selects = [rec.request("GET", "/effects/select")["body"] for _ in range(3)]
+    selects = [rec.request("GET", EFFECT_SELECT)["body"] for _ in range(3)]
     rec.note("signal", {"state": state, "selects": selects, "color_mode": color_mode(rec.request("GET", "/")["body"])})
 
 
@@ -27,17 +27,17 @@ def signal(rec: Recorder, args: argparse.Namespace) -> None:
     if not check_length(rec, args.leds):
         return
     rate = args.fps or 10
-    rec.request("PUT", "/state", {"on": {"value": True}, "hue": {"value": 120}, "sat": {"value": 100}})
+    rec.request("PUT", STATE, {"on": {"value": True}, "hue": {"value": 120}, "sat": {"value": 100}})
     time.sleep(2)
     _read(rec, "solid")
     input("Pick a scene in the Nanoleaf app, then press Enter ")
     _read(rec, "scene")
     try:
-        rec.request("PUT", "/state", {"on": {"value": False}})
+        rec.request("PUT", STATE, {"on": {"value": False}})
         _read(rec, "off")
     finally:
-        rec.request("PUT", "/state", ON)
-    rec.request("PUT", "/effects", DISPLAY_BODY)
+        rec.request("PUT", STATE, ON)
+    rec.request("PUT", EFFECTS, DISPLAY_BODY)
     future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 6))
     _read(rec, "streaming")
     future.result()
@@ -47,7 +47,7 @@ def state_shape(rec: Recorder, args: argparse.Namespace) -> None:
     """Record the raw on-state getter, the full state and the root, to settle which one carries on/off."""
     if not check_length(rec, args.leds):
         return
-    for path in ("/state/on", "/state", "/"):
+    for path in (STATE_ON, STATE, "/"):
         rec.request("GET", path)
 
 
@@ -56,20 +56,20 @@ def state_off_live(rec: Recorder, args: argparse.Namespace) -> None:
     if not check_length(rec, args.leds):
         return
     rate = args.fps or 10
-    rec.request("PUT", "/effects", DISPLAY_BODY)
+    rec.request("PUT", EFFECTS, DISPLAY_BODY)
     future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15))
     try:
         time.sleep(3)
-        rec.request("PUT", "/state", {"on": {"value": False}})
+        rec.request("PUT", STATE, {"on": {"value": False}})
         for _ in range(8):
-            rec.request("GET", "/state/on")
-            rec.request("GET", "/effects/select")
+            rec.request("GET", STATE_ON)
+            rec.request("GET", EFFECT_SELECT)
             time.sleep(1)
         result = future.result()
         answer = ask(rec, "Did the pucks go dark after about 3 s and stay dark to the end? [y/n]")
         rec.note("off_live", {"answer": answer, **result})
     finally:
-        rec.request("PUT", "/state", ON)
+        rec.request("PUT", STATE, ON)
 
 
 HELP = {

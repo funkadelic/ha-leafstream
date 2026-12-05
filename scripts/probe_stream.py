@@ -58,7 +58,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--leds", type=_bounded(1), default=10, help="LED count /length must report")
     parser.add_argument("--fps", type=_bounded(1), default=None, help="frame rate after the fps step (default: from it, else 10)")
     parser.add_argument("--seconds", type=_bounded(1), default=10, help="seconds per stream")
-    parser.add_argument("--ddp-port", type=_bounded(1), default=4048, help="UDP port wled_count listens on")
+    parser.add_argument("--ddp-port", type=_bounded(1, 65535), default=4048, help="UDP port wled_count listens on")
     parser.add_argument("--out", type=Path, default=LOG_DIR / "stream_capture.json", help="redacted capture path")
     parser.add_argument("--selftest", action="store_true", help="check the packer and streamer, then exit")
     parser.set_defaults(fixtures_dir=None)

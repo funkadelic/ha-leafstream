@@ -9,7 +9,7 @@ from contextlib import suppress
 
 from probe_behavior import DISPLAY_BODY
 from probe_frames import CS5, STUTTER, ask, background, blind_scores, check_length, fade, stream, walking
-from probe_http import Recorder
+from probe_http import EFFECTS, Recorder
 
 SMEAR = "Smear score: 0 crisp changes, 1 slight blur, 2 colors bleed between pucks or steps, 3 motion is a blur?"
 
@@ -19,7 +19,7 @@ def dscp(rec: Recorder, args: argparse.Namespace) -> None:
     if not check_length(rec, args.leds):
         return
     rate = args.fps or 10
-    rec.request("PUT", "/effects", DISPLAY_BODY)
+    rec.request("PUT", EFFECTS, DISPLAY_BODY)
     future = background(lambda: stream(rec.host, walking(args.leds, rate), rate, 15, tos=CS5))
     seen = ask(
         rec,
@@ -33,7 +33,7 @@ def dscp(rec: Recorder, args: argparse.Namespace) -> None:
     def run(arm: str) -> bool:
         if not check_length(rec, args.leds):
             return False
-        rec.request("PUT", "/effects", DISPLAY_BODY)
+        rec.request("PUT", EFFECTS, DISPLAY_BODY)
         stream(rec.host, walking(args.leds, rate), rate, 20, tos=CS5 if arm == "cs5" else None)
         return True
 
@@ -44,7 +44,8 @@ def transition(rec: Recorder, args: argparse.Namespace) -> None:
     """Blind A/B of transition 0, 1 and 2 on a fast effect and a slow fade, scoring stutter and smear."""
     if not check_length(rec, args.leds):
         return
-    ask(rec, "Is the download on the second device still running? [y/n]")
+    if ask(rec, "Is the download on the second device still running? [y/n]").lower() != "y":
+        return
     rate, rng = args.fps or 10, random.Random()
     for effect, source in (("fast", walking), ("slow", fade)):
         order = rng.sample([0, 1, 2], 3)
@@ -53,7 +54,7 @@ def transition(rec: Recorder, args: argparse.Namespace) -> None:
             print(f"Run {n} of {len(order)}")
             if not check_length(rec, args.leds):
                 return
-            rec.request("PUT", "/effects", DISPLAY_BODY)
+            rec.request("PUT", EFFECTS, DISPLAY_BODY)
             stream(rec.host, source(args.leds, rate, level), rate, 10)
             scores.append({"stutter": ask(rec, STUTTER), "smear": ask(rec, SMEAR)})
         rec.note(f"transition_{effect}_scores", scores)

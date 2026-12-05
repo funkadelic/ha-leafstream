@@ -9,6 +9,10 @@ import urllib.request
 from typing import Any
 
 PORT = 16021
+EFFECTS = "/effects"
+EFFECT_SELECT = "/effects/select"
+STATE = "/state"
+STATE_ON = "/state/on"
 TIMEOUT = 2.0
 TOKEN_PLACEHOLDER = "REDACTED"
 SERIAL_PLACEHOLDER = "S0000000000"

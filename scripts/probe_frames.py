@@ -76,11 +76,11 @@ def stream(
         for n in range(frames):
             if (wait := deadline - clock()) > 0:
                 sleep(wait)
-            # Lag is how far past its own deadline this frame goes out.
-            lag_ms = (clock() - deadline) * 1000
-            late, lag = late + (lag_ms > LATE_MS), max(lag, lag_ms)
             for datagram in datagrams_for(n):
                 sock.sendto(datagram, (host, port))
+            # Lag is how far past its own deadline this frame went out.
+            lag_ms = (clock() - deadline) * 1000
+            late, lag = late + (lag_ms > LATE_MS), max(lag, lag_ms)
             deadline += interval
         if (wait := deadline - clock()) > 0:
             sleep(wait)  # hold the last frame for its interval, so back-to-back streams keep their timing
@@ -163,6 +163,6 @@ def blind_scores(rec: Recorder, labels: list[str], run: Callable[[str], bool], k
     rec.note(f"{kind}_arms", order)
     means = {}
     for label in labels:
-        marks = [int(s) for s, arm in zip(scores, order, strict=True) if arm == label and s.isdigit()]
+        marks = [int(s) for s, arm in zip(scores, order, strict=True) if arm == label and s in {"0", "1", "2", "3"}]
         means[label] = sum(marks) / len(marks) if marks else None
     rec.note(f"{kind}_means", means)
