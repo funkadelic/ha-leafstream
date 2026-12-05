@@ -84,3 +84,24 @@ async def test_pause_during_the_rejection_hand_off_reloads(hass: HomeAssistant, 
 
     reload.assert_called_once_with(entry.entry_id)
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_backoff_survives_an_idle_release_until_a_resume(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A failing controller is not re-tried on the next WLED burst after an idle; a resume from pause retries at once."""
+    aioclient_mock.put(f"{base_url(LOCAL)}/effects", status=500)
+    entry = await load(hass, aioclient_mock)
+    b = entry.runtime_data.bridge
+
+    b._on_datagram(GOLDEN_DDP, ADDR)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    b._on_idle()
+    b._on_datagram(GOLDEN_DDP, ADDR)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert calls(aioclient_mock, "PUT", "/effects") == 1
+
+    b.set_paused(True)
+    b._on_datagram(GOLDEN_DDP, ADDR)
+    b.set_paused(False)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert calls(aioclient_mock, "PUT", "/effects") == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)

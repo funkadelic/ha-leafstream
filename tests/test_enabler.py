@@ -189,7 +189,7 @@ async def test_backoff_doubles_to_the_cap(hass: HomeAssistant, aioclient_mock: A
 async def test_backoff_restarts_at_five_seconds_after_success_and_reset(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Success, and reset(), each put the next failure back on the 5 s delay."""
+    """Success, and a backoff-forgetting reset, each put the next failure back on the 5 s delay."""
     _script(aioclient_mock, [500, 500, 204, 500, 500, 500, 500])
     clock = Clock()
     enabler = _enabler(hass, clock, Mock(), AsyncMock())
@@ -210,11 +210,33 @@ async def test_backoff_restarts_at_five_seconds_after_success_and_reset(
     await _frame(hass, enabler)
     assert _puts(aioclient_mock) == 5
 
-    enabler.reset()
+    enabler.reset(forget_backoff=True)
     await _frame(hass, enabler)
     clock.now += 5
     await _frame(hass, enabler)
     assert _puts(aioclient_mock) == 7
+
+
+async def test_plain_reset_keeps_the_backoff(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A release mid-outage neither retries early nor shortens the next delay."""
+    _script(aioclient_mock, [500, 500, 500])
+    clock = Clock()
+    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+
+    await _frame(hass, enabler)
+    enabler.reset()
+    clock.now += 4.999
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 1
+    clock.now += 0.001
+    await _frame(hass, enabler)
+    enabler.reset()
+    clock.now += 9.999
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 2
+    clock.now += 0.001
+    await _frame(hass, enabler)
+    assert _puts(aioclient_mock) == 3
 
 
 async def test_reset_cancels_an_inflight_put(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
