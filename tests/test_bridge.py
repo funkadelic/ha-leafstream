@@ -79,6 +79,53 @@ async def test_ddp_frame_reaches_controller(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+def ddp(*leds: tuple[int, int, int]) -> bytes:
+    """A push DDP frame carrying one RGB triple per LED."""
+    return GOLDEN_DDP[:8] + (3 * len(leds)).to_bytes(2) + bytes(c for led in leds for c in led)
+
+
+def ext(*records: tuple[int, tuple[int, int, int]]) -> bytes:
+    """The extControl datagram for (id, color) records."""
+    return len(records).to_bytes(2) + b"".join(i.to_bytes(2) + bytes(rgb) + b"\x00\x00\x00" for i, rgb in records)
+
+
+RED, GREEN, BLUE = (255, 0, 0), (0, 255, 0), (0, 0, 255)
+
+
+async def test_changed_puck_goes_out_alone_between_keyframes(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a full frame only the changed puck is sent, and an identical frame sends nothing."""
+    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    entry = await load(hass, aioclient_mock)
+    port = entry.data[CONF_PORT]
+
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE))
+    await send_ddp(port, ddp(RED, BLUE, BLUE))
+    assert await arrives(receiver) == ext((1, BLUE))
+    await send_ddp(port, ddp(RED, BLUE, BLUE))
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_zero_keyframe_interval_sends_every_frame_in_full(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the keyframe interval at 0 each send is the whole frame."""
+    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 0)
+    entry = await load(hass, aioclient_mock)
+    port = entry.data[CONF_PORT]
+
+    full = ext((0, RED), (1, GREEN), (2, BLUE))
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    await send_ddp(port, ddp(RED, GREEN, BLUE))
+    assert await arrives(receiver) == full
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_non_push_datagram_sends_nothing(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
 ) -> None:
