@@ -159,6 +159,29 @@ async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistan
     assert entry.reason == "cannot resolve the controller host"
 
 
+async def test_failed_forward_closes_sockets_without_unpausing(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Runtime data is set before forwarding; a forward error skips the unpause and frees the DDP port."""
+    entry = add_entry(hass, free_udp_port())
+    seen: list[object] = []
+
+    async def failing_forward(*_: object) -> None:
+        seen.append(getattr(entry, "runtime_data", None))
+        raise RuntimeError("forward failed")
+
+    with (
+        patch.object(hass.config_entries, "async_forward_entry_setups", failing_forward),
+        patch.object(bridge.Bridge, "set_paused") as set_paused,
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert isinstance(seen[0], LeafstreamRuntime)
+    set_paused.assert_not_called()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("0.0.0.0", entry.data[CONF_PORT]))
+
+
 def test_manifest_forces_no_other_integration() -> None:
     """The core nanoleaf integration is never required or loaded first."""
     manifest = json.loads((Path(bridge.__file__).parent / "manifest.json").read_text())
