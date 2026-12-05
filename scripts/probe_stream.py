@@ -90,6 +90,12 @@ def _selftest() -> int:
 
     # Every sleep wakes 5 ms late, so frames 1 to 9 go out 5 ms past their deadlines.
     lagged = stream("127.0.0.1", lambda n: [pack(one)], 20, 0.5, port=port, clock=lambda: now[0], sleep=oversleep)
+    queued = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    queued.bind(("127.0.0.1", 0))
+    for _ in range(3):
+        queued.sendto(b"x", queued.getsockname())
+    drained = probe_load._arrivals(queued, 0.05) == []
+    queued.close()
     received = 0
     try:
         while True:
@@ -113,6 +119,7 @@ def _selftest() -> int:
         "5 ms late wakeups": (lagged["late"], lagged["max_lag_ms"]) == (9, 5.0),
         "background result": background(lambda: {"frames": 1}).result() == {"frames": 1},
         "background re-raises": _reraises(),
+        "window drops queued packets": drained,
         "tos read back": stats["tos"] == "0xa0",
         "poller keeps records": len(poller.records) >= 2,
         "delta record": len(pack([(0, (0, 0, 255))])) == 10,

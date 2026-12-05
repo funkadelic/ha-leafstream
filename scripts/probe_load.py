@@ -5,6 +5,7 @@ import random
 import socket
 import time
 from collections.abc import Callable
+from contextlib import suppress
 
 from probe_behavior import DISPLAY_BODY
 from probe_frames import CS5, STUTTER, ask, background, blind_scores, check_length, fade, stream, walking
@@ -61,6 +62,10 @@ def transition(rec: Recorder, args: argparse.Namespace) -> None:
 
 def _arrivals(sock: socket.socket, seconds: float) -> list[float]:
     """Arrival times of packets for a while; the payload and sender are dropped unread."""
+    sock.setblocking(False)
+    with suppress(BlockingIOError):
+        while True:
+            sock.recv(65535)  # drop what queued during the prompt, so the window counts only its own packets
     times, end = [], time.monotonic() + seconds
     while (left := end - time.monotonic()) > 0:
         sock.settimeout(left)
