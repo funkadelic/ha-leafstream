@@ -15,6 +15,7 @@ from probe_http import Recorder
 STREAM_PORT = 60222
 LEVELS = (10, 20, 30, 40, 60)
 CS5 = 0xA0
+LATE_MS = 1.0  # a frame sent more than this past its deadline counts as late
 
 type Led = tuple[int, tuple[int, int, int]]
 type Datagrams = Callable[[int], list[bytes]]
@@ -53,7 +54,15 @@ def fade(leds: int, fps: int, transition: int = 0) -> Datagrams:
 
 
 def stream(
-    host: str, datagrams_for: Datagrams, fps: int, seconds: float, *, port: int = STREAM_PORT, tos: int | None = None
+    host: str,
+    datagrams_for: Datagrams,
+    fps: int,
+    seconds: float,
+    *,
+    port: int = STREAM_PORT,
+    tos: int | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
     """Send frames on monotonic deadlines and return the pacing stats and the TOS the socket reports."""
     frames, interval = max(1, round(fps * seconds)), 1 / fps
@@ -62,15 +71,18 @@ def stream(
         if tos is not None:
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_TOS, tos)
         readback = sock.getsockopt(socket.IPPROTO_IP, socket.IP_TOS)
-        deadline = time.monotonic()
+        deadline = clock()
         for n in range(frames):
+            if (wait := deadline - clock()) > 0:
+                sleep(wait)
+            # Lag is how far past its own deadline this frame goes out.
+            lag_ms = (clock() - deadline) * 1000
+            late, lag = late + (lag_ms > LATE_MS), max(lag, lag_ms)
             for datagram in datagrams_for(n):
                 sock.sendto(datagram, (host, port))
             deadline += interval
-            if (wait := deadline - time.monotonic()) > 0:
-                time.sleep(wait)
-            else:
-                late, lag = late + 1, max(lag, -wait * 1000)
+        if (wait := deadline - clock()) > 0:
+            sleep(wait)  # hold the last frame for its interval, so back-to-back streams keep their timing
     return {"frames": frames, "late": late, "max_lag_ms": round(lag, 1), "tos": hex(readback)}
 
 

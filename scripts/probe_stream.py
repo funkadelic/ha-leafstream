@@ -72,6 +72,13 @@ def _selftest() -> int:
     listener.setblocking(False)
     port = listener.getsockname()[1]
     stats = stream("127.0.0.1", lambda n: [pack(one)], 20, 0.5, port=port, tos=CS5)
+    now = [0.0]
+
+    def oversleep(seconds: float) -> None:
+        now[0] += seconds + 0.005
+
+    # Every sleep wakes 5 ms late, so frames 1 to 9 go out 5 ms past their deadlines.
+    lagged = stream("127.0.0.1", lambda n: [pack(one)], 20, 0.5, port=port, clock=lambda: now[0], sleep=oversleep)
     received = 0
     try:
         while True:
@@ -92,6 +99,7 @@ def _selftest() -> int:
         "184 records": len(pack(padded(leds, 184))) == 1474,
         "padding repeats real records": padded(leds, 12)[10:] == leds[:2],
         "loopback frames": received >= 8 and stats["frames"] == 10,
+        "5 ms late wakeups": (lagged["late"], lagged["max_lag_ms"]) == (9, 5.0),
         "tos read back": stats["tos"] == "0xa0",
         "poller keeps records": len(poller.records) >= 2,
         "delta record": len(pack([(0, (0, 0, 255))])) == 10,
