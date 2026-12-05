@@ -8,6 +8,7 @@ import aiohttp
 import pytest
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
@@ -20,6 +21,7 @@ from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, V
 from .conftest import LOCAL, base_url, calls
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
 from .test_pacer import FakeClock
+from .test_switch import sent, settle, turn
 
 __all__ = ["receiver"]
 
@@ -163,7 +165,8 @@ async def played_out(hass: HomeAssistant, played: asyncio.Event) -> None:
 
 
 def polls(aioclient_mock: AiohttpClientMocker) -> int:
-    return calls(aioclient_mock, "GET", "/effects/select")
+    """Reads of the select and of GET / (the on state)."""
+    return calls(aioclient_mock, "GET", "/effects/select") + calls(aioclient_mock, "GET", "/")
 
 
 @pytest.fixture
@@ -192,4 +195,87 @@ async def test_reboot_reenables_with_a_fresh_put_and_full_frame(
     await send_ddp(entry.data[CONF_PORT], FRAME)
     assert await arrives(receiver) == FULL
     assert calls(aioclient_mock, "PUT", "/effects") == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def yielded(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, power: list[Any], select: str) -> MockConfigEntry:
+    """Stream one frame and wait until the scripted poll answers make the bridge yield."""
+    played = script(aioclient_mock, "/", power)
+    script(aioclient_mock, "/effects/select", [{"select": select}])
+    entry = await load(hass, aioclient_mock)
+    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await played_out(hass, played)
+    return entry
+
+
+async def assert_latched(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, entry: MockConfigEntry) -> None:
+    """Frames after a yield send nothing, start no display PUT and no poll."""
+    before = polls(aioclient_mock)
+    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry), polls(aioclient_mock)) == (1, 1, before)
+
+
+@pytest.mark.usefixtures("socket_enabled", "fast")
+@pytest.mark.parametrize(
+    ("power", "select"),
+    [([ON, ON, ON], SCENE), ([ON, OFF, OFF, OFF], "")],
+    ids=["scene", "lights_off"],
+)
+async def test_yield_holds_until_wled_idles(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, power: list[Any], select: str
+) -> None:
+    """A scene pick, or two off reads in a row, yields; only WLED going quiet and restarting re-arms."""
+    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.3)
+    entry = await yielded(hass, aioclient_mock, power, select)
+    await assert_latched(hass, aioclient_mock, entry)
+
+    await asyncio.sleep(0.4)
+    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled", "fast")
+async def test_pause_toggle_clears_a_yield(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Pausing and resuming after a scene pick re-arms with a fresh display PUT."""
+    entry = await yielded(hass, aioclient_mock, [ON, ON, ON], SCENE)
+    await assert_latched(hass, aioclient_mock, entry)
+
+    entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_paused")
+    assert entity_id is not None
+    await turn(hass, entity_id, "turn_on")
+    await turn(hass, entity_id, "turn_off")
+    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await settle(hass)
+    assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled", "fast")
+@pytest.mark.parametrize("stop", ["idle", "pause"])
+async def test_no_polls_before_streaming_or_once_idle_or_paused(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, stop: str
+) -> None:
+    """The controller sees no poll before the display PUT, nor after an idle release or a pause."""
+    if stop == "idle":
+        monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.1)
+    played = script(aioclient_mock, "/", [ON, ON, ON])
+    script(aioclient_mock, "/effects/select", [{"select": ""}])
+    entry = await load(hass, aioclient_mock)
+    await asyncio.sleep(0.1)
+    assert calls(aioclient_mock, "GET", "/effects/select") == 0
+
+    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await played_out(hass, played)
+    if stop == "pause":
+        entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_paused")
+        assert entity_id is not None
+        await turn(hass, entity_id, "turn_on")
+    await asyncio.sleep(0.2)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    before = polls(aioclient_mock)
+    await asyncio.sleep(0.2)
+    assert polls(aioclient_mock) == before
     assert await hass.config_entries.async_unload(entry.entry_id)
