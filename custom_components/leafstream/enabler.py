@@ -40,6 +40,14 @@ class StreamEnabler:
         self._failing = False
         self._task: asyncio.Task[None] | None = None
 
+    def reset(self) -> None:
+        """Forget the enabled state and cancel any in-flight PUT, so the next frame starts a new one."""
+        self.enabled = False
+        self._next_at = 0.0
+        if self._task is not None:
+            self._task.cancel()
+            self._task = None
+
     def on_frame(self) -> None:
         """Called per emitted frame; starts an enable attempt when one is due."""
         if self._stopped or self.enabled or self._running or self._clock() < self._next_at:

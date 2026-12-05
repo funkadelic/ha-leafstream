@@ -50,13 +50,18 @@ class FramePacer:
         self.enabled = True
         self._arm()
 
-    def stop(self) -> None:
-        """Cancel the pending send, drop the waiting frame, and refuse further sends."""
-        self._stopped = True
+    def hold(self) -> None:
+        """Stop sending and drop the waiting frame until enable() is called again."""
+        self.enabled = False
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
         self._latest = None
+
+    def stop(self) -> None:
+        """Hold, and refuse further sends for good."""
+        self._stopped = True
+        self.hold()
 
     def _arm(self) -> None:
         if self._stopped:

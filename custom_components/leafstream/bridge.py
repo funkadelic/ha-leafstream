@@ -10,6 +10,7 @@ from .const import CONF_MAX_FPS
 from .ddp import DdpAssembler
 from .enabler import StreamEnabler
 from .frame import build_datagrams
+from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
 from .udp import UdpEndpoint, open_listener, open_sender
@@ -34,6 +35,7 @@ class Bridge:
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
+        self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
         self._paused = True  # until the Paused switch's restored state says otherwise
         self.pause_set = False
         self._held: tuple[bytes, float] | None = None
@@ -45,6 +47,7 @@ class Bridge:
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
+        self._idle.cancel()
         self._pacer.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
@@ -56,11 +59,21 @@ class Bridge:
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
         if (frame := self._assembler.feed(data)) is None:
             return
+        self._idle.touch()
         if self._paused:
             self._held = (frame, self._loop.time())
             return
         self._pacer.submit(frame)
         self._enabler.on_frame()
+
+    def _release(self) -> None:
+        """Go silent: nothing is sent and the next frame re-arms with a fresh display PUT."""
+        self._pacer.hold()
+        self._enabler.reset()
+
+    def _on_idle(self) -> None:
+        self._release()
+        self._held = None
 
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
