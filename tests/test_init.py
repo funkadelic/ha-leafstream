@@ -1,6 +1,8 @@
 """Tests for the integration lifecycle."""
 
+import json
 import socket
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -155,3 +157,10 @@ async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistan
         await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert entry.reason == "cannot resolve the controller host"
+
+
+def test_manifest_forces_no_other_integration() -> None:
+    """The core nanoleaf integration is never required or loaded first."""
+    manifest = json.loads((Path(bridge.__file__).parent / "manifest.json").read_text())
+    assert "dependencies" not in manifest
+    assert "after_dependencies" not in manifest
