@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -15,6 +15,7 @@ from yarl import URL
 from custom_components.leafstream import bridge
 from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
+from custom_components.leafstream.watcher import Verdict
 
 from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
 
@@ -278,6 +279,25 @@ async def test_second_rejection_is_ignored(hass: HomeAssistant, aioclient_mock: 
         await entry.runtime_data.bridge._on_rejected()
     reload.assert_called_once_with(entry.entry_id)
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_only_a_recovered_enable_rechecks_the_led_count(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A reboot verdict makes the next enable re-read the count once; a release and the unload cancel it."""
+    entry = await load(hass, aioclient_mock)
+    b = entry.runtime_data.bridge
+    b._recheck = recheck = Mock()
+    b._on_enabled()
+    recheck.start.assert_not_called()
+
+    b._on_verdict(Verdict.REENABLE)
+    b._on_enabled()
+    b._on_enabled()
+    recheck.start.assert_called_once_with(3)
+
+    stops = recheck.stop.call_count
+    b.set_paused(True)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert recheck.stop.call_count == stops + 2
 
 
 async def test_unload_during_inflight_put_sends_nothing(
