@@ -10,13 +10,22 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import bridge
+from custom_components.leafstream.idle import IDLE_TIMEOUT, IdleTimer
 
 from .conftest import GOLDEN_DDP, calls
 from .test_bridge import load, send_ddp
+from .test_pacer import FakeClock
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 IDLE = 0.3
+
+
+def fake_idle(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
+    """Bridges built after this run their idle timer on a clock that moves only when the test advances it."""
+    clock = FakeClock()
+    monkeypatch.setattr(bridge, "IdleTimer", lambda _loop, timeout, on_idle: IdleTimer(clock, timeout, on_idle))
+    return clock
 
 
 def sent(entry: MockConfigEntry) -> int:
@@ -60,20 +69,20 @@ async def test_frames_inside_the_timeout_defer_the_release(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A gap shorter than the timeout never releases, even once the first deadline has passed."""
-    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", IDLE)
+    clock = fake_idle(monkeypatch)
     entry = await load(hass, aioclient_mock)
     port = entry.data[CONF_PORT]
 
     await send_ddp(port, GOLDEN_DDP)
     await until(hass, lambda: sent(entry) == 1)
-    await asyncio.sleep(0.2)
-    await send_ddp(port, GOLDEN_DDP)
-    await asyncio.sleep(0.2)
-    await send_ddp(port, GOLDEN_DDP)
-    await until(hass, lambda: sent(entry) >= 2)
+    for frame in (2, 3):
+        clock.advance_to(clock.now + IDLE_TIMEOUT * 2 / 3)
+        await send_ddp(port, GOLDEN_DDP)
+        await until(hass, lambda n=frame: sent(entry) == n)
+    clock.advance_to(clock.now + IDLE_TIMEOUT * 2 / 3)
     assert calls(aioclient_mock, "PUT", "/effects") == 1
 
-    await asyncio.sleep(IDLE + 0.2)
+    clock.advance_to(clock.now + IDLE_TIMEOUT)
     await send_ddp(port, GOLDEN_DDP)
     await until(hass, lambda: calls(aioclient_mock, "PUT", "/effects") == 2)
     assert await hass.config_entries.async_unload(entry.entry_id)

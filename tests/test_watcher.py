@@ -18,10 +18,12 @@ from yarl import URL
 from custom_components.leafstream import bridge, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.idle import IDLE_TIMEOUT
 from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, Verdict, classify
 
 from .conftest import LOCAL, base_url, calls, register_controller
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
+from .test_idle import fake_idle
 from .test_pacer import FakeClock
 from .test_switch import sent, settle, turn
 
@@ -245,11 +247,11 @@ async def test_yield_holds_until_wled_idles(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, power: list[Any], select: str
 ) -> None:
     """A scene pick, a solid color, or two off reads in a row, yields; only WLED going quiet and restarting re-arms."""
-    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.3)
+    clock = fake_idle(monkeypatch)
     entry = await yielded(hass, aioclient_mock, power, select)
     await assert_latched(hass, aioclient_mock, entry)
 
-    await asyncio.sleep(0.4)
+    clock.advance_to(IDLE_TIMEOUT)
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
