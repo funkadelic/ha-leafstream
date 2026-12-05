@@ -43,7 +43,7 @@ _UNEXPECTED = "unexpected response from controller"
 
 
 class NanoleafClient:
-    """The three controller calls the integration makes."""
+    """The controller calls the integration makes."""
 
     def __init__(self, session: aiohttp.ClientSession, host: str, token: str) -> None:
         """Keep the session and the token-bearing base URL private."""
@@ -69,6 +69,24 @@ class NanoleafClient:
         if type(count) is not int or not 0 <= count <= MAX_LED_COUNT:
             raise ConnectError(_UNEXPECTED) from None
         return count
+
+    async def get_effect_select(self) -> str:
+        """Read the selected effect name; empty while streaming (and in plain solid color)."""
+        select = (await self._get("/effects/select")).get("select")
+        if not isinstance(select, str):
+            raise ConnectError(_UNEXPECTED) from None
+        return select
+
+    async def get_power(self) -> bool:
+        """Read state.on.value from `GET /`; `GET /state/on` wraps it in a different shape."""
+        body = await self._get("/")
+        try:
+            value = body["state"]["on"]["value"]
+        except KeyError, TypeError:
+            raise ConnectError(_UNEXPECTED) from None
+        if type(value) is not bool:
+            raise ConnectError(_UNEXPECTED) from None
+        return value
 
     async def enable_streaming(self) -> None:
         """Switch the controller to extControl v2 streaming."""

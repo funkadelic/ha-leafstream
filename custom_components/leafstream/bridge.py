@@ -15,6 +15,7 @@ from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
 from .udp import UdpEndpoint, open_listener, open_sender
+from .watcher import StreamWatcher, Verdict
 
 if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
@@ -35,7 +36,8 @@ class Bridge:
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         # Clamp: an entry stored before the ceiling was measured may hold a higher value.
         self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
-        self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
+        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict)
+        self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self.async_stop)
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
@@ -52,6 +54,7 @@ class Bridge:
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
         self._idle.cancel()
+        self._watcher.stop()
         self._pacer.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
@@ -75,6 +78,16 @@ class Bridge:
         self._pacer.hold()
         self._enabler.reset()
         self._delta.reset()
+        self._watcher.stop()
+
+    def _on_enabled(self) -> None:
+        """The display PUT succeeded: send, and start watching the controller."""
+        self._pacer.enable()
+        self._watcher.start()
+
+    def _on_verdict(self, verdict: Verdict) -> None:
+        """A reboot re-arms through the next frame's display PUT."""
+        self._release()
 
     def _on_idle(self) -> None:
         self._release()

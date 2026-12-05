@@ -1,0 +1,101 @@
+"""Polls the controller while streaming to notice a reboot, a scene pick or the lights switched off."""
+
+import asyncio
+import logging
+from collections.abc import Callable
+from enum import StrEnum
+from typing import Final
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+
+from .client import ConnectError, NanoleafClient
+from .pacer import Clock, Handle
+
+_LOGGER = logging.getLogger(__name__)
+
+POLL_INTERVAL: Final = 5.0
+
+
+class Verdict(StrEnum):
+    """What a poll says about the stream."""
+
+    OK = "ok"
+    YIELD = "yield"
+    REENABLE = "reenable"
+
+
+def classify(select: str, on: bool, gap_seen: bool) -> Verdict:
+    """Lights off yields; after a failed poll a lit controller rebooted; otherwise only an empty select streams."""
+    if not on:
+        return Verdict.YIELD
+    if gap_seen:
+        return Verdict.REENABLE  # checked before the select: solid color also reads empty
+    return Verdict.OK if select == "" else Verdict.YIELD
+
+
+class StreamWatcher:
+    """A self-rescheduling poll; the next tick is set only after the previous poll completes."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        client: NanoleafClient,
+        on_verdict: Callable[[Verdict], None],
+        *,
+        clock: Clock | None = None,
+    ) -> None:
+        self._hass = hass
+        self._entry = entry
+        self._client = client
+        self._on_verdict = on_verdict
+        self._clock: Clock = clock or hass.loop
+        self._handle: Handle | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._gap_seen = False
+        self._off_reads = 0
+
+    def start(self) -> None:
+        """Begin polling, unless already polling."""
+        if self._handle is not None or (self._task is not None and not self._task.done()):
+            return
+        self._gap_seen = False
+        self._off_reads = 0
+        self._schedule()
+
+    def stop(self) -> None:
+        """Cancel the pending tick and any poll in flight."""
+        if self._handle is not None:
+            self._handle.cancel()
+            self._handle = None
+        if self._task is not None:
+            self._task.cancel()
+            self._task = None
+
+    def _schedule(self) -> None:
+        self._handle = self._clock.call_later(POLL_INTERVAL, self._tick)
+
+    def _tick(self) -> None:
+        self._handle = None
+        self._task = self._entry.async_create_background_task(self._hass, self._poll(), "leafstream poll")
+
+    async def _poll(self) -> None:
+        try:
+            on = await self._client.get_power()
+            select = await self._client.get_effect_select()
+        except ConnectError:
+            self._gap_seen = True
+            _LOGGER.debug("Nanoleaf poll failed; the controller may be rebooting")
+            self._schedule()
+            return
+        self._off_reads = 0 if on else self._off_reads + 1
+        if self._off_reads == 1:  # state settles after a change; yield only on two off reads in a row
+            self._schedule()
+            return
+        verdict = classify(select, on, self._gap_seen)
+        if verdict is Verdict.OK:
+            self._schedule()
+            return
+        self._task = None  # so a stop() from the verdict does not cancel this poll
+        self._on_verdict(verdict)
