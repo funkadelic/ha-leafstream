@@ -88,7 +88,8 @@ class StreamWatcher:
     async def _poll(self) -> None:
         try:
             on, mode = await self._client.get_state()
-            select = await self._client.get_effect_select()
+            # Off yields whatever the select says, so it is read only while lit.
+            select = await self._client.get_effect_select() if on else ""
         except AuthError:
             self._task = None  # the bridge's stop would otherwise cancel this poll mid-handoff
             await self._on_rejected()
