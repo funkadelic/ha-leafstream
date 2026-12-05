@@ -6,7 +6,7 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 
 from .client import NanoleafClient
-from .const import CONF_MAX_FPS, CONF_TRANSITION, DEFAULT_TRANSITION, KEYFRAME_INTERVAL
+from .const import CONF_MAX_FPS, CONF_TRANSITION, DEFAULT_TRANSITION, KEYFRAME_INTERVAL, MAX_FPS_MAX, MAX_FPS_MIN
 from .ddp import DdpAssembler
 from .delta import DeltaEncoder
 from .enabler import StreamEnabler
@@ -33,7 +33,9 @@ class Bridge:
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
-        self._pacer = FramePacer(hass.loop, self._send, entry.data[CONF_MAX_FPS])
+        self._pacer = FramePacer(
+            hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX)
+        )  # older entries
         self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None

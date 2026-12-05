@@ -13,7 +13,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge
-from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION
+from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
 
 from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
@@ -114,6 +114,13 @@ async def test_entry_without_transition_uses_the_default(
     assert CONF_TRANSITION not in entry.data
     await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))
     assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE), transition=3)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_stored_max_fps_above_the_ceiling_is_clamped(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """An entry stored before the measured ceiling cannot stream faster than it."""
+    entry = await load(hass, aioclient_mock, max_fps=1000)
+    assert entry.runtime_data.bridge._pacer._interval == 1 / MAX_FPS_MAX
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
