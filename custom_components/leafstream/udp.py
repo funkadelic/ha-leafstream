@@ -71,7 +71,7 @@ class UdpEndpoint:
             self._protocol.ok("send")
 
     async def close(self) -> None:
-        """Close the transport and wait until the socket is released."""
+        """Close the transport and wait up to 1 s for the socket to be released."""
         if self._protocol.closed.done():
             return
         self._transport.close()

@@ -54,8 +54,11 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
-            if "/" in host or host.count(":") == 1:
-                # A scheme, path or port; IPv6 literals have two or more colons.
+            bracketed = host.startswith("[")
+            if bracketed and host.endswith("]"):
+                host = host[1:-1]
+            if (bracketed and host.startswith("[")) or "/" in host or host.count(":") == 1:
+                # A scheme, path, port or unclosed bracket; IPv6 literals have two or more colons.
                 errors["base"] = "invalid_host"
                 return self._show_form(user_input, errors)
             client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])

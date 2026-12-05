@@ -25,7 +25,7 @@ async def test_client_reads_info_length_and_enables(hass: HomeAssistant, aioclie
 
     puts = [call for call in aioclient_mock.mock_calls if call[0] == "PUT"]
     assert len(puts) == 1
-    assert puts[0][2]["write"]["extControlVersion"] == "v2"
+    assert puts[0][2] == {"write": {"command": "display", "animType": "extControl", "extControlVersion": "v2"}}
 
 
 def _client(hass: HomeAssistant) -> NanoleafClient:
@@ -82,6 +82,15 @@ async def test_get_errors(
 
     assert type(excinfo.value) is error
     _assert_no_token(excinfo.value, caplog)
+
+
+async def test_redirect_is_not_followed(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 3xx is a bad answer; the token-bearing URL is never re-sent elsewhere."""
+    aioclient_mock.get(f"{base_url()}/length", status=302, headers={"Location": "http://198.51.100.1/"})
+
+    with pytest.raises(ConnectError):
+        await _client(hass).get_length()
+    assert aioclient_mock.call_count == 1
 
 
 @pytest.mark.parametrize("value", [50.0, True, -1, 65536, "3", None])

@@ -85,7 +85,10 @@ class NanoleafClient:
     async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, *, parse: bool = False) -> Any:
         """Send one request with fixed-message errors; the URL carries the token, so it is never logged or chained."""
         try:
-            async with asyncio.timeout(REQUEST_TIMEOUT), self._session.request(method, self._base + path, json=body) as resp:
+            async with (
+                asyncio.timeout(REQUEST_TIMEOUT),
+                self._session.request(method, self._base + path, json=body, allow_redirects=False) as resp,
+            ):
                 if resp.status == 401:
                     raise AuthError("controller rejected the token") from None
                 if not 200 <= resp.status < 300:

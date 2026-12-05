@@ -31,8 +31,15 @@ def test_golden_datagram_assembles() -> None:
     assembler = DdpAssembler(3)
     frame = assembler.feed(GOLDEN)
     assert frame == RGB
-    assembler.feed(bytes.fromhex("41 02 0B 01 00 00 00 00 00 03 01 02 03"))
+    assert assembler.feed(bytes.fromhex("41 02 0B 01 00 00 00 00 00 03 01 02 03")) == bytes.fromhex("010203") + bytes(6)
     assert frame == RGB
+
+
+def test_shorter_frame_pads_with_black() -> None:
+    """A short frame after a long one leaves no stale tail."""
+    assembler = DdpAssembler(3)
+    assert assembler.feed(pkt(RGB)) == RGB
+    assert assembler.feed(pkt(b"\x01\x02\x03")) == b"\x01\x02\x03" + bytes(6)
 
 
 def test_non_push_packet_holds_until_push() -> None:

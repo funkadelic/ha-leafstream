@@ -139,7 +139,9 @@ async def test_zero_leds_shows_error_and_can_resubmit(hass: HomeAssistant, aiocl
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-@pytest.mark.parametrize("host", ["http://192.0.2.1", "192.0.2.1:16021", "192.0.2.1/api"])
+@pytest.mark.parametrize(
+    "host", ["http://192.0.2.1", "192.0.2.1:16021", "192.0.2.1/api", "[::1]:80", "[::1", "[[::1]]", "[::1]x"]
+)
 async def test_host_with_scheme_port_or_path_is_rejected(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, host: str
 ) -> None:
@@ -177,6 +179,13 @@ async def test_unique_id_is_serial_or_stripped_host(
     result = await _submit(hass, {**USER_INPUT, CONF_HOST: host_input})
     assert result["result"].unique_id == unique_id
     assert result["data"][CONF_HOST] == HOST
+
+
+async def test_bracketed_ipv6_is_stored_bare(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """The brackets are stripped so the UDP sender gets the bare literal."""
+    register_controller(aioclient_mock, "[::1]", length={"numLEDs": 10})
+    result = await _submit(hass, {**USER_INPUT, CONF_HOST: "[::1]"})
+    assert result["data"][CONF_HOST] == "::1"
 
 
 async def test_concurrent_flows_create_one_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:

@@ -101,6 +101,8 @@ class DdpAssembler:
             self.accepted += 1
         if not packet.push:
             return None
+        if 0 < self._extent < size:
+            self._buffer[self._extent :] = bytes(size - self._extent)  # shorter frame: pad with black
         self._check_led_count()
         return bytes(self._buffer)
 

@@ -56,7 +56,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     except socket.gaierror:
         raise ConfigEntryNotReady("cannot resolve the controller host") from None
     except OSError as err:
-        raise ConfigEntryNotReady(f"cannot listen on UDP port {entry.data[CONF_PORT]}") from err
+        raise ConfigEntryNotReady(f"cannot open the UDP sockets (DDP port {entry.data[CONF_PORT]})") from err
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)
     return True
 
