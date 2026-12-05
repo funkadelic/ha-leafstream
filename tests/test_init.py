@@ -107,6 +107,7 @@ async def test_reload_keeps_port(hass: HomeAssistant, mock_controller: AiohttpCl
 async def test_remove_frees_port(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
     """Removing a loaded entry releases its port."""
     entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
 
     await hass.config_entries.async_remove(entry.entry_id)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:

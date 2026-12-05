@@ -62,9 +62,18 @@ async def test_ddp_frame_reaches_controller(
     """A burst of push frames turns streaming on once and the newest frame goes out."""
     entry = await load(hass, aioclient_mock)
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP, GOLDEN_DDP, GOLDEN_DDP)
-    assert await arrives(receiver) == GOLDEN_EXTCONTROL
+    first, second = GOLDEN_DDP[:10] + b"\x01" * 9, GOLDEN_DDP[:10] + b"\x02" * 9
+    await send_ddp(entry.data[CONF_PORT], first, first, second)
+
+    def ext(value: int) -> bytes:
+        return b"\x00\x03" + b"".join(i.to_bytes(2) + bytes([value] * 3) + b"\x00\x00\x00" for i in range(3))
+
+    # The leading frame goes out at once; the pacer then keeps only the newest of the rest.
+    assert await arrives(receiver) == ext(1)
+    assert await arrives(receiver) == ext(2)
     await hass.async_block_till_done(wait_background_tasks=True)
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.2)
 
     assert calls(aioclient_mock, "PUT", "/effects") == 1
     assert await hass.config_entries.async_unload(entry.entry_id)

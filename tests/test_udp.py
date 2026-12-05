@@ -43,8 +43,12 @@ async def test_datagram_crosses_listener_pacer_and_sender() -> None:
             await endpoint.close()
 
 
-async def test_protocol_without_handler_ignores_datagrams() -> None:
-    _Protocol().datagram_received(b"x", ("127.0.0.1", 1))
+async def test_protocol_without_handler_ignores_datagrams(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG)
+    protocol = _Protocol()
+    protocol.datagram_received(b"x", ("127.0.0.1", 1))
+    assert protocol.errors == 0
+    assert caplog.text == ""
 
 
 async def test_callback_error_is_contained(caplog: pytest.LogCaptureFixture) -> None:

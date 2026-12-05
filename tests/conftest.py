@@ -48,9 +48,11 @@ def register_controller(
     aioclient_mock.get(
         f"{base}/",
         status=root_status,
-        json=root or {"model": "NL73K3", "serialNo": "S0000000000", "name": "Test", "firmwareVersion": "1.0.0"},
+        json=root
+        if root is not None
+        else {"model": "NL73K3", "serialNo": "S0000000000", "name": "Test", "firmwareVersion": "1.0.0"},
     )
-    aioclient_mock.get(f"{base}/length", json=length or {"numLEDs": 3})
+    aioclient_mock.get(f"{base}/length", json=length if length is not None else {"numLEDs": 3})
     aioclient_mock.put(f"{base}/effects", status=effects_status)
 
 

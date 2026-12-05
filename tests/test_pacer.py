@@ -111,7 +111,7 @@ def test_cap_uses_actual_fire_time() -> None:
         clock.advance_to(ms / 1000)
         newest = ms.to_bytes(2)
         pacer.submit(newest)
-    assert len(fired) <= 21
+    assert 15 <= len(fired) <= 21
     assert all(frame == latest for _, frame, latest in fired)
     gaps = [b[0] - a[0] for a, b in itertools.pairwise(fired)]
     assert all(gap >= 0.05 - 1e-9 for gap in gaps)

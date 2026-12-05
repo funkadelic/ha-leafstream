@@ -36,3 +36,4 @@ def test_fuzz_never_raises_and_keeps_invariants() -> None:
         assert frame is None or len(frame) == LED_COUNT * 3
         assert len(assembler._buffer) == LED_COUNT * 3
     assert sum(assembler.drops.values()) + assembler.accepted == len(datagrams)
+    assert assembler.feed(GOLDEN[0]) == bytes.fromhex("FF0000 00FF00 0000FF") + bytes(LED_COUNT * 3 - 9)
