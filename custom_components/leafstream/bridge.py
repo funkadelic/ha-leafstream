@@ -72,6 +72,7 @@ class Bridge:
         """Go silent: nothing is sent and the next frame re-arms with a fresh display PUT."""
         self._pacer.hold()
         self._enabler.reset()
+        self._delta.reset()
 
     def _on_idle(self) -> None:
         self._release()
@@ -94,5 +95,7 @@ class Bridge:
 
     def _send(self, rgb: bytes) -> None:
         assert self._sender is not None  # the pacer stops before the sender closes
-        for datagram in build_datagrams(self._ids, rgb):
+        if (encoded := self._delta.encode(rgb)) is None:
+            return
+        for datagram in build_datagrams(*encoded):
             self._sender.send(datagram)
