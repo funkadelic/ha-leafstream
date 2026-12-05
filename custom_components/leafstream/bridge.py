@@ -15,6 +15,7 @@ from .frame import build_datagrams
 from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
+from .recovery import LengthRecheck
 from .udp import UdpEndpoint, open_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
@@ -43,6 +44,9 @@ class Bridge:
         self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
         self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
+        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
+        self._led_count = mapper.led_count
+        self._recovering = False  # a reboot verdict: the next enable re-reads the LED count
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
@@ -62,6 +66,7 @@ class Bridge:
         """Stop the pacer, then close both sockets; safe to call twice."""
         self._idle.cancel()
         self._watcher.stop()
+        self._recheck.stop()
         self._pacer.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
@@ -97,15 +102,20 @@ class Bridge:
         self._enabler.reset()
         self._delta.reset()
         self._watcher.stop()
+        self._recheck.stop()
 
     def _on_enabled(self) -> None:
         """The display PUT succeeded: send, and start watching the controller."""
         self._pacer.enable()
         self._watcher.start()
+        if self._recovering:
+            self._recovering = False
+            self._recheck.start(self._led_count)
 
     def _on_verdict(self, verdict: Verdict) -> None:
         """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
         self._yielded = verdict is Verdict.YIELD
+        self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
 
     def _on_idle(self) -> None:
