@@ -115,7 +115,7 @@ An empty `select` shows up while nothing is streaming (solid color), so empty al
 
 The probe sent the off PUT while frames streamed, then read `GET /state/on` and `GET /effects/select` once a second. The first read, taken about 60 ms after the PUT returned, said on. The next seven said off. `select` stayed empty throughout. The pucks went dark and stayed dark through 675 frames, so frames did not relight them.
 
-The verdict row below follows the plain rule (any read of true gives "reads true"). The one true read came right after the PUT, which looks like the controller's state catching up rather than a relight, but this run cannot separate the two.
+The verdict row below overrides the plain rule (any read of true gives "reads true"). The one true read came 60 ms after the PUT, before the controller's state caught up; the lights were already dark and every later read said off. A lights-off check should wait about a second, or require two off reads in a row, before it acts.
 
 ## Poll disturbance (answered)
 
@@ -153,5 +153,5 @@ The rule (a higher value is chosen only when it scores at least 1 point less stu
 | WLED static effect | keeps sending |
 | Streaming signal | empty also when not streaming |
 | state/on shape | differs |
-| Lights off mid-stream | state/on reads true |
+| Lights off mid-stream | state/on reads false |
 | 5 s poll | no disturbance |
