@@ -52,7 +52,7 @@ async def test_get_info_maps_optional_fields(hass: HomeAssistant, aioclient_mock
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("get_info", "/"), ("get_length", "/length")],
+    [("get_info", "/"), ("get_length", "/length"), ("get_effect_select", "/effects/select"), ("get_power", "/")],
 )
 @pytest.mark.parametrize(
     ("mock_kwargs", "error"),
@@ -120,6 +120,47 @@ async def test_get_length_accepts_edges(hass: HomeAssistant, aioclient_mock: Aio
     register_controller(aioclient_mock, length={"numLEDs": value})
 
     assert await _client(hass).get_length() == value
+
+
+async def test_get_effect_select_reads_the_select(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """An empty select is a valid answer."""
+    aioclient_mock.get(f"{base_url()}/effects/select", json={"select": ""})
+    assert await _client(hass).get_effect_select() == ""
+
+
+@pytest.mark.parametrize("value", [True, False])
+async def test_get_power_reads_state_on(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, value: bool) -> None:
+    """The on state comes from state.on.value in GET /."""
+    register_controller(aioclient_mock, root={"state": {"on": {"value": value}}})
+    assert await _client(hass).get_power() is value
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("get_effect_select", "/effects/select", {"select": 3}),
+        ("get_effect_select", "/effects/select", {}),
+        ("get_power", "/", {"state": {"on": {"value": 1}}}),
+        ("get_power", "/", {"state": {"on": True}}),
+        ("get_power", "/", {"state": []}),
+        ("get_power", "/", {}),
+    ],
+)
+async def test_getters_reject_malformed_bodies(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    method: str,
+    path: str,
+    body: dict[str, Any],
+) -> None:
+    """Only a real str select and a real bool on state are believed."""
+    aioclient_mock.get(f"{base_url()}{path}", json=body)
+
+    with pytest.raises(ConnectError) as excinfo:
+        await getattr(_client(hass), method)()
+
+    _assert_no_token(excinfo.value, caplog)
 
 
 async def test_enable_streaming_success(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
