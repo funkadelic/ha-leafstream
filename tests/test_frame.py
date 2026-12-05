@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from custom_components.leafstream.frame import build_datagrams
+from custom_components.leafstream.frame import MAX_LEDS_PER_DATAGRAM, build_datagrams
 from custom_components.leafstream.mapping import IndexMapper
 
 RGB = bytes.fromhex("FF0000 00FF00 0000FF")
@@ -59,14 +59,16 @@ def test_184_leds_split_183_and_1() -> None:
     assert sizes(out) == [183, 1]
 
 
-def test_300_leds_split_150_150_at_default() -> None:
-    out = build_datagrams(range(300), rgb_for(300))
-    assert sizes(out) == [150, 150]
-    assert [len(d) for d in out] == [1202, 1202]
+def test_two_full_datagrams_at_default() -> None:
+    n = 2 * MAX_LEDS_PER_DATAGRAM
+    out = build_datagrams(range(n), rgb_for(n))
+    assert sizes(out) == [MAX_LEDS_PER_DATAGRAM] * 2
+    assert [len(d) for d in out] == [2 + 8 * MAX_LEDS_PER_DATAGRAM] * 2
 
 
-def test_151_leds_split_150_1_at_default() -> None:
-    assert sizes(build_datagrams(range(151), rgb_for(151))) == [150, 1]
+def test_one_over_the_default_splits_off_one_led() -> None:
+    n = MAX_LEDS_PER_DATAGRAM + 1
+    assert sizes(build_datagrams(range(n), rgb_for(n))) == [MAX_LEDS_PER_DATAGRAM, 1]
 
 
 def test_small_chunk_splits_evenly_then_remainder() -> None:

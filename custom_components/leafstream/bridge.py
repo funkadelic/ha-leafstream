@@ -33,9 +33,8 @@ class Bridge:
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
-        self._pacer = FramePacer(
-            hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX)
-        )  # older entries
+        # Clamp: an entry stored before the ceiling was measured may hold a higher value.
+        self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
         self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
