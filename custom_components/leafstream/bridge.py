@@ -126,13 +126,14 @@ class Bridge:
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
         self.pause_set = True
-        self._yielded = False
         was_paused, self._paused = self._paused, paused
         if paused:
+            self._yielded = False
             self._release()
             return
         if not was_paused:
-            return
+            return  # a no-op resume keeps any yield
+        self._yielded = False
         self._enabler.reset()
         held, self._held = self._held, None
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
