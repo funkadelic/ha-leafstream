@@ -18,6 +18,7 @@ from custom_components.leafstream import bridge, recovery, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.recovery import LENGTH_RECHECK_DELAY, LengthRecheck
+from custom_components.leafstream.watcher import Verdict
 
 from .conftest import calls
 from .test_bridge import load, send_ddp
@@ -188,4 +189,27 @@ async def test_plain_first_enable_reads_no_length(hass: HomeAssistant, aioclient
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await played_out(hass, played)
     assert calls(aioclient_mock, "GET", "/length") == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_recheck_cut_short_by_a_release_runs_on_the_next_enable(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A release inside the second-read window keeps the re-check owed; the next enable confirms the change once."""
+    monkeypatch.setattr(recovery, "LENGTH_RECHECK_DELAY", 0.3)
+    script(aioclient_mock, "/length", [{"numLEDs": 3}, {"numLEDs": 90}])
+    entry = await load(hass, aioclient_mock)
+    b = entry.runtime_data.bridge
+
+    b._on_verdict(Verdict.REENABLE)
+    b._on_enabled()
+    await until(hass, lambda: calls(aioclient_mock, "GET", "/length") == 2)
+    b.set_paused(True)
+    b.set_paused(False)
+    b._on_enabled()
+    await until(hass, lambda: reload.called)
+    await asyncio.sleep(0.4)
+
+    assert (reload.call_count, calls(aioclient_mock, "GET", "/length")) == (1, 4)
     assert await hass.config_entries.async_unload(entry.entry_id)
