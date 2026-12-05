@@ -18,7 +18,7 @@ def fps(rec: Recorder, args: argparse.Namespace) -> None:
             return
         rec.request("PUT", "/effects", DISPLAY_BODY)
         stats = stream(rec.host, walking(args.leds, level), level, args.seconds)
-        answer = ask(rec, f"Stutter or missing pucks at {level} fps? [y/n]")
+        answer = ask(rec, f"At {level} fps, did the walker jerk, pause, skip, or did a puck drop out? [y/n]")
         rec.note("fps_level", {"fps": level, "answer": answer, **stats})
         answers.append(answer.lower())
     clean = 0
@@ -43,7 +43,7 @@ def chunk(rec: Recorder, args: argparse.Namespace) -> None:
             return
         rec.request("PUT", "/effects", DISPLAY_BODY)
         stream(rec.host, _padded_frames(args.leds, rate, size), rate, args.seconds)
-        answer = ask(rec, "Stutter or missing pucks? [y/n]")
+        answer = ask(rec, "Did the walker stutter, freeze, or did the lights not change at all? [y/n]")
         rec.note("chunk_size", {"size": size, "bytes": 2 + 8 * size, "answer": answer})
 
 
@@ -56,7 +56,7 @@ def delta_hold(rec: Recorder, args: argparse.Namespace) -> None:
     stream(rec.host, lambda n: [red], 5, 1)
     stream(rec.host, lambda n: [pack([(0, (0, 0, 255))])], 10, 0.5)
     time.sleep(3)
-    rec.note("delta_hold", ask(rec, "Is LED 0 blue and are the other pucks still red? [y/n]"))
+    rec.note("delta_hold", ask(rec, "Is the first puck blue and are the other nine still red? [y/n]"))
 
 
 def _silence(rec: Recorder, args: argparse.Namespace, gap: int, arm: str) -> bool:
@@ -76,10 +76,10 @@ def _silence(rec: Recorder, args: argparse.Namespace, gap: int, arm: str) -> boo
     for _ in range(3):
         rec.request("GET", "/effects/select")
         rec.request("GET", "/")
-    held = ask(rec, "Did the lights keep the green frame? [y/n]")
+    held = ask(rec, "Did the pucks stay solid green for the whole pause? [y/n]")
     red = pack([(i, (255, 0, 0)) for i in range(args.leds)])
     stream(rec.host, lambda n: [red], rate, 1)
-    applied = ask(rec, "Did the lights turn red? [y/n]")
+    applied = ask(rec, "Did the pucks then turn red? [y/n]")
     rec.note("silence_gap", {"gap": gap, "arm": arm, "held": held, "frames_apply": applied})
     return True
 
@@ -112,11 +112,24 @@ def poll_disturb(rec: Recorder, args: argparse.Namespace) -> None:
 
 
 HELP = {
-    "fps": "Streams a walking puck at 10, 20, 30, 40 and 60 fps for --seconds each. Say whether it stutters or pucks go missing.",
-    "chunk": "Streams datagrams padded to 150, 183, 184 and 300 records. 183 records (1466 bytes) is the max for a 1500 MTU.",
-    "delta_hold": "Sends full red, then a frame that sets only LED 0 blue. Check whether the other pucks stay red.",
-    "silence": "Stops frames for 1, 2, 5, 10 and 30 s, each polled then unpolled. Does the last frame hold, do new ones apply?",
-    "poll_disturb": "Four 20 s streams in blind order, two with polling. Score stutter 0 to 3 after each.",
+    "fps": (
+        "A bright puck walks over dim ones, one puck every 0.3 s, at 10, 20, 30, 40 and 60 fps for --seconds each (default 10).\n"
+        "When each run ends the last frame holds, so it stops on whatever puck it reached. That is expected.\n"
+        "After each run, answer about the motion while it ran."
+    ),
+    "chunk": (
+        "The same walker four times. Each frame is stuffed with repeated copies of the real puck entries (150, 183, 184, 300)\n"
+        "to test oversized network packets. The duplicates are invisible. Answer y if it stuttered, froze, or stayed dark."
+    ),
+    "delta_hold": "All pucks go red, then a frame changes only the first puck to blue. Check that the other nine stay red.",
+    "silence": (
+        "Ten rounds: the walker runs 2 s, all pucks go solid green, then nothing is sent for 1, 2, 5, 10 or 30 s.\n"
+        "Then all pucks should turn red. Two questions per round, 20 in all. Each pause runs twice; the halves look the same."
+    ),
+    "poll_disturb": (
+        "The walker runs four times for 20 s. In two runs (you are not told which) the probe asks the controller for its\n"
+        "status every 5 s, as the integration does. Score each run for stutter; the end reveals which runs were checked."
+    ),
 }
 
 STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {

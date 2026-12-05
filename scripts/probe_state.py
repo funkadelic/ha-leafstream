@@ -62,16 +62,22 @@ def state_off_live(rec: Recorder, args: argparse.Namespace) -> None:
             rec.request("GET", "/effects/select")
             time.sleep(1)
         thread.join()
-        answer = ask(rec, "Did the lights go dark and stay dark while frames kept coming? [y/n]")
+        answer = ask(rec, "Did the pucks go dark after about 3 s and stay dark to the end? [y/n]")
         rec.note("off_live", {"answer": answer, **result})
     finally:
         rec.request("PUT", "/state", ON)
 
 
 HELP = {
-    "signal": "Reads the effect select and color mode in four states. Pick a scene in the Nanoleaf app when asked.",
-    "state_shape": "Records the raw on-state, state and root answers. Nothing to watch.",
-    "state_off_live": "Streams for 15 s and switches the lights off after 3 s. Say whether they went dark and stayed dark.",
+    "signal": (
+        "Reads what the controller reports in four states: solid color, a scene, off, streaming.\n"
+        "Pick a scene in the Nanoleaf app when asked."
+    ),
+    "state_shape": "Reads the controller's on/off and state answers. Nothing to watch.",
+    "state_off_live": (
+        "The walker runs 15 s and the probe switches the lights off after 3 s while frames keep coming.\n"
+        "Watch whether they stay dark."
+    ),
 }
 
 STEPS: dict[str, Callable[[Recorder, argparse.Namespace], None]] = {

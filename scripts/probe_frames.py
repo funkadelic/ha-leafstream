@@ -84,6 +84,9 @@ def check_length(rec: Recorder, expected: int) -> bool:
     return False
 
 
+STUTTER = "Stutter score: 0 smooth, 1 one or two hitches, 2 repeated hitches, 3 freezes or dropouts?"
+
+
 def ask(rec: Recorder, prompt: str) -> str:
     """Prompt the human and keep the question and answer in the capture."""
     answer = input(f"{prompt} ").strip()
@@ -136,7 +139,7 @@ def blind_scores(rec: Recorder, labels: list[str], run: Callable[[str], bool], k
         print(f"Run {n} of {len(order)}")
         if not run(label):
             return
-        scores.append(ask(rec, "Stutter score 0 (none) to 3 (bad)?"))
+        scores.append(ask(rec, STUTTER))
     rec.note(f"{kind}_scores", scores)
     rec.note(f"{kind}_arms", order)
     means = {}
