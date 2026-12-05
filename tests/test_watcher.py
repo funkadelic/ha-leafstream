@@ -21,7 +21,7 @@ from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.idle import IDLE_TIMEOUT
 from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, Verdict, classify
 
-from .conftest import LOCAL, base_url, calls, register_controller
+from .conftest import LOCAL, SERIAL, base_url, calls, register_controller
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
 from .test_idle import fake_idle
 from .test_pacer import FakeClock
@@ -269,7 +269,7 @@ async def test_pause_toggle_clears_a_yield(
     entry = await yielded(hass, aioclient_mock, [ON, ON, ON], SCENE)
     await assert_latched(hass, aioclient_mock, entry)
 
-    entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_paused")
+    entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused")
     assert entity_id is not None
     for service in services:
         await turn(hass, entity_id, service)
@@ -296,7 +296,7 @@ async def test_no_polls_before_streaming_or_once_idle_or_paused(
     await send_ddp(entry.data[CONF_PORT], FRAME)
     await played_out(hass, played)
     if stop == "pause":
-        entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_paused")
+        entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused")
         assert entity_id is not None
         await turn(hass, entity_id, "turn_on")
     await asyncio.sleep(0.2)

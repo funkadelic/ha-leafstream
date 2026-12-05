@@ -15,7 +15,7 @@ from yarl import URL
 from custom_components.leafstream import bridge
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, add_entry, base_url, calls, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, base_url, calls, register_controller
 from .test_bridge import send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -33,7 +33,7 @@ async def setup(
     switch = er.async_get(hass).async_get_or_create(
         "switch",
         DOMAIN,
-        f"{entry.entry_id}_paused",
+        f"{SERIAL}_paused",
         config_entry=entry,
         suggested_object_id="leafstream_paused",
         disabled_by=disabled_by,
@@ -187,9 +187,9 @@ async def test_pause_survives_reload_and_entity_identity(hass: HomeAssistant, ai
     state = hass.states.get(entity_id)
     assert state.name.endswith("Paused")
     entity = er.async_get(hass).async_get(entity_id)
-    assert entity.unique_id == f"{entry.entry_id}_paused"
+    assert entity.unique_id == f"{SERIAL}_paused"
     device = dr.async_get(hass).async_get(entity.device_id)
-    assert (DOMAIN, entry.entry_id) in device.identifiers
+    assert (DOMAIN, SERIAL) in device.identifiers
 
     await turn(hass, entity_id, "turn_on")
     assert await hass.config_entries.async_reload(entry.entry_id)

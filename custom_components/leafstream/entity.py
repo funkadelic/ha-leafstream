@@ -18,9 +18,11 @@ class LeafstreamEntity(Entity):
 
     def __init__(self, entry: LeafstreamConfigEntry, key: str) -> None:
         self._attr_translation_key = key
-        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        # The controller's serial (or host) survives removing and re-adding the entry.
+        controller_id = entry.unique_id or entry.entry_id
+        self._attr_unique_id = f"{controller_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
+            identifiers={(DOMAIN, controller_id)},
             manufacturer="Nanoleaf",
             model=entry.data.get(CONF_MODEL),
             name=entry.title,
