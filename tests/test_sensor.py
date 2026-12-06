@@ -2,7 +2,6 @@
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable
 from datetime import timedelta
 from unittest.mock import Mock, patch
 
@@ -20,7 +19,7 @@ from custom_components.leafstream.ddp import BENIGN_DROPS, DropReason
 from custom_components.leafstream.sensor import _Tick
 from custom_components.leafstream.status import fault_counts
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, register_controller, until
 from .test_bridge import load, receiver, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -36,15 +35,6 @@ def sensor_id(hass: HomeAssistant, key: str) -> str:
 def tick(hass: HomeAssistant) -> None:
     """Run the shared 1 s interval once."""
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
-
-
-async def until(condition: Callable[[], object]) -> None:
-    """Wait for a datagram's effect to land."""
-    for _ in range(200):
-        if condition():
-            return
-        await asyncio.sleep(0.01)
-    raise AssertionError("the condition never held")
 
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:

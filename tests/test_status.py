@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
@@ -19,7 +18,7 @@ from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.status import MISS_THRESHOLD, PROBE_INTERVAL, Status
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, TOKEN, base_url, calls, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, TOKEN, base_url, calls, register_controller, state_of, until
 from .test_bridge import load, receiver, send_ddp
 from .test_pacer import FakeClock
 from .test_watcher import ON, script
@@ -163,21 +162,8 @@ def entity_ids(hass: HomeAssistant) -> dict[str, str]:
     return {key: value for key, value in ids.items() if value}
 
 
-async def state_of(hass: HomeAssistant, entity_id: str, wanted: str) -> None:
-    await until(lambda: hass.states.get(entity_id).state == wanted)
-    assert hass.states.get(entity_id).state == wanted
-
-
 async def state_not(hass: HomeAssistant, entity_id: str, unwanted: str) -> None:
     await until(lambda: hass.states.get(entity_id).state != unwanted)
-
-
-async def until(condition: Callable[[], object]) -> None:
-    for _ in range(300):
-        if condition():
-            return
-        await asyncio.sleep(0.01)
-    raise AssertionError("the condition never held")
 
 
 @pytest.mark.usefixtures("socket_enabled")

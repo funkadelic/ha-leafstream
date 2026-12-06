@@ -13,9 +13,8 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN, NO_FRAMES_TIMEOUT
 
-from .conftest import GOLDEN_DDP
+from .conftest import GOLDEN_DDP, until
 from .test_bridge import arrives, load, receiver, send_ddp
-from .test_status import until
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 __all__ = ["receiver"]

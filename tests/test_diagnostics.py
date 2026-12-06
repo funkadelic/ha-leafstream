@@ -39,13 +39,13 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
     assert result["bridge"] == {
         "available": True,
         "streaming": False,
-        "paused": bridge.paused,
+        "paused": False,
         "yielded": False,
         "led_count": 3,
         "max_fps": 20,
         "frames_sent": 0,
         "foreign_dropped": 2,
-        "errors": bridge.error_counts(),
+        "errors": {"udp_listener": 0, "udp_sender": 0, "enable_failures": 0},
     }
     text = json.dumps(result)
     for secret in (TOKEN, LOCAL, WLED_IP, SERIAL):

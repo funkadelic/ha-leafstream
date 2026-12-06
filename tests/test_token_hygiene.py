@@ -15,9 +15,8 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.leafstream import status, watcher
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, register_controller, until
 from .test_bridge import load, receiver, send_ddp
-from .test_status import until
 
 __all__ = ["receiver"]
 

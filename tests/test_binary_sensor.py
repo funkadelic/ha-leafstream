@@ -14,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.leafstream import bridge, watcher
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, register_controller, state_of
 from .test_bridge import load, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -24,15 +24,6 @@ def streaming_id(hass: HomeAssistant) -> str:
     entity_id = er.async_get(hass).async_get_entity_id("binary_sensor", DOMAIN, f"{SERIAL}_streaming")
     assert entity_id is not None
     return entity_id
-
-
-async def state_of(hass: HomeAssistant, entity_id: str, wanted: str) -> None:
-    """Wait for a pushed state change to land."""
-    for _ in range(200):
-        if hass.states.get(entity_id).state == wanted:
-            break
-        await asyncio.sleep(0.01)
-    assert hass.states.get(entity_id).state == wanted
 
 
 async def start_streaming(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> tuple[MockConfigEntry, str]:
