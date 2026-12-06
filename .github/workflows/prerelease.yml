@@ -28,6 +28,7 @@ concurrency:
 jobs:
   prerelease:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Refuse to run against a tag, SHA, or the default branch
         if: ${{ github.ref_type != 'branch' || github.ref == 'refs/heads/main' }}
