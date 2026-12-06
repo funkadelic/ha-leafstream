@@ -1,17 +1,20 @@
 """Tests for the Streaming binary sensor."""
 
 import asyncio
+from unittest.mock import patch
 
 import pytest
 from homeassistant.const import CONF_PORT, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.helpers.event import async_track_state_report_event
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.leafstream import bridge, watcher
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, SERIAL
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, register_controller
 from .test_bridge import load, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -51,4 +54,66 @@ async def test_a_frame_turns_streaming_on_beside_paused(hass: HomeAssistant, aio
     assert streaming.device_id == paused.device_id
     assert streaming.entity_category is None
     assert streaming.original_device_class == "running"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_idle_wled_turns_streaming_off(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The idle release pushes Streaming off with no timer of the entity's own."""
+    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.2)
+    entry, entity_id = await start_streaming(hass, aioclient_mock)
+    await state_of(hass, entity_id, STATE_OFF)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pause_turns_streaming_off_then_a_frame_back_on(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Pausing releases the lights; after resuming, the next frame streams again."""
+    entry, entity_id = await start_streaming(hass, aioclient_mock)
+    paused = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused")
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": paused}, blocking=True)
+    assert hass.states.get(entity_id).state == STATE_OFF
+    await hass.services.async_call("switch", "turn_off", {"entity_id": paused}, blocking=True)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await state_of(hass, entity_id, STATE_ON)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rejected_token_turns_streaming_off_before_the_reload(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A poll answered 401 stops the bridge, and Streaming reads off while the reload is still pending."""
+    monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.05)
+    entry = await load(hass, aioclient_mock)
+    entity_id = streaming_id(hass)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, root_status=401)
+    changes = async_capture_events(hass, "state_changed")
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        await state_of(hass, entity_id, STATE_ON)
+        await state_of(hass, entity_id, STATE_OFF)
+    reload.assert_called_once_with(entry.entry_id)
+    assert [e.data["new_state"].state for e in changes if e.data["entity_id"] == entity_id] == [STATE_ON, STATE_OFF]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_frames_write_no_state_and_nothing_polls(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Only bridge transitions write state: a burst of frames adds none, and no entity polls."""
+    entry, entity_id = await start_streaming(hass, aioclient_mock)
+    paused = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused")
+    assert [hass.data[domain].get_entity(e).should_poll for domain, e in (("binary_sensor", entity_id), ("switch", paused))] == [
+        False,
+        False,
+    ]
+    writes = async_capture_events(hass, "state_changed")
+    async_track_state_report_event(hass, [entity_id], writes.append)
+
+    for _ in range(20):
+        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await asyncio.sleep(0.3)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert writes == []
     assert await hass.config_entries.async_unload(entry.entry_id)

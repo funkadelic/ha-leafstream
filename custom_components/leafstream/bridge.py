@@ -86,6 +86,7 @@ class Bridge:
             await listener.close()
         if sender is not None:
             await sender.close()
+        self.status.notify()
 
     async def _on_rejected(self) -> None:
         """A rejected token from any request: stop, then reload once into the auth-failed state."""
@@ -119,6 +120,7 @@ class Bridge:
         self._watcher.stop()
         if self._recheck.stop():
             self._recovering = True  # cut short: the next enable re-runs it
+        self.status.notify()
 
     def _on_enabled(self) -> None:
         """The display PUT succeeded: send, and start watching the controller."""
