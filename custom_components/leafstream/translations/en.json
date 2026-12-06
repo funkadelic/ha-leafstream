@@ -99,7 +99,7 @@
   "issues": {
     "no_frames": {
       "title": "No frames from WLED",
-      "description": "No DDP frames have arrived since leafstream started. In WLED, add a DDP RGB (Network) LED output pointed at Home Assistant's IP address on port {port}, and allow UDP port {port} from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15 minute check."
+      "description": "No DDP frames have arrived since leafstream started. In WLED, add a DDP RGB (Network) LED output pointed at Home Assistant's IP address on port {port}, and allow UDP port {port} from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15-minute check."
     }
   },
   "options": {

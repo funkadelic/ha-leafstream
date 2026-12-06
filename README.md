@@ -82,4 +82,4 @@ If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings 
 
 ## Diagnostics
 
-To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file removes the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so it is safe to attach to an issue.
+To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so you can attach it to an issue.
