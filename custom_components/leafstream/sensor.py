@@ -72,7 +72,7 @@ class _TickSensor(LeafstreamEntity, SensorEntity):
         self.async_on_remove(self._tick.add(self))
 
     @abstractmethod
-    def read(self) -> int | datetime | None:
+    def read(self) -> float | datetime | None:
         """The current value."""
 
     def refresh(self) -> None:
@@ -87,19 +87,19 @@ class FramesPerSecondSensor(_TickSensor):
 
     _attr_native_unit_of_measurement = "fps"
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_value = 0
+    _attr_native_value = 0.0
 
     def __init__(self, entry: LeafstreamConfigEntry, tick: _Tick) -> None:
         super().__init__(entry, "frames_per_second", tick)
         self._seen = 0
         self._seen_at: datetime | None = None
 
-    def read(self) -> int:
-        """Frames sent since the last read, per second of tick time; a late tick does not inflate it."""
+    def read(self) -> float:
+        """Frames per second of tick time since the last read, to one decimal; a late tick does not inflate it."""
         sent, now = self._bridge.frames_sent, self._tick.now
         elapsed = (now - self._seen_at).total_seconds() if now and self._seen_at else 1.0
         frames, self._seen, self._seen_at = sent - self._seen, sent, now
-        return round(frames / elapsed) if elapsed > 0 else frames
+        return round(frames / elapsed, 1) if elapsed > 0 else float(frames)
 
 
 class LastFrameSensor(_TickSensor):
@@ -123,7 +123,9 @@ class ErrorCountSensor(_TickSensor):
 
     def __init__(self, entry: LeafstreamConfigEntry, tick: _Tick) -> None:
         super().__init__(entry, "error_count", tick)
+        self._high = 0
 
     def read(self) -> int:
-        """All fault counts added up."""
-        return sum(self._bridge.error_counts().values())
+        """All fault counts added up; never lower than before, as a stop zeroes the closed sockets' counts."""
+        self._high = max(self._high, sum(self._bridge.error_counts().values()))
+        return self._high

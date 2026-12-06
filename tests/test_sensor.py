@@ -72,14 +72,15 @@ async def test_frames_per_second_counts_since_the_last_tick(hass: HomeAssistant,
     """One frame reads 1 on the next tick and 0 on the one after; the sensor is diagnostic on the Paused device."""
     entry = await load(hass, aioclient_mock)
     entity_id = sensor_id(hass, "frames_per_second")
-    assert hass.states.get(entity_id).state == "0"
+    assert hass.states.get(entity_id).state == "0.0"
 
     await one_frame(hass, entry)
     tick(hass)
     state = hass.states.get(entity_id)
-    assert (state.state, state.attributes["unit_of_measurement"], state.attributes["state_class"]) == ("1", "fps", "measurement")
+    attrs = state.attributes
+    assert (state.state, attrs["unit_of_measurement"], attrs["state_class"]) == ("1.0", "fps", "measurement")
     tick(hass)
-    assert hass.states.get(entity_id).state == "0"
+    assert hass.states.get(entity_id).state == "0.0"
 
     registry = er.async_get(hass)
     paused = registry.async_get(registry.async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused"))
@@ -157,11 +158,16 @@ async def test_last_frame_is_unknown_until_a_frame_is_sent(hass: HomeAssistant, 
     entity_id = sensor_id(hass, "last_frame")
     assert hass.states.get(entity_id).state == "unknown"
 
+    before = dt_util.utcnow()
     await one_frame(hass, entry)
+    after = dt_util.utcnow()
     tick(hass)
     sent_at = entry.runtime_data.bridge.last_frame_at
     assert sent_at is not None
-    assert dt_util.parse_datetime(hass.states.get(entity_id).state) == sent_at.replace(microsecond=0)
+    shown = dt_util.parse_datetime(hass.states.get(entity_id).state)
+    assert shown == sent_at.replace(microsecond=0)
+    assert shown is not None
+    assert before.replace(microsecond=0) <= shown <= after
     assert hass.states.get(entity_id).attributes["device_class"] == "timestamp"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -179,17 +185,20 @@ async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistan
 
 
 async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A tick that runs late reports frames per elapsed second, not per tick."""
+    """A tick that runs late reports frames per elapsed second, not per tick, to one decimal."""
     entry = await load(hass, aioclient_mock)
     entity_id = sensor_id(hass, "frames_per_second")
     bridge = entry.runtime_data.bridge
     tick(hass)  # baseline
     bridge._frames_sent += 40
     tick(hass, seconds=2)
-    assert hass.states.get(entity_id).state == "20"
+    assert hass.states.get(entity_id).state == "20.0"
     bridge._frames_sent += 20
     tick(hass)
-    assert hass.states.get(entity_id).state == "20"
+    assert hass.states.get(entity_id).state == "20.0"
+    bridge._frames_sent += 1
+    tick(hass, seconds=2)
+    assert hass.states.get(entity_id).state == "0.5"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -264,6 +273,22 @@ def test_fault_counts_leave_out_the_benign_reasons() -> None:
         "enable_failures",
     }
     assert (counts["ddp_short"], counts["udp_listener"], counts["udp_sender"], counts["enable_failures"]) == (2, 3, 0, 4)
+
+
+async def test_errors_never_decrease_when_a_stop_zeroes_the_sockets(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Total-increasing: a lower reading after sockets close leaves the sensor at its high mark."""
+    entry = await load(hass, aioclient_mock)
+    entity_id = sensor_id(hass, "error_count")
+    counts = {"udp_listener": 3}
+    with patch.object(entry.runtime_data.bridge, "error_counts", side_effect=lambda: counts):
+        tick(hass)
+        assert hass.states.get(entity_id).state == "3"
+        counts["udp_listener"] = 0
+        tick(hass)
+        assert hass.states.get(entity_id).state == "3"
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
