@@ -49,6 +49,9 @@
           "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20."
         }
       }
+    },
+    "error": {
+      "port_in_use": "Another program is already using this UDP port. Pick a different port."
     }
   }
 }

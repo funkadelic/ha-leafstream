@@ -9,6 +9,7 @@ from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 
 from .const import CONF_MAX_FPS, CONF_TRANSITION, TRANSITION_MAX
+from .flow_common import port_free
 from .settings import Settings, clamp_max_fps, clamp_transition
 
 OPTIONS_SCHEMA = vol.Schema(
@@ -28,14 +29,21 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the form seeded from the merged settings, then store the clamped values."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    **self.config_entry.options,
-                    CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
-                    CONF_PORT: int(user_input[CONF_PORT]),
-                    CONF_TRANSITION: clamp_transition(user_input[CONF_TRANSITION]),
-                }
-            )
-        schema = self.add_suggested_values_to_schema(OPTIONS_SCHEMA, asdict(Settings.from_entry(self.config_entry)))
-        return self.async_show_form(step_id="init", data_schema=schema)
+            port = int(user_input[CONF_PORT])
+            # An unchanged port is held by the loaded bridge, so only a new one is probed.
+            if port != Settings.from_entry(self.config_entry).port and not await port_free(port):
+                errors[CONF_PORT] = "port_in_use"
+            else:
+                return self.async_create_entry(
+                    data={
+                        **self.config_entry.options,
+                        CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
+                        CONF_PORT: port,
+                        CONF_TRANSITION: clamp_transition(user_input[CONF_TRANSITION]),
+                    }
+                )
+        suggested = user_input or asdict(Settings.from_entry(self.config_entry))
+        schema = self.add_suggested_values_to_schema(OPTIONS_SCHEMA, suggested)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
