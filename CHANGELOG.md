@@ -3,6 +3,13 @@
 ## [0.2.1](https://github.com/funkadelic/ha-leafstream/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
+### What's new
+
+* Leafstream now shows its neon leaf icon in HACS and on the integration card, with a glow version for dark themes.
+* The README setup steps now say to give the controller a fixed address if you enter it by IP, and that the DDP port is the one Home Assistant listens on.
+* The README also has a new banner, a diagram of how WLED, Home Assistant and the lights connect, and an Open in HACS button.
+
+
 ### Fixed
 
 * use the neon leaf as the integration icon ([#10](https://github.com/funkadelic/ha-leafstream/issues/10)) ([b0b4757](https://github.com/funkadelic/ha-leafstream/commit/b0b4757520d7327c99f955fb124ad6ff6d26cae8))
