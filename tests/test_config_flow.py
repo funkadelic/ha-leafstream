@@ -1,6 +1,9 @@
 """Tests for the config flow."""
 
+import json
+import logging
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -8,10 +11,11 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData, UnknownFlow
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components import leafstream
 from custom_components.leafstream.const import (
     CONF_GAMMA,
     CONF_LED_COUNT,
@@ -20,11 +24,13 @@ from custom_components.leafstream.const import (
     CONF_MODEL,
     CONF_TRANSITION,
     DEFAULT_GAMMA,
+    DEFAULT_MAX_FPS,
     DEFAULT_TRANSITION,
     DOMAIN,
+    MAX_FPS_MAX,
 )
 
-from .conftest import HOST, TOKEN, load_fixture, register_controller
+from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
 
 SETTINGS = {CONF_PORT: 4048, CONF_MAX_FPS: 20}
 
@@ -166,11 +172,152 @@ async def test_taken_port_is_refused_on_the_port_field(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_core_entry_for_another_host_goes_straight_to_the_token_form(
-    hass: HomeAssistant, mock_controller: AiohttpClientMocker
+@pytest.mark.parametrize(
+    ("core_host", "core_token"),
+    [(None, None), ("192.0.2.99", TOKEN), (HOST, ""), (HOST, None)],
+)
+async def test_without_a_usable_core_token_the_token_form_comes_first(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, core_host: str | None, core_token: str | None
 ) -> None:
-    """A core entry for a different controller offers nothing."""
-    add_core_entry(hass, host="192.0.2.99")
+    """No core entry, another host, or an empty token: no menu, straight to the token form."""
+    if core_host:
+        add_core_entry(hass, core_host, core_token)
     result = await _host_step(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "manual_token"
+
+
+async def test_manual_token_from_the_menu_has_no_suggested_value(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker
+) -> None:
+    """Choosing to type a token never carries the core token into the form."""
+    add_core_entry(hass)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
+    assert result["step_id"] == "manual_token"
+    assert all(k.description is None for k in result["data_schema"].schema)
+    assert TOKEN not in str(result)
+
+
+async def test_typed_token_is_stored_not_the_core_one(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """With a core entry present, a typed token still creates the entry from what was typed."""
+    add_core_entry(hass, token="core-token-0123456789")
+    register_controller(aioclient_mock)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], SETTINGS)
+    assert result["data"][CONF_TOKEN] == TOKEN
+
+
+async def test_invalid_token_shows_error_and_hides_token(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A rejected typed token shows invalid_auth on the token form and never reaches the log."""
+    caplog.set_level(logging.DEBUG)
+    register_controller(aioclient_mock, root_status=401)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    assert result["step_id"] == "manual_token"
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert TOKEN not in caplog.text
+
+
+async def test_unreachable_controller_returns_to_host_form_and_hides_token(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A timeout shows cannot_connect on the host form and never reaches the log."""
+    caplog.set_level(logging.DEBUG)
+    aioclient_mock.get(f"{base_url()}/", exc=TimeoutError)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert TOKEN not in caplog.text
+
+
+async def test_second_flow_is_refused(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """With an entry present the flow aborts before showing the form."""
+    await _submit(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+
+
+@pytest.mark.parametrize(
+    ("root", "host_input", "unique_id"),
+    [
+        ({}, HOST, "S0000000000"),
+        ({"serialNo": None}, f"  {HOST}  ", HOST),
+    ],
+)
+async def test_unique_id_is_serial_or_stripped_host(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    root: dict[str, Any],
+    host_input: str,
+    unique_id: str,
+) -> None:
+    """The serial wins; without one the stripped host is used."""
+    register_controller(aioclient_mock, root={**load_fixture("get_root.json"), **root}, length={"numLEDs": 10})
+    result = await _submit(hass, host_input)
+    assert result["result"].unique_id == unique_id
+    assert result["data"][CONF_HOST] == HOST
+
+
+@pytest.mark.parametrize("host", ["[::1]", "::1"])
+async def test_ipv6_is_stored_bare(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, host: str) -> None:
+    """Brackets are optional on input and stripped so the UDP sender gets the bare literal."""
+    register_controller(aioclient_mock, "[::1]", length={"numLEDs": 10})
+    result = await _submit(hass, host)
+    assert result["data"][CONF_HOST] == "::1"
+
+
+async def test_concurrent_flows_create_one_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Two flows started before any entry exists end with exactly one."""
+    first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    for flow, step_input in ((first, {CONF_HOST: HOST}), (first, {CONF_TOKEN: TOKEN}), (first, SETTINGS)):
+        created = await hass.config_entries.flow.async_configure(flow["flow_id"], step_input)
+    assert created["type"] is FlowResultType.CREATE_ENTRY
+    # Home Assistant drops the pending flow once the single entry exists.
+    with pytest.raises(UnknownFlow):
+        await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_HOST: HOST})
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+@pytest.mark.parametrize("port", [0, 65536])
+async def test_port_out_of_range_is_rejected(hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int) -> None:
+    """Ports outside 1 to 65535 fail schema validation."""
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(result["flow_id"], {**SETTINGS, CONF_PORT: port})
+
+
+@pytest.mark.parametrize(
+    ("port", "fps", "stored_fps"),
+    [(1, 1, 1), (65535, MAX_FPS_MAX, MAX_FPS_MAX), (4048, 0, 1), (4048, MAX_FPS_MAX + 1, MAX_FPS_MAX)],
+)
+async def test_limits_are_applied_and_stored_as_int(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int, fps: int, stored_fps: int
+) -> None:
+    """Ports are accepted at the edges and FPS is clamped to 1 up to the measured ceiling."""
+    result = await _submit(hass, settings={CONF_PORT: port, CONF_MAX_FPS: fps})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"][CONF_PORT] == port
+    assert type(result["options"][CONF_PORT]) is int
+    assert result["options"][CONF_MAX_FPS] == stored_fps
+    assert type(result["options"][CONF_MAX_FPS]) is int
+
+
+async def test_default_fps_is_stored(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Leaving max FPS at the form default stores the measured default."""
+    result = await _submit(hass, settings={CONF_PORT: 4048})
+    assert result["options"][CONF_MAX_FPS] == DEFAULT_MAX_FPS
+
+
+def test_port_in_use_text_is_the_same_in_both_flows() -> None:
+    """Home Assistant resolves no cross-section references, so the two texts must be kept equal."""
+    strings = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())
+    assert strings["config"]["error"]["port_in_use"] == strings["options"]["error"]["port_in_use"]
