@@ -51,7 +51,9 @@ class Bridge:
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)
-        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
+        self._watcher = StreamWatcher(
+            hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
+        )
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
         self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
         self._led_count = mapper.led_count

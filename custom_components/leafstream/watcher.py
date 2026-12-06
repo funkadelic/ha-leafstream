@@ -48,6 +48,8 @@ class StreamWatcher:
         on_verdict: Callable[[Verdict], None],
         on_rejected: Callable[[], Awaitable[None]],
         *,
+        on_ok: Callable[[], None] = lambda: None,
+        on_miss: Callable[[], None] = lambda: None,
         clock: Clock | None = None,
     ) -> None:
         self._hass = hass
@@ -55,6 +57,8 @@ class StreamWatcher:
         self._client = client
         self._on_verdict = on_verdict
         self._on_rejected = on_rejected
+        self._on_ok = on_ok
+        self._on_miss = on_miss
         self._clock: Clock = clock or hass.loop
         self._handle: Handle | None = None
         self._task: asyncio.Task[None] | None = None
@@ -97,8 +101,10 @@ class StreamWatcher:
         except ConnectError:
             self._gap_seen = True
             _LOGGER.debug("Nanoleaf poll failed; the controller may be rebooting")
+            self._on_miss()
             self._schedule()
             return
+        self._on_ok()
         self._off_reads = 0 if on else self._off_reads + 1
         if self._off_reads == 1:  # state settles after a change; yield only on two off reads in a row
             self._schedule()
