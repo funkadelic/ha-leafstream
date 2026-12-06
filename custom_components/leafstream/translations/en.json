@@ -60,6 +60,8 @@
       }
     },
     "abort": {
+      "already_configured": "This Nanoleaf controller is already set up.",
+      "already_in_progress": "Setup for this controller is already in progress.",
       "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
       "reauth_successful": "The token was updated.",
       "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for.",
