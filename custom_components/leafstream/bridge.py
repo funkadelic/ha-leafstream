@@ -64,9 +64,9 @@ class Bridge:
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
-        self._paused = True  # until the Paused switch's restored state says otherwise
+        self.paused = True  # until the Paused switch's restored state says otherwise
         self.pause_set = False
-        self._yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
+        self.yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
 
@@ -125,10 +125,10 @@ class Bridge:
             return
         self._no_frames.frame()  # before the pause check: a paused bridge still clears it
         self._idle.touch()
-        if self._paused:
+        if self.paused:
             self._held = (frame, self._loop.time())
             return
-        if self._yielded:
+        if self.yielded:
             return
         self._pacer.submit(frame)
         self._enabler.on_frame()
@@ -154,26 +154,26 @@ class Bridge:
 
     def _on_verdict(self, verdict: Verdict) -> None:
         """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
-        self._yielded = verdict is Verdict.YIELD
+        self.yielded = verdict is Verdict.YIELD
         self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
 
     def _on_idle(self) -> None:
-        self._yielded = False
+        self.yielded = False
         self._release()
         self._held = None
 
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
         self.pause_set = True
-        was_paused, self._paused = self._paused, paused
+        was_paused, self.paused = self.paused, paused
         if paused:
-            self._yielded = False
+            self.yielded = False
             self._release()
             return
         if not was_paused:
             return  # a no-op resume keeps any yield
-        self._yielded = False
+        self.yielded = False
         self._enabler.reset(forget_backoff=True)  # an explicit resume retries at once
         held, self._held = self._held, None
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
