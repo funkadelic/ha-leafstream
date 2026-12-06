@@ -45,6 +45,7 @@ class Bridge:
         self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
+        self._frames_sent = 0
         self.last_frame_at: datetime | None = None
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port)
@@ -77,8 +78,8 @@ class Bridge:
 
     @property
     def frames_sent(self) -> int:
-        """How many frames the pacer has sent."""
-        return self._pacer.sent
+        """How many frames went out to the controller; unchanged frames the delta encoder skips do not count."""
+        return self._frames_sent
 
     def error_counts(self) -> dict[str, int]:
         """Faults by cause since load; closed sockets read 0."""
@@ -181,11 +182,12 @@ class Bridge:
             self._enabler.on_frame()
 
     def _send(self, rgb: bytes) -> None:
-        self.last_frame_at = dt_util.utcnow()
         assert self._sender is not None  # the pacer stops before the sender closes
         if self._lut is not None:
             rgb = rgb.translate(self._lut)  # the held frame stays raw
         if (encoded := self._delta.encode(rgb)) is None:
             return
+        self._frames_sent += 1
+        self.last_frame_at = dt_util.utcnow()
         for datagram in build_datagrams(*encoded, transition=self._transition):
             self._sender.send(datagram)

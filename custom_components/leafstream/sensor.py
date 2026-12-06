@@ -81,7 +81,7 @@ class _TickSensor(LeafstreamEntity, SensorEntity):
 
 
 class FramesPerSecondSensor(_TickSensor):
-    """Frames the pacer sent since the previous tick."""
+    """Frames sent to the controller since the previous tick."""
 
     _attr_native_unit_of_measurement = "fps"
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -99,7 +99,7 @@ class FramesPerSecondSensor(_TickSensor):
 
 
 class LastFrameSensor(_TickSensor):
-    """When the pacer last sent a frame."""
+    """When a frame last went out to the controller."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
@@ -107,7 +107,7 @@ class LastFrameSensor(_TickSensor):
         super().__init__(entry, "last_frame", tick)
 
     def read(self) -> datetime | None:
-        """The last paced send, or None before the first."""
+        """The last send, or None before the first."""
         return self._bridge.last_frame_at
 
 

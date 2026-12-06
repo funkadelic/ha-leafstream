@@ -141,7 +141,7 @@ def with_flags(flags: int, offset: int = 0) -> bytes:
 
 
 async def test_last_frame_is_unknown_until_a_frame_is_sent(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Last frame has no value before the first paced send, then holds that send's UTC time."""
+    """Last frame has no value before the first send, then holds that send's UTC time."""
     entry = await load(hass, aioclient_mock)
     entity_id = sensor_id(hass, "last_frame")
     assert hass.states.get(entity_id).state == "unknown"
@@ -152,6 +152,18 @@ async def test_last_frame_is_unknown_until_a_frame_is_sent(hass: HomeAssistant, 
     assert sent_at is not None
     assert dt_util.parse_datetime(hass.states.get(entity_id).state) == sent_at.replace(microsecond=0)
     assert hass.states.get(entity_id).attributes["device_class"] == "timestamp"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """An unchanged frame puts nothing on the wire, so neither the count nor Last frame moves."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    await one_frame(hass, entry)
+    sent_at = bridge.last_frame_at
+
+    bridge._send(GOLDEN_DDP[10:])
+    assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
