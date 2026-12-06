@@ -41,7 +41,7 @@ Saving a change reloads the integration.
 
 ## Hands-off after a Nanoleaf app change
 
-After a scene, a solid color or lights off from the Nanoleaf app, leafstream leaves the lights alone until WLED has been quiet for about 3 seconds or Paused is toggled.
+After a scene, a solid color or lights off from the Nanoleaf app, leafstream usually leaves the lights alone until WLED has been quiet for about 3 seconds or Paused is toggled. If the controller missed a status check just before the change, leafstream treats it as a restart and resumes streaming over the app's choice while WLED keeps sending.
 
 ## Token problems
 
