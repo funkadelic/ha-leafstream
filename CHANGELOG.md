@@ -3,6 +3,14 @@
 ## [0.2.0](https://github.com/funkadelic/ha-leafstream/compare/v0.1.0...v0.2.0) (2026-12-06)
 
 
+### What's new
+
+* First release. Leafstream plays WLED effects on Nanoleaf Essentials lights, with each puck lit on its own, and you control them through the WLED integration you already use in Home Assistant. Tested on the Nanoleaf Permanent Outdoor Lights (NL73K3).
+* Set it up from Settings > Devices & services. Setup can reuse the token from the core Nanoleaf integration, and the Configure screen sets the maximum frame rate, gamma and DDP port.
+* Entities show whether it is streaming, the frames per second and an error count. Turning on Paused stops streaming so the Nanoleaf app or the core integration can take over the lights.
+* If the controller drops off the network or restarts, streaming resumes on its own.
+
+
 ### Added
 
 * manage tuning and the controller token from home assistant ([#3](https://github.com/funkadelic/ha-leafstream/issues/3)) ([e6f6a4a](https://github.com/funkadelic/ha-leafstream/commit/e6f6a4aa98b3a2738646e5fbdddb19bad4a83a00))
