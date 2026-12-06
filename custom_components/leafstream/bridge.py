@@ -188,6 +188,8 @@ class Bridge:
         if (encoded := self._delta.encode(rgb)) is None:
             return
         failed = sum(not self._sender.send(d) for d in build_datagrams(*encoded, transition=self._transition))
-        if not failed:  # sum() sends every datagram; a frame counts only when all left
-            self._frames_sent += 1
-            self.last_frame_at = dt_util.utcnow()
+        if failed:  # sum() sends every datagram; a frame counts only when all left
+            self._delta.reset()  # the next frame goes out in full, so the lost LEDs do not stay stale
+            return
+        self._frames_sent += 1
+        self.last_frame_at = dt_util.utcnow()

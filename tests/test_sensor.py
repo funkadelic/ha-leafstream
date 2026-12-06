@@ -203,7 +203,7 @@ async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistan
 
 
 async def test_a_frame_that_fails_to_send_is_not_counted(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A local send failure leaves the count and Last frame alone."""
+    """A local send failure leaves the count and Last frame alone, and the retry goes out in full."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
     await one_frame(hass, entry)
@@ -211,6 +211,8 @@ async def test_a_frame_that_fails_to_send_is_not_counted(hass: HomeAssistant, ai
     with patch.object(bridge._sender, "send", return_value=False):
         bridge._send(bytes(len(GOLDEN_DDP[10:])))
     assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
+    bridge._send(bytes(len(GOLDEN_DDP[10:])))  # the same frame again goes out in full, not as a skipped delta
+    assert bridge.frames_sent == 2
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
