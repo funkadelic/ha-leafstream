@@ -169,22 +169,23 @@ async def state_not(hass: HomeAssistant, entity_id: str, unwanted: str) -> None:
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_an_unreachable_idle_controller_turns_status_entities_unavailable_but_not_paused(
+async def test_an_unreachable_idle_controller_turns_the_controller_entities_unavailable_but_not_the_local_ones(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Three failed probes make the status entities unavailable while Paused still works; one good read restores them."""
+    """Three failed probes make Streaming and Frames per second unavailable; the local entities stay up."""
     caplog.set_level(logging.INFO)
     monkeypatch.setattr(status, "PROBE_INTERVAL", 0.05)
     entry = await load(hass, aioclient_mock)
     ids = entity_ids(hass)
-    gone = [ids[key] for key in ("streaming", "frames_per_second", "last_frame", "error_count")]
+    gone = [ids[key] for key in ("streaming", "frames_per_second")]
+    local = [ids[key] for key in ("paused", "last_frame", "error_count")]
     assert hass.states.get(ids["streaming"]).state == STATE_OFF
 
     aioclient_mock.clear_requests()
     script(aioclient_mock, "/", [aiohttp.ClientError()])
     for entity_id in gone:
         await state_of(hass, entity_id, STATE_UNAVAILABLE)
-    assert hass.states.get(ids["paused"]).state != STATE_UNAVAILABLE
+    assert all(hass.states.get(entity_id).state != STATE_UNAVAILABLE for entity_id in local)
     for service, wanted in (("turn_on", STATE_ON), ("turn_off", STATE_OFF)):
         await hass.services.async_call("switch", service, {"entity_id": ids["paused"]}, blocking=True)
         assert hass.states.get(ids["paused"]).state == wanted
@@ -227,10 +228,10 @@ async def test_watcher_polls_drive_the_same_availability(
     await state_of(hass, ids["streaming"], STATE_ON)
 
     down[0] = True
-    await state_of(hass, ids["error_count"], STATE_UNAVAILABLE)
+    await state_of(hass, ids["frames_per_second"], STATE_UNAVAILABLE)
     assert info_lines(caplog) == ["Nanoleaf controller is unreachable"]
     down[0] = False
-    await state_not(hass, ids["error_count"], STATE_UNAVAILABLE)
+    await state_not(hass, ids["frames_per_second"], STATE_UNAVAILABLE)
     assert info_lines(caplog)[1:] == ["Nanoleaf controller is reachable again"]
     assert await hass.config_entries.async_unload(entry.entry_id)
 

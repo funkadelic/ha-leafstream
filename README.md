@@ -64,7 +64,7 @@ Saving a change reloads the integration.
 
 ## When the controller is unreachable
 
-When the controller stops answering, **Streaming** and the three sensors go unavailable after a few missed checks: about 15 seconds while streaming, up to about 2 minutes while idle. leafstream logs one line when the controller drops and one when it returns. **Paused** stays usable the whole time, and streaming resumes on its own once the controller is back.
+When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. leafstream logs one line when the controller drops and one when it returns. **Paused**, **Last frame** and **Errors** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 

@@ -110,7 +110,16 @@ class FramesPerSecondSensor(_TickSensor):
         return round(frames / elapsed, 1)
 
 
-class LastFrameSensor(_TickSensor):
+class _LocalSensor(_TickSensor):
+    """A sensor of the bridge's own record, which stays readable while the controller is down."""
+
+    @property
+    def available(self) -> bool:
+        """Always: its value does not come from the controller."""
+        return True
+
+
+class LastFrameSensor(_LocalSensor):
     """When a frame last went out to the controller."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -123,7 +132,7 @@ class LastFrameSensor(_TickSensor):
         return self._bridge.last_frame_at
 
 
-class ErrorCountSensor(_TickSensor):
+class ErrorCountSensor(_LocalSensor):
     """Faults since load: bad DDP packets, UDP errors and failed display PUTs."""
 
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
