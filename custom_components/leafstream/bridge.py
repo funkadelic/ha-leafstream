@@ -39,6 +39,8 @@ class Bridge:
         settings = Settings.from_entry(entry)
         self._port = settings.port
         self._transition = settings.transition
+        self._source_ip = settings.source_ip
+        self.foreign_dropped = 0
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
@@ -87,6 +89,9 @@ class Bridge:
         self._hass.config_entries.async_schedule_reload(self._entry_id)
 
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
+        if self._source_ip and addr[0] != self._source_ip:
+            self.foreign_dropped += 1
+            return
         if (frame := self._assembler.feed(data)) is None:
             return
         self._idle.touch()

@@ -81,3 +81,30 @@ async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistan
     await holder.close()
     await hass.async_block_till_done()
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_source_ip_is_validated_trimmed_and_clearable(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A bad address shows invalid_source_ip and saves nothing; a padded one is stored trimmed; clearing removes it."""
+    entry = await load(hass, aioclient_mock)
+    base = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0}
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    for bad in ("not-an-ip", "192.168.1.300", "::1"):
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {**base, "source_ip": bad})
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"source_ip": "invalid_source_ip"}
+        assert suggested(result)["source_ip"] == bad
+    assert entry.options == {}
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**base, "source_ip": " 192.0.2.5 "})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["source_ip"] == "192.0.2.5"
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert suggested(result)["source_ip"] == "192.0.2.5"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], base)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "source_ip" not in entry.options
+    assert await hass.config_entries.async_unload(entry.entry_id)

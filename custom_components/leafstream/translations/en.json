@@ -41,17 +41,20 @@
         "data": {
           "max_fps": "Maximum frames per second",
           "port": "DDP port",
-          "transition": "Transition (tenths of a second)"
+          "transition": "Transition (tenths of a second)",
+          "source_ip": "WLED source IP"
         },
         "data_description": {
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
           "port": "UDP port that WLED's DDP output sends to.",
-          "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20."
+          "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20.",
+          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender."
         }
       }
     },
     "error": {
-      "port_in_use": "Another program is already using this UDP port. Pick a different port."
+      "port_in_use": "Another program is already using this UDP port. Pick a different port.",
+      "invalid_source_ip": "Enter a valid IPv4 address, such as 192.168.1.50, or leave it empty."
     }
   }
 }

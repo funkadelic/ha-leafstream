@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
@@ -13,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge, settings
-from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION, MAX_FPS_MAX
+from custom_components.leafstream.const import CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
 
@@ -42,11 +43,17 @@ async def send_ddp(port: int, *datagrams: bytes) -> None:
     await sender.close()
 
 
-async def load(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, max_fps: int = 20, **extra: int) -> MockConfigEntry:
+async def load(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    max_fps: int = 20,
+    options: dict[str, Any] | None = None,
+    **extra: int,
+) -> MockConfigEntry:
     """Load an entry for a three-LED controller on loopback; extra keys go into the entry data."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAX_FPS: max_fps, **extra})
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAX_FPS: max_fps, **extra}, options=options or {})
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
@@ -324,3 +331,27 @@ async def test_unload_during_inflight_put_sends_nothing(
     assert entry.state is ConfigEntryState.NOT_LOADED
     with pytest.raises(TimeoutError):
         await arrives(receiver, 0.2)
+
+
+async def test_foreign_sender_is_dropped_and_counted(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """With a source IP set, another sender makes no PUT and no datagram, and only foreign_dropped moves."""
+    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: "192.0.2.1"})
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    with pytest.raises(TimeoutError):
+        await arrives(receiver, 0.2)
+    assert entry.runtime_data.bridge.foreign_dropped == 1
+    assert calls(aioclient_mock, "PUT", "/effects") == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_matching_sender_is_accepted(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """A frame from the configured source address goes out unchanged."""
+    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: LOCAL})
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    assert await arrives(receiver) == GOLDEN_EXTCONTROL
+    assert entry.runtime_data.bridge.foreign_dropped == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
