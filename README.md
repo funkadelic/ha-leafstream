@@ -7,12 +7,33 @@ Home Assistant integration that streams WLED effects to Nanoleaf Essentials ligh
 
 A WLED instance on an ESP32 with no LEDs attached sends its output over DDP to Home Assistant. leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; leafstream only carries the frames.
 
+DDP (Distributed Display Protocol) is a small UDP protocol for sending pixel colors over a network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what leafstream listens for.
+
+```mermaid
+flowchart LR
+    W["WLED on an ESP32<br/>(effects, segments, presets)"] -- "DDP over UDP, port 4048" --> H["Home Assistant<br/>with leafstream"]
+    H -- "Nanoleaf streaming over UDP, port 60222" --> N["Nanoleaf controller<br/>and its pucks"]
+    H -. "HTTP, port 16021: setup and status checks" .-> N
+```
+
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the controller's IP address or hostname.
-3. Pick the token. When the core Nanoleaf integration already manages this controller, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller.
+3. Pick the token. When the core Nanoleaf integration already manages this controller, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
 4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). A port another program already holds is refused.
+
+### Get a Nanoleaf token
+
+The simplest way is to add the core [Nanoleaf integration](https://www.home-assistant.io/integrations/nanoleaf/) for the same controller first. Its setup walks you through pairing: press and hold the controller's power button for 5 seconds until its LEDs flash (on devices without a power button, select **Connect to API** in the device settings of the Nanoleaf app), then select **Submit** within 30 seconds. leafstream then offers that token during its own setup.
+
+To get a token without the core integration, put the controller in pairing mode the same way, then within 30 seconds run:
+
+```sh
+curl -X POST http://<controller-ip>:16021/api/v1/new
+```
+
+The reply holds the token as `{"auth_token": "..."}`.
 
 ## WLED setup
 
