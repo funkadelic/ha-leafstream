@@ -3,7 +3,7 @@
 import asyncio
 from collections import Counter
 from collections.abc import Callable, Iterator
-from datetime import datetime, timedelta
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 import pytest
@@ -17,7 +17,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
 from custom_components.leafstream.ddp import BENIGN_DROPS, DropReason
-from custom_components.leafstream.sensor import _Tick
+from custom_components.leafstream.sensor import FramesPerSecondSensor, _Tick
 from custom_components.leafstream.status import fault_counts
 
 from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, register_controller, until
@@ -34,7 +34,7 @@ def sensor_id(hass: HomeAssistant, key: str) -> str:
 
 
 _ACTIONS: list[Callable[[datetime], None]] = []
-_CLOCK: list[datetime] = []
+_CLOCK = [0.0]  # the tick clock, in loop seconds
 
 
 def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Mock:
@@ -44,18 +44,21 @@ def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: obj
 
 @pytest.fixture(autouse=True)
 def manual_tick() -> Iterator[None]:
-    """Keep the real 1 s interval from firing mid-test; tick() runs the shared callback by hand."""
+    """Keep the real 1 s interval from firing mid-test; tick() runs the shared callback by hand on a fake clock."""
     _ACTIONS.clear()
-    _CLOCK[:] = [dt_util.utcnow()]
-    with patch("custom_components.leafstream.sensor.async_track_time_interval", _track):
+    _CLOCK[0] = 0.0
+    with (
+        patch("custom_components.leafstream.sensor.async_track_time_interval", _track),
+        patch.object(_Tick, "time", lambda _self: _CLOCK[0]),
+    ):
         yield
 
 
 def tick(hass: HomeAssistant, seconds: float = 1.0) -> None:
     """Advance the tick clock and run the shared callback once."""
-    _CLOCK[0] += timedelta(seconds=seconds)
+    _CLOCK[0] += seconds
     for action in tuple(_ACTIONS):
-        action(_CLOCK[0])
+        action(dt_util.utcnow())
 
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -179,7 +182,8 @@ async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistan
     await one_frame(hass, entry)
     sent_at = bridge.last_frame_at
 
-    bridge._send(GOLDEN_DDP[10:])
+    with patch.object(bridge._delta, "_now", lambda: bridge._delta._keyed_at):  # no keyframe can fall due
+        bridge._send(GOLDEN_DDP[10:])
     assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -189,9 +193,8 @@ async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistan
     entry = await load(hass, aioclient_mock)
     entity_id = sensor_id(hass, "frames_per_second")
     bridge = entry.runtime_data.bridge
-    tick(hass)  # baseline
     bridge._frames_sent += 40
-    tick(hass, seconds=2)
+    tick(hass, seconds=2)  # the first tick is late too: divided by the time since the sensor was added
     assert hass.states.get(entity_id).state == "20.0"
     bridge._frames_sent += 20
     tick(hass)
@@ -199,6 +202,24 @@ async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistan
     bridge._frames_sent += 1
     tick(hass, seconds=2)
     assert hass.states.get(entity_id).state == "0.5"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_frames_sent_before_the_sensor_joined_are_not_counted(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The baseline is the count and the clock at the moment the sensor is added."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    bridge._frames_sent = 7
+    _CLOCK[0] = 5.0
+    shared = _Tick(hass)
+    sensor = FramesPerSecondSensor(entry, shared)
+    await sensor.async_added_to_hass()
+    bridge._frames_sent += 10
+    shared.now = 7.0
+    assert sensor.read() == 5.0
+    sensor._call_on_remove_callbacks()
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

@@ -27,7 +27,7 @@ class _Tick:
         self._hass = hass
         self._sensors: set[_TickSensor] = set()
         self._cancel: CALLBACK_TYPE | None = None
-        self.now: datetime | None = None
+        self.now = 0.0
 
     def add(self, sensor: _TickSensor) -> Callable[[], None]:
         """Subscribe a sensor; returns its remover."""
@@ -42,9 +42,13 @@ class _Tick:
             self._cancel()
             self._cancel = None
 
+    def time(self) -> float:
+        """The loop's monotonic clock; a wall-clock step cannot skew a gap measured with it."""
+        return self._hass.loop.time()
+
     @callback
-    def _fire(self, now: datetime) -> None:
-        self.now = now
+    def _fire(self, _now: datetime) -> None:
+        self.now = self.time()
         for sensor in tuple(self._sensors):
             sensor.refresh()
 
@@ -92,14 +96,18 @@ class FramesPerSecondSensor(_TickSensor):
     def __init__(self, entry: LeafstreamConfigEntry, tick: _Tick) -> None:
         super().__init__(entry, "frames_per_second", tick)
         self._seen = 0
-        self._seen_at: datetime | None = None
+        self._seen_at = 0.0
+
+    async def async_added_to_hass(self) -> None:
+        """Count from here: frames sent before the sensor joined are not its."""
+        await super().async_added_to_hass()
+        self._seen, self._seen_at = self._bridge.frames_sent, self._tick.time()
 
     def read(self) -> float:
-        """Frames per second of tick time since the last read, to one decimal; a late tick does not inflate it."""
+        """Frames per second over the real gap since the last read, to one decimal; a late tick does not inflate it."""
         sent, now = self._bridge.frames_sent, self._tick.now
-        elapsed = (now - self._seen_at).total_seconds() if now and self._seen_at else 1.0
-        frames, self._seen, self._seen_at = sent - self._seen, sent, now
-        return round(frames / elapsed, 1) if elapsed > 0 else float(frames)
+        frames, elapsed, self._seen, self._seen_at = sent - self._seen, now - self._seen_at, sent, now
+        return round(frames / elapsed, 1)
 
 
 class LastFrameSensor(_TickSensor):
