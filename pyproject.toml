@@ -69,5 +69,8 @@ pytest_add_cli_args = ["--no-cov"]
 do_not_mutate_patterns = ['_LOGGER\.']
 # The default 15x lets a mutant that breaks a loop run for a minute before mutmut stops it.
 timeout_multiplier = 5.0
+# Drop mutants strict mypy rejects before running tests. This also skips enum and
+# static/class method mutations.
+type_check_command = ['mypy', 'custom_components/leafstream', '--output', 'json', '--disable-error-code', 'unused-ignore']
 # The default, "warn", keeps results from before a dependency or config change.
 on_dependency_change = "rerun"
