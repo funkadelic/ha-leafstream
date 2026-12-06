@@ -12,7 +12,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
-from custom_components.leafstream import bridge
+from custom_components.leafstream import bridge, settings
 from custom_components.leafstream.const import CONF_MAX_FPS, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
@@ -110,7 +110,7 @@ async def test_entry_without_transition_uses_the_default(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An entry stored before the setting existed streams with the default transition."""
-    monkeypatch.setattr(bridge, "DEFAULT_TRANSITION", 3)
+    monkeypatch.setattr(settings, "DEFAULT_TRANSITION", 3)
     entry = await load(hass, aioclient_mock)
     assert CONF_TRANSITION not in entry.data
     await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))

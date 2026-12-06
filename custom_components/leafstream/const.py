@@ -9,6 +9,8 @@ CONF_LED_COUNT: Final = "led_count"
 CONF_MODEL: Final = "model"
 CONF_MAPPER: Final = "mapper"
 CONF_TRANSITION: Final = "transition"
+CONF_SOURCE_IP: Final = "source_ip"
+CONF_GAMMA: Final = "gamma"
 
 DEFAULT_PORT: Final = 4048
 DEFAULT_MAX_FPS: Final = 45
@@ -16,3 +18,7 @@ MAX_FPS_MIN: Final = 1
 MAX_FPS_MAX: Final = 60
 KEYFRAME_INTERVAL: Final = 1.0
 DEFAULT_TRANSITION: Final = 0  # in 100 ms units
+DEFAULT_GAMMA: Final = 1.0
+GAMMA_MIN: Final = 1.0
+GAMMA_MAX: Final = 3.0
+TRANSITION_MAX: Final = 20  # in 100 ms units, so 2 s

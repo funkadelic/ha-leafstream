@@ -3,11 +3,11 @@
 import logging
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from .client import NanoleafClient
-from .const import CONF_MAX_FPS, CONF_TRANSITION, DEFAULT_TRANSITION, KEYFRAME_INTERVAL, MAX_FPS_MAX, MAX_FPS_MIN
+from .const import KEYFRAME_INTERVAL
 from .ddp import DdpAssembler
 from .delta import DeltaEncoder
 from .enabler import StreamEnabler
@@ -16,6 +16,7 @@ from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
+from .settings import Settings
 from .udp import UdpEndpoint, open_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
@@ -35,13 +36,13 @@ class Bridge:
         self._hass = hass
         self._entry_id = entry.entry_id
         self._host: str = entry.data[CONF_HOST]
-        self._port: int = entry.data[CONF_PORT]
-        self._transition: int = entry.data.get(CONF_TRANSITION, DEFAULT_TRANSITION)  # absent on older entries
+        settings = Settings.from_entry(entry)
+        self._port = settings.port
+        self._transition = settings.transition
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
-        # Clamp: an entry stored before the ceiling was measured may hold a higher value.
-        self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
+        self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)
         self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
         self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)

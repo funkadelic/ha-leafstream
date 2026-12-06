@@ -3,8 +3,9 @@
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -30,6 +31,7 @@ from .const import (
     MAX_FPS_MIN,
 )
 from .mapping import MAPPER_INDEX, UnsupportedDevice, select_mapper
+from .options_flow import LeafstreamOptionsFlow
 
 STEP_USER_SCHEMA = vol.Schema(
     {
@@ -62,6 +64,12 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
     """Add a Nanoleaf controller."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> LeafstreamOptionsFlow:
+        """The Configure screen for an entry."""
+        return LeafstreamOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Validate the token against the controller, then create the entry."""
