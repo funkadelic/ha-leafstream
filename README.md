@@ -3,6 +3,8 @@
 
 Home Assistant integration that streams WLED effects to Nanoleaf Essentials lights, with per-puck control
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
+
 ## What it does
 
 A WLED instance on an ESP32 with no LEDs attached sends its output over DDP to Home Assistant. leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; leafstream only carries the frames.
@@ -29,7 +31,7 @@ leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Es
 ## Install
 
 1. Install [HACS](https://hacs.xyz) and use Home Assistant 2026.9.0 or newer.
-2. In HACS, open the three-dot menu and choose **Custom repositories**. Enter `https://github.com/funkadelic/ha-leafstream`, pick the type **Integration** and select **Add**.
+2. Select the HACS button at the top of this page, or in HACS open the three-dot menu and choose **Custom repositories**. Enter `https://github.com/funkadelic/ha-leafstream`, pick the type **Integration** and select **Add**.
 3. Search HACS for **Leafstream**, open it and select **Download**.
 4. Restart Home Assistant, then continue with [Set up](#set-up).
 
