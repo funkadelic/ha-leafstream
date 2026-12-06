@@ -155,7 +155,6 @@ def entity_ids(hass: HomeAssistant) -> dict[str, str]:
     wanted = {
         "streaming": "binary_sensor",
         "frames_per_second": "sensor",
-        "last_frame": "sensor",
         "error_count": "sensor",
         "paused": "switch",
     }
@@ -178,7 +177,7 @@ async def test_an_unreachable_idle_controller_turns_the_controller_entities_unav
     entry = await load(hass, aioclient_mock)
     ids = entity_ids(hass)
     gone = [ids[key] for key in ("streaming", "frames_per_second")]
-    local = [ids[key] for key in ("paused", "last_frame", "error_count")]
+    local = [ids[key] for key in ("paused", "error_count")]
     assert hass.states.get(ids["streaming"]).state == STATE_OFF
 
     aioclient_mock.clear_requests()

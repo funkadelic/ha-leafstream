@@ -87,9 +87,6 @@
       },
       "frames_per_second": {
         "name": "Frames per second"
-      },
-      "last_frame": {
-        "name": "Last frame"
       }
     },
     "switch": {
@@ -101,11 +98,11 @@
   "issues": {
     "no_frames": {
       "title": "No frames from WLED",
-      "description": "No DDP frames have arrived since leafstream started. In WLED, add a DDP RGB (Network) LED output pointed at Home Assistant's IP address on port {port}, and allow UDP port {port} from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15-minute check."
+      "description": "leafstream has not received any frames from WLED since it started. Check these in order:\n\n1. WLED is turned on, powered and connected to your network.\n2. WLED has a DDP RGB (Network) LED output that sends to Home Assistant's IP address on port {port}.\n3. No firewall between WLED and Home Assistant blocks UDP port {port}.\n\nReloading leafstream restarts this 15-minute check."
     },
     "no_frames_filtered": {
       "title": "No frames from WLED",
-      "description": "No DDP frames from {source_ip} have arrived since leafstream started. Check that WLED sends from that address, or clear the WLED source IP in leafstream's options. In WLED, the DDP RGB (Network) LED output must point at Home Assistant's IP address on port {port}, and UDP port {port} must be allowed from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15-minute check."
+      "description": "leafstream has not received any frames from {source_ip} since it started. Check these in order:\n\n1. WLED is turned on, powered and connected to your network.\n2. WLED has a DDP RGB (Network) LED output that sends to Home Assistant's IP address on port {port}.\n3. WLED sends from {source_ip}. If it uses another address, correct the WLED source IP in leafstream's options or clear it.\n4. No firewall between WLED and Home Assistant blocks UDP port {port}.\n\nReloading leafstream restarts this 15-minute check."
     }
   },
   "options": {

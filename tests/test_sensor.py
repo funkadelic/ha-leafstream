@@ -121,7 +121,7 @@ async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, a
     """With every sensor disabled in the registry, the tick is never registered."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    for key in ("frames_per_second", "last_frame", "error_count"):
+    for key in ("frames_per_second", "error_count"):
         er.async_get(hass).async_get_or_create(
             "sensor", DOMAIN, f"{SERIAL}_{key}", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
         )
@@ -155,36 +155,15 @@ def with_flags(flags: int, offset: int = 0) -> bytes:
     return bytes([flags]) + GOLDEN_DDP[1:4] + offset.to_bytes(4) + GOLDEN_DDP[8:]
 
 
-async def test_last_frame_is_unknown_until_a_frame_is_sent(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Last frame has no value before the first send, then holds that send's UTC time."""
-    entry = await load(hass, aioclient_mock)
-    entity_id = sensor_id(hass, "last_frame")
-    assert hass.states.get(entity_id).state == "unknown"
-
-    before = dt_util.utcnow()
-    await one_frame(hass, entry)
-    after = dt_util.utcnow()
-    tick(hass)
-    sent_at = entry.runtime_data.bridge.last_frame_at
-    assert sent_at is not None
-    shown = dt_util.parse_datetime(hass.states.get(entity_id).state)
-    assert shown == sent_at.replace(microsecond=0)
-    assert shown is not None
-    assert before.replace(microsecond=0) <= shown <= after
-    assert hass.states.get(entity_id).attributes["device_class"] == "timestamp"
-    assert await hass.config_entries.async_unload(entry.entry_id)
-
-
 async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """An unchanged frame puts nothing on the wire, so neither the count nor Last frame moves."""
+    """An unchanged frame puts nothing on the wire, so the count does not move."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
     await one_frame(hass, entry)
-    sent_at = bridge.last_frame_at
 
     with patch.object(bridge._delta, "_now", lambda: bridge._delta._keyed_at):  # no keyframe can fall due
         bridge._send(GOLDEN_DDP[10:])
-    assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
+    assert bridge.frames_sent == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -224,14 +203,13 @@ async def test_frames_sent_before_the_sensor_joined_are_not_counted(
 
 
 async def test_a_frame_that_fails_to_send_is_not_counted(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A local send failure leaves the count and Last frame alone, and the retry goes out in full."""
+    """A local send failure leaves the count alone, and the retry goes out in full."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
     await one_frame(hass, entry)
-    sent_at = bridge.last_frame_at
     with patch.object(bridge._sender, "send", return_value=False):
         bridge._send(bytes(len(GOLDEN_DDP[10:])))
-    assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
+    assert bridge.frames_sent == 1
     bridge._send(bytes(len(GOLDEN_DDP[10:])))  # the same frame again goes out in full, not as a skipped delta
     assert bridge.frames_sent == 2
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -324,16 +302,16 @@ async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_moc
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_three_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """One interval serves all three; the five entities sit on one device and the sensors are enabled diagnostics."""
+async def test_two_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """One interval serves both; the four entities sit on one device and the sensors are enabled diagnostics."""
     with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
         entry = await load(hass, aioclient_mock)
         track.assert_called_once()
         registry = er.async_get(hass)
         entities = er.async_entries_for_config_entry(registry, entry.entry_id)
         assert len({e.device_id for e in entities}) == 1
-        assert len(entities) == 5
+        assert len(entities) == 4
         sensors = [e for e in entities if e.domain == "sensor"]
-        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "last_frame", "error_count")}
+        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count")}
         assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)
         assert await hass.config_entries.async_unload(entry.entry_id)

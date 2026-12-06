@@ -1,12 +1,10 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
 import logging
-from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.util import dt as dt_util
 
 from .client import NanoleafClient
 from .const import KEYFRAME_INTERVAL
@@ -46,7 +44,6 @@ class Bridge:
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
         self._frames_sent = 0
-        self.last_frame_at: datetime | None = None
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._lut = gamma_lut(settings.gamma)
@@ -192,4 +189,3 @@ class Bridge:
             self._delta.reset()  # the next frame goes out in full, so the lost LEDs do not stay stale
             return
         self._frames_sent += 1
-        self.last_frame_at = dt_util.utcnow()
