@@ -68,6 +68,11 @@ class Bridge:
         """Whether the display PUT succeeded and frames are being sent."""
         return self._pacer.enabled
 
+    @property
+    def frames_sent(self) -> int:
+        """How many frames the pacer has sent."""
+        return self._pacer.sent
+
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
         self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)

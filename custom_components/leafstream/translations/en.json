@@ -79,6 +79,11 @@
         "name": "Streaming"
       }
     },
+    "sensor": {
+      "frames_per_second": {
+        "name": "Frames per second"
+      }
+    },
     "switch": {
       "paused": {
         "name": "Paused"
