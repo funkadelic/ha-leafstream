@@ -4,14 +4,35 @@
       "user": {
         "title": "Connect to the Nanoleaf controller",
         "data": {
-          "host": "Host",
-          "token": "Token",
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Nanoleaf controller."
+        }
+      },
+      "token_source": {
+        "title": "Nanoleaf token",
+        "menu_options": {
+          "core_token": "Use the Nanoleaf integration's token",
+          "manual_token": "Enter a token"
+        }
+      },
+      "manual_token": {
+        "title": "Nanoleaf token",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "API token for the controller. The core Nanoleaf integration's token works too."
+        }
+      },
+      "settings": {
+        "title": "Streaming settings",
+        "data": {
           "port": "DDP port",
           "max_fps": "Maximum frames per second"
         },
         "data_description": {
-          "host": "IP address or hostname of the Nanoleaf controller.",
-          "token": "API token for the controller. The core Nanoleaf integration's token works too.",
           "port": "UDP port that WLED's DDP output sends to.",
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
         }
@@ -24,7 +45,8 @@
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
-      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again."
+      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
+      "port_in_use": "Another program is already using this UDP port. Pick a different port."
     }
   },
   "entity": {
