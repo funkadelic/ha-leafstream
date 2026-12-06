@@ -15,6 +15,7 @@ from .delta import DeltaEncoder
 from .enabler import StreamEnabler
 from .frame import build_datagrams, gamma_lut
 from .idle import IDLE_TIMEOUT, IdleTimer
+from .issues import NoFramesWatch
 from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
@@ -46,6 +47,7 @@ class Bridge:
         self.foreign_dropped = 0
         self.last_frame_at: datetime | None = None
         self.status = Status(hass, entry, client, self._on_rejected)
+        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port)
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
@@ -87,6 +89,7 @@ class Bridge:
         self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)
         self._listener = await open_listener(self._port, self._on_datagram)
         self.status.start()
+        self._no_frames.start()
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
@@ -96,6 +99,7 @@ class Bridge:
         self._recheck.stop()
         self._pacer.stop()
         self.status.stop()
+        self._no_frames.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
         if listener is not None:
@@ -119,6 +123,7 @@ class Bridge:
             return
         if (frame := self._assembler.feed(data)) is None:
             return
+        self._no_frames.frame()  # before the pause check: a paused bridge still clears it
         self._idle.touch()
         if self._paused:
             self._held = (frame, self._loop.time())
