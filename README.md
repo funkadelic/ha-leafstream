@@ -93,7 +93,7 @@ leafstream does not depend on the core Nanoleaf integration. Both can stay insta
 
 While WLED sends and **Paused** is off, leafstream drives the lights. When WLED has been quiet for about 3 seconds, leafstream stops sending and stops restarting streaming, so the core integration and the Nanoleaf app control the lights with nothing in the way. Picking a scene, a color or lights off there while WLED runs usually hands the lights back too; see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change).
 
-Turning **Paused** on stops streaming and leaves the lights as they are. Nothing is restored, and nothing restarts streaming until **Paused** is turned off or the Paused switch is disabled. The Paused setting survives a Home Assistant restart.
+Turning **Paused** on stops streaming and leaves the lights as they are. Nothing is restored, and nothing restarts streaming until **Paused** is turned off, disabled or deleted. The Paused setting survives a Home Assistant restart.
 
 ## Token problems
 
