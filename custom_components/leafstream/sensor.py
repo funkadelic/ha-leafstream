@@ -27,6 +27,7 @@ class _Tick:
         self._hass = hass
         self._sensors: set[_TickSensor] = set()
         self._cancel: CALLBACK_TYPE | None = None
+        self.now: datetime | None = None
 
     def add(self, sensor: _TickSensor) -> Callable[[], None]:
         """Subscribe a sensor; returns its remover."""
@@ -42,7 +43,8 @@ class _Tick:
             self._cancel = None
 
     @callback
-    def _fire(self, _now: object) -> None:
+    def _fire(self, now: datetime) -> None:
+        self.now = now
         for sensor in tuple(self._sensors):
             sensor.refresh()
 
@@ -90,12 +92,14 @@ class FramesPerSecondSensor(_TickSensor):
     def __init__(self, entry: LeafstreamConfigEntry, tick: _Tick) -> None:
         super().__init__(entry, "frames_per_second", tick)
         self._seen = 0
+        self._seen_at: datetime | None = None
 
     def read(self) -> int:
-        """Frames sent since the last read."""
-        sent = self._bridge.frames_sent
-        sent, self._seen = sent - self._seen, sent
-        return sent
+        """Frames sent since the last read, per second of tick time; a late tick does not inflate it."""
+        sent, now = self._bridge.frames_sent, self._tick.now
+        elapsed = (now - self._seen_at).total_seconds() if now and self._seen_at else 1.0
+        frames, self._seen, self._seen_at = sent - self._seen, sent, now
+        return round(frames / elapsed) if elapsed > 0 else frames
 
 
 class LastFrameSensor(_TickSensor):

@@ -3,7 +3,7 @@
 import asyncio
 from collections import Counter
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import Mock, patch
 
 import pytest
@@ -34,6 +34,7 @@ def sensor_id(hass: HomeAssistant, key: str) -> str:
 
 
 _ACTIONS: list[Callable[[datetime], None]] = []
+_CLOCK: list[datetime] = []
 
 
 def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Mock:
@@ -45,14 +46,16 @@ def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: obj
 def manual_tick() -> Iterator[None]:
     """Keep the real 1 s interval from firing mid-test; tick() runs the shared callback by hand."""
     _ACTIONS.clear()
+    _CLOCK[:] = [dt_util.utcnow()]
     with patch("custom_components.leafstream.sensor.async_track_time_interval", _track):
         yield
 
 
-def tick(hass: HomeAssistant) -> None:
-    """Run the shared 1 s callback once."""
+def tick(hass: HomeAssistant, seconds: float = 1.0) -> None:
+    """Advance the tick clock and run the shared callback once."""
+    _CLOCK[0] += timedelta(seconds=seconds)
     for action in tuple(_ACTIONS):
-        action(dt_util.utcnow())
+        action(_CLOCK[0])
 
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -134,7 +137,7 @@ async def test_the_interval_outlives_all_but_the_last_sensor(hass: HomeAssistant
         shared = _Tick(hass)
         remove_first, remove_second = shared.add(first), shared.add(second)
         track.assert_called_once()
-        shared._fire(None)
+        shared._fire(dt_util.utcnow())
         first.refresh.assert_called_once_with()
         second.refresh.assert_called_once_with()
         remove_first()
@@ -171,6 +174,33 @@ async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistan
     sent_at = bridge.last_frame_at
 
     bridge._send(GOLDEN_DDP[10:])
+    assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A tick that runs late reports frames per elapsed second, not per tick."""
+    entry = await load(hass, aioclient_mock)
+    entity_id = sensor_id(hass, "frames_per_second")
+    bridge = entry.runtime_data.bridge
+    tick(hass)  # baseline
+    bridge._frames_sent += 40
+    tick(hass, seconds=2)
+    assert hass.states.get(entity_id).state == "20"
+    bridge._frames_sent += 20
+    tick(hass)
+    assert hass.states.get(entity_id).state == "20"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_frame_that_fails_to_send_is_not_counted(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A local send failure leaves the count and Last frame alone."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    await one_frame(hass, entry)
+    sent_at = bridge.last_frame_at
+    with patch.object(bridge._sender, "send", return_value=False):
+        bridge._send(bytes(len(GOLDEN_DDP[10:])))
     assert (bridge.frames_sent, bridge.last_frame_at) == (1, sent_at)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
