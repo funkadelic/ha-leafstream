@@ -24,6 +24,12 @@ CORE_DOMAIN: Final = "nanoleaf"
 
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): TextSelector()})
 TOKEN_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))})
+RECONFIGURE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): TextSelector(),
+        vol.Optional(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+    }
+)
 SETTINGS_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(

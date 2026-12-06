@@ -45,12 +45,24 @@
         "data_description": {
           "token": "The controller no longer accepts the stored token. Enter a new API token for it."
         }
+      },
+      "reconfigure": {
+        "title": "Change the controller connection",
+        "data": {
+          "host": "Host",
+          "token": "Token"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Nanoleaf controller.",
+          "token": "New API token for the controller. Leave empty to keep the current token."
+        }
       }
     },
     "abort": {
       "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
       "reauth_successful": "The token was updated.",
-      "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for."
+      "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for.",
+      "reconfigure_successful": "The controller connection was updated."
     },
     "error": {
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",

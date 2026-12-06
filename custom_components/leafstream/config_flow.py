@@ -20,6 +20,7 @@ from .const import (
 )
 from .flow_common import (
     HOST_SCHEMA,
+    RECONFIGURE_SCHEMA,
     SETTINGS_SCHEMA,
     TOKEN_SCHEMA,
     ProbeError,
@@ -114,6 +115,22 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested = {CONF_TOKEN: core} if core and core != entry.data[CONF_TOKEN] else None
         schema = self.add_suggested_values_to_schema(TOKEN_SCHEMA, suggested)
         return self.async_show_form(step_id="reauth_confirm", data_schema=schema, errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the host or token in place; an empty token keeps the stored one."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = bare_host(user_input[CONF_HOST])
+            if host is None:
+                errors["base"] = "invalid_host"
+            else:
+                token = user_input.get(CONF_TOKEN, "").strip() or entry.data[CONF_TOKEN]
+                if result := await self._update_same_device(entry, host, token, errors):
+                    return result
+        # The stored token is never sent back to the browser.
+        schema = self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, {CONF_HOST: (user_input or entry.data)[CONF_HOST]})
+        return self.async_show_form(step_id="reconfigure", data_schema=schema, errors=errors)
 
     async def _update_same_device(
         self, entry: ConfigEntry, host: str, token: str, errors: dict[str, str]
