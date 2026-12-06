@@ -51,9 +51,12 @@ class Status:
         return lambda: self._listeners.discard(listener)
 
     def notify(self) -> None:
-        """Call every listener."""
+        """Call every listener; one that raises must not end the probe or poll loops."""
         for listener in tuple(self._listeners):
-            listener()
+            try:
+                listener()
+            except Exception as err:
+                _LOGGER.warning("A status listener raised %s", type(err).__name__)
 
     def ok(self) -> None:
         """A read succeeded: reset the misses, and come back if unavailable."""

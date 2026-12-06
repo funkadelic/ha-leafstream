@@ -19,7 +19,7 @@ from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.status import MISS_THRESHOLD, PROBE_INTERVAL, Status
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, base_url, calls, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, TOKEN, base_url, calls, register_controller
 from .test_bridge import load, receiver, send_ddp
 from .test_pacer import FakeClock
 from .test_watcher import ON, script
@@ -58,6 +58,17 @@ def test_misses_flip_on_the_third_and_log_once_each_way(hass: HomeAssistant, cap
     sts.ok()
     assert (sts.available, listener.call_count) == (True, 2)
     assert info_lines(caplog)[1:] == ["Nanoleaf controller is reachable again"]
+
+
+def test_a_raising_listener_does_not_stop_the_others(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    """The failure is logged by type only, and later listeners still run."""
+    _, _, _, listener, sts = make(hass)
+    sts.add_listener(Mock(side_effect=ValueError(TOKEN)))
+    for _ in range(MISS_THRESHOLD):
+        sts.miss()
+    assert (sts.available, listener.call_count) == (False, 1)
+    assert "A status listener raised ValueError" in caplog.text
+    assert TOKEN not in caplog.text
 
 
 def test_a_success_resets_the_miss_count(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
