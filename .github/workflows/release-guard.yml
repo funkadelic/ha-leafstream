@@ -123,3 +123,28 @@ jobs:
             exit 1
           fi
           echo "CHANGELOG.md gains entries only." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The newest changelog entry must have a What's new section
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Re-runs on every push to the branch, so a regeneration that wipes the section fails too.
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          with open("CHANGELOG.md") as handle:
+              sections = re.split(r"^## \[?[0-9]", handle.read(), flags=re.MULTILINE)
+
+          # The heading alone is not enough: the section needs a line of text before the next heading.
+          match = re.search(r"^### What's new[ \t]*\n(.*?)(?=^##|\Z)", sections[1], re.MULTILINE | re.DOTALL) if len(sections) > 1 else None
+          if not match or not match.group(1).strip():
+              sys.exit(
+                  "::error::The newest CHANGELOG.md entry has no \"### What's new\" section with text in it. "
+                  "Add one on this branch before merging: the release page is built from this entry."
+              )
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("Newest changelog entry has a What's new section.\n")
+          PY
