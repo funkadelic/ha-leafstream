@@ -18,6 +18,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components import leafstream
 from custom_components.leafstream.const import (
     CONF_GAMMA,
+    CONF_HOST_KEYED,
     CONF_LED_COUNT,
     CONF_MAPPER,
     CONF_MAX_FPS,
@@ -90,6 +91,7 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
         CONF_LED_COUNT: load_fixture("get_length.json")["numLEDs"],
         CONF_MODEL: load_fixture("get_root.json")["model"],
         CONF_MAPPER: "index",
+        CONF_HOST_KEYED: False,
     }
     assert result["options"] == {
         CONF_PORT: 4048,
@@ -143,7 +145,7 @@ async def test_unsupported_controller_aborts(
 
 
 @pytest.mark.parametrize(
-    "host", ["http://192.0.2.1", "192.0.2.1:16021", "192.0.2.1/api", "[::1]:80", "[::1", "[[::1]]", "[::1]x"]
+    "host", ["http://192.0.2.1", "192.0.2.1:16021", "192.0.2.1/api", "[::1]:80", "[::1", "[[::1]]", "[::1]x", "::1]", "", "   "]
 )
 async def test_host_with_scheme_port_or_path_is_rejected(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, host: str
@@ -206,6 +208,18 @@ async def test_typed_token_is_stored_not_the_core_one(hass: HomeAssistant, aiocl
     result = await _host_step(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], SETTINGS)
+    assert result["data"][CONF_TOKEN] == TOKEN
+
+
+async def test_typed_token_is_trimmed_and_blank_is_refused(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Pasted whitespace around a token is dropped; a blank token is refused without a probe."""
+    register_controller(aioclient_mock)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: "  "})
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert aioclient_mock.call_count == 0
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: f" {TOKEN}\n"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], SETTINGS)
     assert result["data"][CONF_TOKEN] == TOKEN
 

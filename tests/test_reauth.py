@@ -13,7 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.const import CONF_HOST_KEYED, DOMAIN
 
 from .conftest import LOCAL, TOKEN, add_entry, base_url, load_fixture, register_controller
 
@@ -54,7 +54,7 @@ async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert dict(entry.data) == {**data_before, CONF_TOKEN: NEW_TOKEN}
+    assert dict(entry.data) == {**data_before, CONF_TOKEN: NEW_TOKEN, CONF_HOST_KEYED: False}
     assert entry.state is ConfigEntryState.LOADED
     assert issues.async_get_issue("homeassistant", issue_id) is None
     assert not [i for i in issues.issues.values() if i.domain == DOMAIN]
@@ -71,19 +71,46 @@ def _suggested(result: dict[str, Any]) -> object:
     return next(iter(result["data_schema"].schema)).description
 
 
-@pytest.mark.parametrize(
-    ("core_token", "suggested"),
-    [(None, None), (TOKEN, None), (NEW_TOKEN, {"suggested_value": NEW_TOKEN})],
-)
-async def test_core_token_is_suggested_only_when_it_differs(
-    hass: HomeAssistant, core_token: str | None, suggested: object
-) -> None:
-    """The core entry's token is offered unless it is the stored one; the stored token is never offered."""
+@pytest.mark.parametrize("core_token", [None, TOKEN])
+async def test_no_menu_unless_the_core_token_differs(hass: HomeAssistant, core_token: str | None) -> None:
+    """Without a different core token the form comes straight up, empty."""
     if core_token:
         MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: core_token}).add_to_hass(hass)
     result = await _start(hass, add_entry(hass, port=4048))
-    assert _suggested(result) == suggested
+    assert _suggested(result) is None
     assert TOKEN not in str(result)
+
+
+@pytest.mark.parametrize(("status", "reason"), [(200, "reauth_successful"), (401, None)])
+async def test_different_core_token_is_offered_but_never_sent(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int, reason: str | None
+) -> None:
+    """A different core token is offered as a menu choice; it is used server side and never shown."""
+    MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
+    register(aioclient_mock, root_status=status)
+    entry = add_entry(hass, port=4048)
+    result = await entry.start_reauth_flow(hass)
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["core_token", "reauth_confirm"]
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "core_token"})
+    await hass.async_block_till_done()
+    assert NEW_TOKEN not in str(result)
+    if reason:
+        assert result["reason"] == reason
+        assert entry.data[CONF_TOKEN] == NEW_TOKEN
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    else:
+        assert result["step_id"] == "reauth_confirm"
+        assert result["errors"] == {"base": "invalid_auth"}
+        assert entry.data[CONF_TOKEN] == TOKEN
+
+
+async def test_blank_token_is_refused_without_a_probe(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Whitespace is not a token."""
+    result = await _start(hass, add_entry(hass, port=4048))
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: "  "})
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert aioclient_mock.call_count == 0
 
 
 @pytest.mark.parametrize(("kwargs", "error"), [({"root_status": 401}, "invalid_auth"), ({"exc": TimeoutError}, "cannot_connect")])

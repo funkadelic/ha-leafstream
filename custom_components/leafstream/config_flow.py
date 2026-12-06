@@ -3,12 +3,13 @@
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import callback
 
 from .const import (
     CONF_GAMMA,
+    CONF_HOST_KEYED,
     CONF_LED_COUNT,
     CONF_MAPPER,
     CONF_MAX_FPS,
@@ -70,13 +71,18 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_core_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Use a copy of the core integration's token for this host."""
-        return await self._check_token(core_token_for(self.hass, self._host) or "")
+        if self.source != SOURCE_REAUTH:
+            return await self._check_token(core_token_for(self.hass, self._host) or "")
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        token = core_token_for(self.hass, entry.data[CONF_HOST]) or ""
+        return await self._update_same_device(entry, entry.data[CONF_HOST], token, errors) or self._reauth_form(errors)
 
     async def async_step_manual_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a token and check it against the controller."""
-        if user_input is None:
-            return self._token_form({})
-        return await self._check_token(user_input[CONF_TOKEN])
+        if user_input is None or not (token := user_input[CONF_TOKEN].strip()):
+            return self._token_form({} if user_input is None else {"base": "invalid_auth"})
+        return await self._check_token(token)
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Collect the port and max FPS, refusing a DDP port another program holds."""
@@ -99,22 +105,22 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
-        """The controller rejected the stored token."""
+        """The controller rejected the stored token; offer the core one only when it differs."""
+        core = core_token_for(self.hass, entry_data[CONF_HOST])
+        if core and core != entry_data[CONF_TOKEN]:
+            return self.async_show_menu(step_id="token_source", menu_options=["core_token", "reauth_confirm"])
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask for a new token, suggesting the core integration's only when it differs from the stored one."""
+        """Ask for a new token; the core token is never put in the form."""
         entry = self._get_reauth_entry()
-        host = entry.data[CONF_HOST]
         errors: dict[str, str] = {}
         if user_input is not None:
-            token = user_input[CONF_TOKEN].strip()
-            if result := await self._update_same_device(entry, host, token, errors):
+            if not (token := user_input[CONF_TOKEN].strip()):
+                errors["base"] = "invalid_auth"
+            elif result := await self._update_same_device(entry, entry.data[CONF_HOST], token, errors):
                 return result
-        core = core_token_for(self.hass, host)
-        suggested = {CONF_TOKEN: core} if core and core != entry.data[CONF_TOKEN] else None
-        schema = self.add_suggested_values_to_schema(TOKEN_SCHEMA, suggested)
-        return self.async_show_form(step_id="reauth_confirm", data_schema=schema, errors=errors)
+        return self._reauth_form(errors)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the host or token in place; an empty token keeps the stored one."""
@@ -143,11 +149,14 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         except ProbeError as err:
             errors["base"] = err.key
             return None
+        # The unique id never changes (entities key on it); a host-keyed one has no serial to compare.
+        host_keyed = entry.data.get(CONF_HOST_KEYED, entry.unique_id == entry.data[CONF_HOST])
         await self.async_set_unique_id(info.serial or host)
-        # Without a serial on either side there is nothing to compare; the entry keeps its unique id.
-        if info.serial and entry.unique_id != entry.data[CONF_HOST]:
+        if info.serial and not host_keyed:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
-        return self.async_update_reload_and_abort(entry, data_updates={CONF_HOST: host, CONF_TOKEN: token})
+        return self.async_update_reload_and_abort(
+            entry, data_updates={CONF_HOST: host, CONF_TOKEN: token, CONF_HOST_KEYED: host_keyed}
+        )
 
     async def _check_token(self, token: str) -> ConfigFlowResult:
         """Probe the controller with the token, then move on to the settings or back to the step that can fix it."""
@@ -168,12 +177,16 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_LED_COUNT: led_count,
             CONF_MODEL: info.model,
             CONF_MAPPER: MAPPER_INDEX,
+            CONF_HOST_KEYED: not info.serial,
         }
         return await self.async_step_settings()
 
     def _host_form(self, suggested: dict[str, Any] | None, errors: dict[str, str]) -> ConfigFlowResult:
         schema = self.add_suggested_values_to_schema(HOST_SCHEMA, suggested)
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors, last_step=False)
+
+    def _reauth_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        return self.async_show_form(step_id="reauth_confirm", data_schema=TOKEN_SCHEMA, errors=errors)
 
     def _token_form(self, errors: dict[str, str]) -> ConfigFlowResult:
         return self.async_show_form(step_id="manual_token", data_schema=TOKEN_SCHEMA, errors=errors, last_step=False)

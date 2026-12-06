@@ -110,6 +110,22 @@ async def test_entry_without_a_serial_moves_twice_and_keeps_its_unique_id(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_moved_host_keyed_entry_survives_a_serial_appearing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """An entry keyed by its first host stays host-keyed after a move, so a later serial is not a mismatch."""
+    register(aioclient_mock, root=NO_SERIAL)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_HOST: LOCAL, CONF_TOKEN: TOKEN}, unique_id=LOCAL)
+    entry.add_to_hass(hass)
+    assert (await _reconfigure(hass, entry, {CONF_HOST: HOST}))["reason"] == "reconfigure_successful"
+    aioclient_mock.clear_requests()
+    register(aioclient_mock)
+    result = await _reconfigure(hass, entry, {CONF_HOST: HOST})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.unique_id == LOCAL
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize(
     ("user_input", "error"),
     [

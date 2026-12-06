@@ -14,7 +14,8 @@
         "title": "Nanoleaf token",
         "menu_options": {
           "core_token": "Use the Nanoleaf integration's token",
-          "manual_token": "Enter a token"
+          "manual_token": "Enter a token",
+          "reauth_confirm": "Enter a token"
         }
       },
       "manual_token": {

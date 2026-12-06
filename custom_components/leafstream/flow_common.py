@@ -52,13 +52,13 @@ class ProbeError(Exception):
 
 
 def bare_host(raw: str) -> str | None:
-    """The host without IPv6 brackets, or None if it carries a scheme, path, port or stray bracket."""
+    """The host without IPv6 brackets, or None if it is empty or carries a scheme, path, port or stray bracket."""
     host = raw.strip()
     bracketed = host.startswith("[")
     if bracketed and host.endswith("]"):
         host = host[1:-1]
     # IPv6 literals have two or more colons, so exactly one means a port.
-    if (bracketed and host.startswith("[")) or "/" in host or host.count(":") == 1:
+    if not host or "[" in host or "]" in host or "/" in host or host.count(":") == 1:
         return None
     return host
 

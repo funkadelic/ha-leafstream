@@ -11,6 +11,7 @@ CONF_MAPPER: Final = "mapper"
 CONF_TRANSITION: Final = "transition"
 CONF_SOURCE_IP: Final = "source_ip"
 CONF_GAMMA: Final = "gamma"
+CONF_HOST_KEYED: Final = "host_keyed"  # unique id is the first host, not a serial
 
 DEFAULT_PORT: Final = 4048
 DEFAULT_MAX_FPS: Final = 45
