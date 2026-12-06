@@ -46,3 +46,16 @@ strict = true
 local_partial_types = true
 warn_unreachable = true
 files = ["custom_components/leafstream", "scripts"]
+
+[tool.mutmut]
+source_paths = ["custom_components/leafstream"]
+# Repo-root files the drift and probe tests read.
+also_copy = [
+    "scripts",
+    "README.md",
+    "sonar-project.properties",
+    ".release-please-manifest.json",
+    "release-please-config.json",
+]
+# Mutated code runs from mutants/, so coverage and its 100% gate stay off.
+pytest_add_cli_args = ["--no-cov"]

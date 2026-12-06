@@ -22,3 +22,6 @@ PROJECT_BRIEF.md
 
 # Vale: `vale sync` fetches the styles.
 .vale/*
+
+# mutmut working copy and results
+mutants/
