@@ -83,6 +83,18 @@ async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistan
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_unchanged_port_of_an_unloaded_entry_is_probed(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """With no bridge holding the port, a port another program took is refused even when unchanged."""
+    entry = await load(hass, aioclient_mock)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    holder = await open_listener(entry.data[CONF_PORT], lambda data, addr: None)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    form = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 1.0}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], form)
+    assert result["errors"] == {"port": "port_in_use"}
+    await holder.close()
+
+
 async def test_source_ip_is_validated_trimmed_and_clearable(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A bad address shows invalid_source_ip and saves nothing; a padded one is stored trimmed; clearing removes it."""
     entry = await load(hass, aioclient_mock)

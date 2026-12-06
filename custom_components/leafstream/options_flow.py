@@ -5,7 +5,7 @@ from dataclasses import asdict
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, TextSelector
 
@@ -42,8 +42,9 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
                 source_ip = str(ipaddress.IPv4Address(source_ip)) if source_ip else ""
             except ValueError:
                 errors[CONF_SOURCE_IP] = "invalid_source_ip"
-            # An unchanged port is held by the loaded bridge, so only a new one is probed.
-            if port != Settings.from_entry(self.config_entry).port and not await port_free(port):
+            # A loaded bridge holds its own port, so only a new port, or any port of an unloaded entry, is probed.
+            held = self.config_entry.state is ConfigEntryState.LOADED and port == Settings.from_entry(self.config_entry).port
+            if not held and not await port_free(port):
                 errors[CONF_PORT] = "port_in_use"
             if not errors:
                 kept = {k: v for k, v in self.config_entry.options.items() if k != CONF_SOURCE_IP}
