@@ -10,7 +10,7 @@ rules:
   # setup, options and recovery read it once per event. sensor.py's shared 1 s
   # tick reads local counters and does no I/O.
   appropriate-polling: done
-  # brand/icon.png and brand/logo.png ship in the release asset, and every HA
+  # brand/icon.png and brand/dark_icon.png ship in the release asset, and every HA
   # release from the hacs.json minimum (2026.9.0) serves them from there.
   brands: done
   # entity.py holds the shared LeafstreamEntity base. There is no coordinator
