@@ -364,6 +364,11 @@ async def test_gamma_corrects_the_wire_and_one_leaves_it_alone(
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 2.2})
     await send_ddp(entry.data[CONF_PORT], ddp((0x80, 0, 0), GREEN, BLUE))
     assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, GREEN), (2, BLUE))
+    bridge = entry.runtime_data.bridge
+    bridge.set_paused(True)
+    await send_ddp(entry.data[CONF_PORT], ddp((0x80, 0, 0), BLUE, GREEN))
+    bridge.set_paused(False)  # a held frame corrected twice would read far darker than 0x38
+    assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, BLUE), (2, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)
 
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 1.0})
