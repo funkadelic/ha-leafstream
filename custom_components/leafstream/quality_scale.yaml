@@ -5,9 +5,10 @@ rules:
   action-setup:
     status: exempt
     comment: No services.async_register call exists anywhere in this integration.
-  # No entity polls (entity.py sets _attr_should_poll = False). The controller is
-  # read only by the 5 s stream watcher and the 30 s reachability probe, and
-  # sensor.py's shared 1 s tick reads local counters and does no I/O.
+  # No entity polls (entity.py sets _attr_should_poll = False). The only recurring
+  # controller reads are the 5 s stream watcher and the 30 s reachability probe;
+  # setup, options and recovery read it once per event. sensor.py's shared 1 s
+  # tick reads local counters and does no I/O.
   appropriate-polling: done
   # brand/icon.png and brand/logo.png ship in the release asset, and every HA
   # release from the hacs.json minimum (2026.9.0) serves them from there.
