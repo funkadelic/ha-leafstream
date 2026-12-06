@@ -38,9 +38,9 @@ leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Es
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
-2. Enter the controller's IP address or hostname.
+2. Enter the controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When a core Nanoleaf integration entry uses the same host value for this controller, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). A port another program already holds is refused.
+4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, so it must be free on the Home Assistant host; setup refuses a port another program there already holds. WLED sends to this same port (see [WLED setup](#wled-setup)).
 
 ### Get a Nanoleaf token
 
@@ -68,7 +68,7 @@ Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sens
 Open the integration's **Configure** screen to change:
 
 - **Maximum frames per second**: upper limit on frames sent to the controller each second, from 1 to 60.
-- **DDP port**: the UDP port WLED sends to. A port another program holds is refused.
+- **DDP port**: the UDP port Home Assistant listens on for WLED's frames. A port another program on the Home Assistant host already holds is refused.
 - **WLED source IP**: only frames from this address are accepted. It stops stray senders, but another host on the same network can spoof the address, so keep the firewall rule.
 - **Gamma**: color correction from 1.0 to 3.0. 1.0 leaves colors unchanged; leave it at 1.0 if WLED already applies gamma.
 - **Transition**: how long the lights fade between frames, in tenths of a second, from 0 to 20.
