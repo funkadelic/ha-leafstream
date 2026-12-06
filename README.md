@@ -60,11 +60,11 @@ Saving a change reloads the integration.
 
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
 - **Streaming** (binary sensor): on while leafstream is sending frames to the controller.
-- **Frames per second**, **Last frame** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, when the last one went out, and a running count of faults. Errors counts DDP packets leafstream could not use (too short, wrong version, unsupported data type or destination, oversized or truncated), UDP socket errors and failed requests to start streaming. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
+- **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Errors counts DDP packets leafstream could not use (too short, wrong version, unsupported data type or destination, oversized or truncated), UDP socket errors and failed requests to start streaming. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
 
 ## When the controller is unreachable
 
-When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. leafstream logs one line when the controller drops and one when it returns. **Paused**, **Last frame** and **Errors** stay available the whole time, and streaming resumes on its own once the controller is back.
+When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. leafstream logs one line when the controller drops and one when it returns. **Paused** and **Errors** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 

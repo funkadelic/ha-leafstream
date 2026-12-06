@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from typing import TYPE_CHECKING
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -58,7 +58,7 @@ async def async_setup_entry(
 ) -> None:
     """Add the diagnostic sensors."""
     tick = _Tick(hass)
-    async_add_entities([FramesPerSecondSensor(entry, tick), LastFrameSensor(entry, tick), ErrorCountSensor(entry, tick)])
+    async_add_entities([FramesPerSecondSensor(entry, tick), ErrorCountSensor(entry, tick)])
 
 
 class _TickSensor(LeafstreamEntity, SensorEntity):
@@ -76,7 +76,7 @@ class _TickSensor(LeafstreamEntity, SensorEntity):
         self.async_on_remove(self._tick.add(self))
 
     @abstractmethod
-    def read(self) -> float | datetime | None:
+    def read(self) -> float:
         """The current value."""
 
     def refresh(self) -> None:
@@ -117,19 +117,6 @@ class _LocalSensor(_TickSensor):
     def available(self) -> bool:
         """Always: its value does not come from the controller."""
         return True
-
-
-class LastFrameSensor(_LocalSensor):
-    """When a frame last went out to the controller."""
-
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def __init__(self, entry: LeafstreamConfigEntry, tick: _Tick) -> None:
-        super().__init__(entry, "last_frame", tick)
-
-    def read(self) -> datetime | None:
-        """The last send, or None before the first."""
-        return self._bridge.last_frame_at
 
 
 class ErrorCountSensor(_LocalSensor):
