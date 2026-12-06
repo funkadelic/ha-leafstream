@@ -30,7 +30,7 @@ OPTIONS_SCHEMA = vol.Schema(
 
 
 class LeafstreamOptionsFlow(OptionsFlowWithReload):
-    """Max FPS, DDP port and transition; a change reloads the entry."""
+    """Max FPS, DDP port, transition, WLED source IP and gamma; a change reloads the entry."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the form seeded from the merged settings, then store the clamped values."""

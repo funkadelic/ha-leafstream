@@ -29,7 +29,7 @@ Open the integration's **Configure** screen to change:
 
 - **Maximum frames per second**: upper limit on frames sent to the controller each second, from 1 to 60.
 - **DDP port**: the UDP port WLED sends to. A port another program holds is refused.
-- **WLED source IP**: only frames from this address are accepted. This stops stray senders but is not authentication, since another host on the same network can spoof the address, so keep the firewall rule.
+- **WLED source IP**: only frames from this address are accepted. It stops stray senders, but another host on the same network can spoof the address, so keep the firewall rule.
 - **Gamma**: color correction from 1.0 to 3.0. 1.0 leaves colors unchanged; leave it at 1.0 if WLED already applies gamma.
 - **Transition**: how long the lights fade between frames, in tenths of a second, from 0 to 20.
 
