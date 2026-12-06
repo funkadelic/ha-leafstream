@@ -34,3 +34,8 @@ class LeafstreamEntity(Entity):
         """Follow the bridge's pushes."""
         await super().async_added_to_hass()
         self.async_on_remove(self._bridge.status.add_listener(self.async_write_ha_state))
+
+    @property
+    def available(self) -> bool:
+        """False while the controller is unreachable."""
+        return self._bridge.status.available

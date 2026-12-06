@@ -45,7 +45,7 @@ class Bridge:
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
         self.last_frame_at: datetime | None = None
-        self.status = Status()
+        self.status = Status(hass, entry, client, self._on_rejected)
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
@@ -84,6 +84,7 @@ class Bridge:
         """Open the sender, then the listener, so no frame arrives without a way out."""
         self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)
         self._listener = await open_listener(self._port, self._on_datagram)
+        self.status.start()
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
@@ -92,6 +93,7 @@ class Bridge:
         self._watcher.stop()
         self._recheck.stop()
         self._pacer.stop()
+        self.status.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
         if listener is not None:
