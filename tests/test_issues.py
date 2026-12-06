@@ -30,10 +30,10 @@ async def silence(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
-async def test_silence_raises_a_warning_and_the_first_frame_clears_it_for_good(
+async def test_silence_raises_a_warning_and_the_first_frame_clears_it_for_this_load(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
 ) -> None:
-    """The issue carries the port and the README link; once a frame lands, later silence never brings it back."""
+    """The issue carries the port and the README link; once a frame lands, later silence does not bring it back until a reload."""
     entry = await load(hass, aioclient_mock)
     await silence(hass)
     raised = issue(hass, entry)

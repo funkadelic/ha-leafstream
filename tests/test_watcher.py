@@ -151,7 +151,8 @@ async def test_polls_report_liveness_to_the_status(
     if failure:
         client.get_state.side_effect = failure
     await tick(hass, clock)
-    assert (on_ok.call_count, on_miss.call_count) == expected
+    actual = (on_ok.call_count, on_miss.call_count)
+    assert actual == expected
 
 
 async def test_stop_cancels_pending_tick_and_inflight_poll(hass: HomeAssistant) -> None:

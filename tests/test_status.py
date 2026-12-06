@@ -62,10 +62,12 @@ def test_misses_flip_on_the_third_and_log_once_each_way(hass: HomeAssistant, cap
 def test_a_raising_listener_does_not_stop_the_others(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
     """The failure is logged by type only, and later listeners still run."""
     _, _, _, listener, sts = make(hass)
+    after = Mock()
     sts.add_listener(Mock(side_effect=ValueError(TOKEN)))
+    sts.add_listener(after)
     for _ in range(MISS_THRESHOLD):
         sts.miss()
-    assert (sts.available, listener.call_count) == (False, 1)
+    assert (sts.available, listener.call_count, after.call_count) == (False, 1, 1)
     assert "A status listener raised ValueError" in caplog.text
     assert TOKEN not in caplog.text
 

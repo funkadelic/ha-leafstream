@@ -82,11 +82,15 @@ async def test_rejected_token_turns_streaming_off_before_the_reload(
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, root_status=401)
     changes = async_capture_events(hass, "state_changed")
 
-    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+    seen: list[str] = []
+    with patch.object(
+        hass.config_entries, "async_schedule_reload", side_effect=lambda _id: seen.append(hass.states.get(entity_id).state)
+    ) as reload:
         await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
         await state_of(hass, entity_id, STATE_ON)
         await state_of(hass, entity_id, STATE_OFF)
     reload.assert_called_once_with(entry.entry_id)
+    assert seen == [STATE_OFF]
     assert [e.data["new_state"].state for e in changes if e.data["entity_id"] == entity_id] == [STATE_ON, STATE_OFF]
     assert await hass.config_entries.async_unload(entry.entry_id)
 

@@ -67,5 +67,8 @@ async def test_failed_entry_returns_the_redacted_entry_only(
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
     assert set(result) == {"entry"}
-    assert result["entry"]["data"][CONF_TOKEN] == REDACTED
-    assert TOKEN not in json.dumps(result)
+    data = result["entry"]["data"]
+    assert (data[CONF_TOKEN], data[CONF_HOST], result["entry"]["unique_id"]) == (REDACTED, REDACTED, REDACTED)
+    text = json.dumps(result)
+    for secret in (TOKEN, LOCAL, SERIAL):
+        assert secret not in text
