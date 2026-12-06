@@ -9,6 +9,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.leafstream.flow_common import port_free
+from custom_components.leafstream.udp import open_listener
+
+from .conftest import free_udp_port
 from .test_bridge import load
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -44,3 +48,36 @@ async def test_max_fps_change_reloads_and_unchanged_does_not(hass: HomeAssistant
 
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_port_free_reports_a_held_port_and_releases_a_free_one() -> None:
+    """A held port is not free; probing a free port leaves it free."""
+    port = free_udp_port()
+    holder = await open_listener(port, lambda data, addr: None)
+    assert not await port_free(port)
+    await holder.close()
+    assert await port_free(port)
+    assert await port_free(port)
+
+
+async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A changed port another socket holds shows port_in_use and saves nothing; the current port saves."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    taken = free_udp_port()
+    holder = await open_listener(taken, lambda data, addr: None)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    form = {"max_fps": 20, "port": taken, "transition": 0}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], form)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"port": "port_in_use"}
+    assert entry.options == {}
+    await hass.async_block_till_done()
+    assert entry.runtime_data.bridge is bridge
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**form, "port": entry.data[CONF_PORT]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await holder.close()
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry.entry_id)
