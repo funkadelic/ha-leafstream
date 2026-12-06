@@ -37,6 +37,10 @@ class DropReason(StrEnum):
     OUT_OF_RANGE = "out_of_range"
 
 
+# Legitimate DDP traffic the bridge does not use, and the clip already warned about once.
+BENIGN_DROPS: Final = frozenset({DropReason.QUERY_REPLY, DropReason.STORAGE, DropReason.OUT_OF_RANGE})
+
+
 @dataclass(frozen=True, slots=True)
 class DdpPacket:
     """One parsed DDP packet."""

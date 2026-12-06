@@ -1,10 +1,12 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
 import logging
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .client import NanoleafClient
 from .const import KEYFRAME_INTERVAL
@@ -17,7 +19,7 @@ from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings
-from .status import Status
+from .status import Status, fault_counts
 from .udp import UdpEndpoint, open_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
@@ -42,6 +44,7 @@ class Bridge:
         self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
+        self.last_frame_at: datetime | None = None
         self.status = Status()
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
@@ -72,6 +75,10 @@ class Bridge:
     def frames_sent(self) -> int:
         """How many frames the pacer has sent."""
         return self._pacer.sent
+
+    def error_counts(self) -> dict[str, int]:
+        """Faults by cause since load; closed sockets read 0."""
+        return fault_counts(self._assembler.drops, self._listener, self._sender, self._enabler.failures)
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
@@ -165,6 +172,7 @@ class Bridge:
             self._enabler.on_frame()
 
     def _send(self, rgb: bytes) -> None:
+        self.last_frame_at = dt_util.utcnow()
         assert self._sender is not None  # the pacer stops before the sender closes
         if self._lut is not None:
             rgb = rgb.translate(self._lut)  # the held frame stays raw

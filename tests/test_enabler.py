@@ -257,3 +257,29 @@ async def test_reset_cancels_an_inflight_put(hass: HomeAssistant, aioclient_mock
     await _frame(hass, enabler)
     assert (_puts(aioclient_mock), enabler.enabled) == (2, True)
     on_enabled.assert_called_once_with()
+
+
+async def test_failures_count_failed_puts_only(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Each failed PUT adds one; a success adds none."""
+    _script(aioclient_mock, [500, 500, 204])
+    clock = Clock()
+    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    assert enabler.failures == 0
+
+    await _frame(hass, enabler)
+    assert enabler.failures == 1
+    clock.now += 5
+    await _frame(hass, enabler)
+    assert enabler.failures == 2
+    clock.now += 10
+    await _frame(hass, enabler)
+    assert (enabler.enabled, enabler.failures) == (True, 2)
+
+
+async def test_a_rejected_token_is_not_a_failure(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 401 is handed to on_rejected and does not count as a failed PUT."""
+    _script(aioclient_mock, [401])
+    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+
+    await _frame(hass, enabler)
+    assert enabler.failures == 0

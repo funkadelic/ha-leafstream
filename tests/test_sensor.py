@@ -1,6 +1,8 @@
 """Tests for the diagnostic sensors and their shared tick."""
 
 import asyncio
+from collections import Counter
+from collections.abc import Callable
 from datetime import timedelta
 from unittest.mock import Mock, patch
 
@@ -13,13 +15,16 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
+from custom_components.leafstream.ddp import BENIGN_DROPS, DropReason
 from custom_components.leafstream.sensor import _Tick
+from custom_components.leafstream.status import fault_counts
 
 from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, register_controller
-from .test_bridge import load, send_ddp
+from .test_bridge import load, receiver, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
+__all__ = ["receiver"]
 
 
 def sensor_id(hass: HomeAssistant, key: str) -> str:
@@ -31,6 +36,15 @@ def sensor_id(hass: HomeAssistant, key: str) -> str:
 def tick(hass: HomeAssistant) -> None:
     """Run the shared 1 s interval once."""
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+
+
+async def until(condition: Callable[[], object]) -> None:
+    """Wait for a datagram's effect to land."""
+    for _ in range(200):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("the condition never held")
 
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -89,17 +103,18 @@ async def test_the_tick_is_registered_once_and_cancelled_at_unload(
 
 
 async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """With the only sensor disabled in the registry, the tick is never registered."""
+    """With every sensor disabled in the registry, the tick is never registered."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    er.async_get(hass).async_get_or_create(
-        "sensor", DOMAIN, f"{SERIAL}_frames_per_second", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
-    )
+    for key in ("frames_per_second", "last_frame", "error_count"):
+        er.async_get(hass).async_get_or_create(
+            "sensor", DOMAIN, f"{SERIAL}_{key}", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
+        )
     with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         track.assert_not_called()
-        assert hass.states.get(sensor_id(hass, "frames_per_second")) is None
+        assert not [s for s in hass.states.async_all("sensor")]
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -118,3 +133,109 @@ async def test_the_interval_outlives_all_but_the_last_sensor(hass: HomeAssistant
         cancel.assert_not_called()
         remove_second()
         cancel.assert_called_once_with()
+
+
+def with_flags(flags: int, offset: int = 0) -> bytes:
+    """GOLDEN_DDP with other flag bits (and optionally another offset)."""
+    return bytes([flags]) + GOLDEN_DDP[1:4] + offset.to_bytes(4) + GOLDEN_DDP[8:]
+
+
+async def test_last_frame_is_unknown_until_a_frame_is_sent(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Last frame has no value before the first paced send, then holds that send's UTC time."""
+    entry = await load(hass, aioclient_mock)
+    entity_id = sensor_id(hass, "last_frame")
+    assert hass.states.get(entity_id).state == "unknown"
+
+    await one_frame(hass, entry)
+    tick(hass)
+    sent_at = entry.runtime_data.bridge.last_frame_at
+    assert sent_at is not None
+    assert dt_util.parse_datetime(hass.states.get(entity_id).state) == sent_at.replace(microsecond=0)
+    assert hass.states.get(entity_id).attributes["device_class"] == "timestamp"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_errors_count_faults_but_not_benign_drops(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """A short datagram counts; query, storage and out-of-range packets do not."""
+    entry = await load(hass, aioclient_mock)
+    entity_id = sensor_id(hass, "error_count")
+    bridge = entry.runtime_data.bridge
+    assert hass.states.get(entity_id).state == "0"
+
+    await send_ddp(entry.data[CONF_PORT], with_flags(0x43), with_flags(0x49), with_flags(0x41, offset=0x100))
+    await until(lambda: sum(bridge._assembler.drops.values()) == 3)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP[:5])
+    await until(lambda: bridge._assembler.drops[DropReason.SHORT])
+    tick(hass)
+    assert hass.states.get(entity_id).state == "1"
+    assert hass.states.get(entity_id).attributes["state_class"] == "total_increasing"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_failed_display_put_counts_as_an_error(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """The controller answering the display PUT with 500 adds one."""
+    entry = await load(hass, aioclient_mock)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, effects_status=500)
+
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await until(lambda: entry.runtime_data.bridge.error_counts()["enable_failures"])
+    tick(hass)
+    assert hass.states.get(sensor_id(hass, "error_count")).state == "1"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_filtered_source_adds_no_errors(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """Packets from another address count only as foreign, so a flood cannot inflate Errors."""
+    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: "192.0.2.77"})
+    bridge = entry.runtime_data.bridge
+
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP[:5], with_flags(0x43))
+    await until(lambda: bridge.foreign_dropped == 2)
+    tick(hass)
+    assert hass.states.get(sensor_id(hass, "error_count")).state == "0"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_fault_counts_leave_out_the_benign_reasons() -> None:
+    """Every other drop reason is a key; an absent endpoint counts 0 and enable failures pass through."""
+    drops = Counter({reason: 2 for reason in DropReason})
+    listener = Mock(errors=3)
+    counts = fault_counts(drops, listener, None, 4)
+    assert set(counts) == {f"ddp_{r}" for r in DropReason if r not in BENIGN_DROPS} | {
+        "udp_listener",
+        "udp_sender",
+        "enable_failures",
+    }
+    assert (counts["ddp_short"], counts["udp_listener"], counts["udp_sender"], counts["enable_failures"]) == (2, 3, 0, 4)
+
+
+async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Once the sockets are closed their error counts read 0."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    await bridge.async_stop()
+    counts = bridge.error_counts()
+    assert (counts["udp_listener"], counts["udp_sender"]) == (0, 0)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_three_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """One interval serves all three; the five entities sit on one device and the sensors are enabled diagnostics."""
+    with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
+        entry = await load(hass, aioclient_mock)
+        track.assert_called_once()
+        registry = er.async_get(hass)
+        entities = er.async_entries_for_config_entry(registry, entry.entry_id)
+        assert len({e.device_id for e in entities}) == 1
+        assert len(entities) == 5
+        sensors = [e for e in entities if e.domain == "sensor"]
+        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "last_frame", "error_count")}
+        assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)
+        assert await hass.config_entries.async_unload(entry.entry_id)

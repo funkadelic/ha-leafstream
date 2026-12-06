@@ -80,8 +80,14 @@
       }
     },
     "sensor": {
+      "error_count": {
+        "name": "Errors"
+      },
       "frames_per_second": {
         "name": "Frames per second"
+      },
+      "last_frame": {
+        "name": "Last frame"
       }
     },
     "switch": {
