@@ -59,7 +59,7 @@ Saving a change reloads the integration.
 ## Entities
 
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
-- **Streaming** (binary sensor): on while frames reach the lights.
+- **Streaming** (binary sensor): on while leafstream is sending frames to the controller.
 - **Frames per second**, **Last frame** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, when the last one went out, and a running count of faults. Errors counts DDP packets leafstream could not use (too short, wrong version, unsupported data type or destination, oversized or truncated), UDP socket errors and failed requests to start streaming. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
 
 ## When the controller is unreachable
