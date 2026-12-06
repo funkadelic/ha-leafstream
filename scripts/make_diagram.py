@@ -1,7 +1,4 @@
-"""Generates the Leafstream README architecture diagram in light and dark themes.
-
-Run from anywhere: it embeds the integration's own brand icon and writes docs/images/architecture-*.svg.
-"""
+"""Generates the Leafstream README diagram (docs/images/architecture-*.svg) from the repo's brand icon."""
 
 import base64
 from pathlib import Path
@@ -90,8 +87,8 @@ def build(theme: str, icon_b64: str) -> str:
         + grad("g1", BRAND[0], BRAND[1])
         + grad("g2", BRAND[2], BRAND[3])
         + grad("g3", BRAND[4], BRAND[6])
-        + grad("ga1", BRAND[1], BRAND[2], 'gradientUnits="userSpaceOnUse" x1="280" x2="475"')
-        + grad("ga2", BRAND[3], BRAND[4], 'gradientUnits="userSpaceOnUse" x1="725" x2="920"')
+        + grad("ga1", BRAND[1], BRAND[2], f'gradientUnits="userSpaceOnUse" x1="{c1 + CARD_W}" x2="{c2}"')
+        + grad("ga2", BRAND[3], BRAND[4], f'gradientUnits="userSpaceOnUse" x1="{c2 + CARD_W}" x2="{c3}"')
         + "</defs>"
     )
     out = [
@@ -161,7 +158,6 @@ def build(theme: str, icon_b64: str) -> str:
     for i, col in enumerate(puck_cols):
         x = c3 + 34 + i * 26
         out.append(f'<circle cx="{x}" cy="{CARD_Y + 140}" r="10" fill="{col}" opacity="0.22"/>')
-        out.append(f'<circle cx="{x}" cy="{CARD_Y + 140}" r="6" fill="{col}"/>')
     out.append(
         f'<line x1="{c3 + 24}" y1="{CARD_Y + 140}" x2="{c3 + 226}" y2="{CARD_Y + 140}" stroke="{t["stroke"]}" stroke-width="2"/>'
     )
@@ -199,4 +195,4 @@ def build(theme: str, icon_b64: str) -> str:
 if __name__ == "__main__":
     b64 = base64.b64encode(ICON.read_bytes()).decode()
     for theme in THEMES:
-        (OUT_DIR / f"architecture-{theme}.svg").write_text(build(theme, b64) + "\n")
+        (OUT_DIR / f"architecture-{theme}.svg").write_text(build(theme, b64) + "\n", encoding="utf-8", newline="\n")
