@@ -26,5 +26,12 @@
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
       "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again."
     }
+  },
+  "entity": {
+    "switch": {
+      "paused": {
+        "name": "Paused"
+      }
+    }
   }
 }

@@ -6,6 +6,7 @@ from typing import Final
 
 RECORD: Final = struct.Struct(">HBBBBH")
 COUNT: Final = struct.Struct(">H")
+# Carried over, not measured: the probe string has only 10 pucks, too few to test a split.
 MAX_LEDS_PER_DATAGRAM: Final = 150
 
 

@@ -1,37 +1,61 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
+import logging
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 
 from .client import NanoleafClient
-from .const import CONF_MAX_FPS
+from .const import CONF_MAX_FPS, CONF_TRANSITION, DEFAULT_TRANSITION, KEYFRAME_INTERVAL, MAX_FPS_MAX, MAX_FPS_MIN
 from .ddp import DdpAssembler
+from .delta import DeltaEncoder
 from .enabler import StreamEnabler
 from .frame import build_datagrams
+from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
+from .recovery import LengthRecheck
 from .udp import UdpEndpoint, open_listener, open_sender
+from .watcher import StreamWatcher, Verdict
 
 if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
 
+_LOGGER = logging.getLogger(__name__)
+
 NANOLEAF_UDP_PORT: Final = 60222
+HELD_MAX_AGE: Final = 2.0
 
 
 class Bridge:
     """Frames from WLED to the controller, newest only, capped at max_fps."""
 
     def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
+        self._hass = hass
+        self._entry_id = entry.entry_id
         self._host: str = entry.data[CONF_HOST]
         self._port: int = entry.data[CONF_PORT]
+        self._transition: int = entry.data.get(CONF_TRANSITION, DEFAULT_TRANSITION)  # absent on older entries
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
-        self._pacer = FramePacer(hass.loop, self._send, entry.data[CONF_MAX_FPS])
-        self._enabler = StreamEnabler(hass, entry, client, self._pacer.enable, self.async_stop)
+        self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
+        # Clamp: an entry stored before the ceiling was measured may hold a higher value.
+        self._pacer = FramePacer(hass.loop, self._send, min(max(entry.data[CONF_MAX_FPS], MAX_FPS_MIN), MAX_FPS_MAX))
+        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
+        self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
+        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
+        self._led_count = mapper.led_count
+        self._recovering = False  # a reboot verdict: the next enable re-reads the LED count
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
+        self._loop = hass.loop
+        self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
+        self._paused = True  # until the Paused switch's restored state says otherwise
+        self.pause_set = False
+        self._yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
+        self._held: tuple[bytes, float] | None = None
+        self._rejected = False
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
@@ -40,6 +64,10 @@ class Bridge:
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
+        self._enabler.stop()  # a PUT answered after this would restart the watcher
+        self._idle.cancel()
+        self._watcher.stop()
+        self._recheck.stop()
         self._pacer.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
@@ -48,12 +76,75 @@ class Bridge:
         if sender is not None:
             await sender.close()
 
+    async def _on_rejected(self) -> None:
+        """A rejected token from any request: stop, then reload once into the auth-failed state."""
+        if self._rejected:
+            return
+        self._rejected = True
+        _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
+        await self.async_stop()
+        self._hass.config_entries.async_schedule_reload(self._entry_id)
+
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
-        if (frame := self._assembler.feed(data)) is not None:
-            self._pacer.submit(frame)
+        if (frame := self._assembler.feed(data)) is None:
+            return
+        self._idle.touch()
+        if self._paused:
+            self._held = (frame, self._loop.time())
+            return
+        if self._yielded:
+            return
+        self._pacer.submit(frame)
+        self._enabler.on_frame()
+
+    def _release(self) -> None:
+        """Go silent: nothing is sent and the next eligible frame re-arms with a fresh display PUT."""
+        self._pacer.hold()
+        self._enabler.reset()
+        self._delta.reset()
+        self._watcher.stop()
+        if self._recheck.stop():
+            self._recovering = True  # cut short: the next enable re-runs it
+
+    def _on_enabled(self) -> None:
+        """The display PUT succeeded: send, and start watching the controller."""
+        self._pacer.enable()
+        self._watcher.start()
+        if self._recovering:
+            self._recovering = False
+            self._recheck.start(self._led_count)
+
+    def _on_verdict(self, verdict: Verdict) -> None:
+        """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
+        self._yielded = verdict is Verdict.YIELD
+        self._recovering = self._recovering or verdict is Verdict.REENABLE
+        self._release()
+
+    def _on_idle(self) -> None:
+        self._yielded = False
+        self._release()
+        self._held = None
+
+    def set_paused(self, paused: bool) -> None:
+        """Hold frames while paused; on resume send the held one if it is fresh."""
+        self.pause_set = True
+        was_paused, self._paused = self._paused, paused
+        if paused:
+            self._yielded = False
+            self._release()
+            return
+        if not was_paused:
+            return  # a no-op resume keeps any yield
+        self._yielded = False
+        self._enabler.reset(forget_backoff=True)  # an explicit resume retries at once
+        held, self._held = self._held, None
+        if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
+            self._pacer.submit(held[0])
             self._enabler.on_frame()
 
     def _send(self, rgb: bytes) -> None:
         assert self._sender is not None  # the pacer stops before the sender closes
-        for datagram in build_datagrams(self._ids, rgb):
+        if (encoded := self._delta.encode(rgb)) is None:
+            return
+        for datagram in build_datagrams(*encoded, transition=self._transition):
             self._sender.send(datagram)

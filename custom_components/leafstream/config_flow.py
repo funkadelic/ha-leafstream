@@ -21,8 +21,10 @@ from .const import (
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
+    CONF_TRANSITION,
     DEFAULT_MAX_FPS,
     DEFAULT_PORT,
+    DEFAULT_TRANSITION,
     DOMAIN,
     MAX_FPS_MAX,
     MAX_FPS_MIN,
@@ -95,6 +97,7 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_LED_COUNT: led_count,
                         CONF_MODEL: info.model,
                         CONF_MAPPER: MAPPER_INDEX,
+                        CONF_TRANSITION: DEFAULT_TRANSITION,
                     },
                 )
         return self._show_form(user_input, errors)

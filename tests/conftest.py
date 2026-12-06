@@ -18,6 +18,7 @@ from custom_components.leafstream.udp import UdpEndpoint
 HOST = "192.0.2.10"
 TOKEN = "test-token-0123456789"
 LOCAL = "127.0.0.1"
+SERIAL = "S0000000000"
 
 # A WLED push packet for three LEDs (red, green, blue) and the extControl datagram it becomes.
 GOLDEN_DDP = bytes.fromhex("41 01 0B 01 00 00 00 00 00 09 FF 00 00 00 FF 00 00 00 FF")
@@ -48,9 +49,7 @@ def register_controller(
     aioclient_mock.get(
         f"{base}/",
         status=root_status,
-        json=root
-        if root is not None
-        else {"model": "NL73K3", "serialNo": "S0000000000", "name": "Test", "firmwareVersion": "1.0.0"},
+        json=root if root is not None else {"model": "NL73K3", "serialNo": SERIAL, "name": "Test", "firmwareVersion": "1.0.0"},
     )
     aioclient_mock.get(f"{base}/length", json=length if length is not None else {"numLEDs": 3})
     aioclient_mock.put(f"{base}/effects", status=effects_status)
@@ -84,6 +83,6 @@ def calls(aioclient_mock: AiohttpClientMocker, method: str, path: str = "") -> i
 def add_entry(hass: HomeAssistant, port: int | None = None, host: str = LOCAL) -> MockConfigEntry:
     """Add an entry for a controller on loopback, listening on a free DDP port."""
     data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_PORT: port or free_udp_port(), CONF_MAX_FPS: 20}
-    entry = MockConfigEntry(domain=DOMAIN, data=data)
+    entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=SERIAL)
     entry.add_to_hass(hass)
     return entry

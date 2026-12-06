@@ -52,7 +52,7 @@ async def test_get_info_maps_optional_fields(hass: HomeAssistant, aioclient_mock
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("get_info", "/"), ("get_length", "/length")],
+    [("get_info", "/"), ("get_length", "/length"), ("get_effect_select", "/effects/select"), ("get_state", "/")],
 )
 @pytest.mark.parametrize(
     ("mock_kwargs", "error"),
@@ -120,6 +120,53 @@ async def test_get_length_accepts_edges(hass: HomeAssistant, aioclient_mock: Aio
     register_controller(aioclient_mock, length={"numLEDs": value})
 
     assert await _client(hass).get_length() == value
+
+
+async def test_get_effect_select_reads_the_select(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """An empty select is a valid answer."""
+    aioclient_mock.get(f"{base_url()}/effects/select", json={"select": ""})
+    assert await _client(hass).get_effect_select() == ""
+
+
+@pytest.mark.parametrize(("value", "mode"), [(True, "effect"), (True, "hs"), (False, "effect"), (True, "ct")])
+async def test_get_state_reads_on_and_color_mode(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, value: bool, mode: str
+) -> None:
+    """The on state and colorMode both come from one GET /."""
+    register_controller(aioclient_mock, root={"state": {"on": {"value": value}, "colorMode": mode}})
+    assert await _client(hass).get_state() == (value, mode)
+    assert aioclient_mock.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("get_effect_select", "/effects/select", {"select": 3}),
+        ("get_effect_select", "/effects/select", {}),
+        ("get_state", "/", {"state": {"on": {"value": 1}, "colorMode": "effect"}}),
+        ("get_state", "/", {"state": {"on": True, "colorMode": "effect"}}),
+        ("get_state", "/", {"state": {"on": {"value": True}}}),
+        ("get_state", "/", {"state": {"on": {"value": True}, "colorMode": None}}),
+        ("get_state", "/", {"state": []}),
+        ("get_state", "/", {}),
+    ],
+)
+async def test_getters_reject_malformed_bodies(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    method: str,
+    path: str,
+    body: dict[str, Any],
+) -> None:
+    """Only a real str select, a real bool on state and a str colorMode are believed."""
+    aioclient_mock.get(f"{base_url()}{path}", json=body)
+
+    read = getattr(_client(hass), method)
+    with pytest.raises(ConnectError) as excinfo:
+        await read()
+
+    _assert_no_token(excinfo.value, caplog)
 
 
 async def test_enable_streaming_success(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
