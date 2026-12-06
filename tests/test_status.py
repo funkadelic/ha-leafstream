@@ -3,27 +3,29 @@
 import asyncio
 import logging
 from collections.abc import Callable
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import CONF_PORT, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
+from yarl import URL
 
-from custom_components.leafstream import status
+from custom_components.leafstream import status, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.status import MISS_THRESHOLD, PROBE_INTERVAL, Status
 
-from .conftest import LOCAL, SERIAL, calls, register_controller
-from .test_bridge import load
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, base_url, calls, register_controller
+from .test_bridge import load, receiver, send_ddp
 from .test_pacer import FakeClock
 from .test_watcher import ON, script
 
 INFO = "custom_components.leafstream.status"
+__all__ = ["receiver"]
 
 
 def make(hass: HomeAssistant) -> tuple[FakeClock, AsyncMock, AsyncMock, Mock, Status]:
@@ -195,4 +197,57 @@ async def test_an_unreachable_idle_controller_turns_status_entities_unavailable_
         await state_not(hass, entity_id, STATE_UNAVAILABLE)
     assert info_lines(caplog) == ["Nanoleaf controller is unreachable", "Nanoleaf controller is reachable again"]
     assert calls(aioclient_mock, "PUT") == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_watcher_polls_drive_the_same_availability(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    receiver: asyncio.Queue[bytes],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """While streaming, failed polls flip the entities unavailable and a good poll flips them back, one line each way."""
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
+    entry = await load(hass, aioclient_mock)
+    ids = entity_ids(hass)
+    down = [False]
+
+    async def answer(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
+        if down[0]:
+            raise aiohttp.ClientError()
+        return AiohttpClientMockResponse(method, url, json=ON)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{base_url(LOCAL)}/", side_effect=answer)
+    aioclient_mock.get(f"{base_url(LOCAL)}/effects/select", json={"select": ""})
+    register_controller(aioclient_mock, LOCAL, root=ON)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await state_of(hass, ids["streaming"], STATE_ON)
+
+    down[0] = True
+    await state_of(hass, ids["error_count"], STATE_UNAVAILABLE)
+    assert info_lines(caplog) == ["Nanoleaf controller is unreachable"]
+    down[0] = False
+    await state_not(hass, ids["error_count"], STATE_UNAVAILABLE)
+    assert info_lines(caplog)[1:] == ["Nanoleaf controller is reachable again"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_rejected_probe_reloads_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A probe answered 401 stops the bridge and schedules one reload, and probes no more."""
+    monkeypatch.setattr(status, "PROBE_INTERVAL", 0.05)
+    entry = await load(hass, aioclient_mock)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, root_status=401)
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await until(lambda: reload.call_count)
+        await asyncio.sleep(0.2)
+    reload.assert_called_once_with(entry.entry_id)
+    assert calls(aioclient_mock, "GET", "/") == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
