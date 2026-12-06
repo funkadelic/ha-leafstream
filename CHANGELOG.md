@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.1](https://github.com/funkadelic/ha-leafstream/compare/v0.2.0...v0.2.1) (2026-12-06)
+
+
+### Fixed
+
+* use the neon leaf as the integration icon ([#10](https://github.com/funkadelic/ha-leafstream/issues/10)) ([b0b4757](https://github.com/funkadelic/ha-leafstream/commit/b0b4757520d7327c99f955fb124ad6ff6d26cae8))
+
+
+### Other Changes
+
+* add the Leafstream banner and diagram to the README ([#12](https://github.com/funkadelic/ha-leafstream/issues/12)) ([4e6604b](https://github.com/funkadelic/ha-leafstream/commit/4e6604ba8dace68b149db5149b3f67d77e5c4060))
+* tidy release jobs and add the open in HACS button ([#9](https://github.com/funkadelic/ha-leafstream/issues/9)) ([b2f8e3e](https://github.com/funkadelic/ha-leafstream/commit/b2f8e3e8722c7ceac64d7c04ab3eeabb5e8a26e1))
+
 ## [0.2.0](https://github.com/funkadelic/ha-leafstream/compare/v0.1.0...v0.2.0) (2026-12-06)
 
 
