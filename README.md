@@ -3,7 +3,7 @@
 
 <picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/hero.png" alt="Leafstream"></picture>
 
-Home Assistant integration that streams WLED effects to Nanoleaf Essentials lights, with per-puck control
+Drive Nanoleaf Essentials lights from WLED, with every puck lit on its own. Leafstream sends WLED's output to the lights through Nanoleaf's streaming API, so nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
