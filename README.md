@@ -25,9 +25,9 @@ flowchart LR
 
 ### Get a Nanoleaf token
 
-The simplest way is to add the core [Nanoleaf integration](https://www.home-assistant.io/integrations/nanoleaf/) for the same controller first. Its setup walks you through pairing: press and hold the controller's power button for 5 seconds until its LEDs flash (on devices without a power button, select **Connect to API** in the device settings of the Nanoleaf app), then select **Submit** within 30 seconds. leafstream then offers that token during its own setup.
+The simplest way is to add the core [Nanoleaf integration](https://www.home-assistant.io/integrations/nanoleaf/) for the same controller first. Its setup asks you to put the controller in pairing mode. Do that from the Nanoleaf app: open the controller's device settings, turn on **Enable API**, tap **Connect to API**, then select **Submit** in Home Assistant within 30 seconds. leafstream then offers that token during its own setup.
 
-To get a token without the core integration, put the controller in pairing mode the same way, then within 30 seconds run:
+To get a token without the core integration, put the controller in pairing mode the same way (the iOS app hides **Connect to API** until **Enable API** is turned on), then within 30 seconds run:
 
 ```sh
 curl -X POST http://<controller-ip>:16021/api/v1/new
