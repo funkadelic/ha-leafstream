@@ -37,7 +37,7 @@ jobs:
         if: ${{ steps.release.outputs.release_created }}
         with:
           # Package the tagged commit, not whatever commit triggered this run.
-          ref: ${{ steps.release.outputs.tag_name }}
+          ref: refs/tags/${{ steps.release.outputs.tag_name }}
           persist-credentials: false
 
       - name: Package integration
