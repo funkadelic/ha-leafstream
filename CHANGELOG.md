@@ -1,0 +1,22 @@
+# Changelog
+
+## [0.2.0](https://github.com/funkadelic/ha-leafstream/compare/v0.1.0...v0.2.0) (2026-12-06)
+
+
+### Added
+
+* manage tuning and the controller token from home assistant ([#3](https://github.com/funkadelic/ha-leafstream/issues/3)) ([e6f6a4a](https://github.com/funkadelic/ha-leafstream/commit/e6f6a4aa98b3a2738646e5fbdddb19bad4a83a00))
+* show streaming status and controller health in home assistant ([#4](https://github.com/funkadelic/ha-leafstream/issues/4)) ([da808c7](https://github.com/funkadelic/ha-leafstream/commit/da808c7e1653313a7a34bcf20ccbcd81a0bea8f2))
+* stream wled effects to nanoleaf essentials lights ([#1](https://github.com/funkadelic/ha-leafstream/issues/1)) ([485eb7f](https://github.com/funkadelic/ha-leafstream/commit/485eb7fe947eebda2098926ac935b3fbb839d8e9))
+* tune streaming and keep it running on its own ([#2](https://github.com/funkadelic/ha-leafstream/issues/2)) ([ac767f9](https://github.com/funkadelic/ha-leafstream/commit/ac767f9bcd634523a71f165f31bad3e7459f6a18))
+
+
+### Fixed
+
+* drop the Last frame sensor and clarify WLED and token help ([#5](https://github.com/funkadelic/ha-leafstream/issues/5)) ([3f5eca9](https://github.com/funkadelic/ha-leafstream/commit/3f5eca9c2d8b1f2e703ef5da4f5ed87163e67113))
+
+
+### Other Changes
+
+* release leafstream through hacs ([#6](https://github.com/funkadelic/ha-leafstream/issues/6)) ([868b475](https://github.com/funkadelic/ha-leafstream/commit/868b475a5721261f4c90d0ae4f9c0cdb1a4953d7))
+* show what's new on the release page ([#8](https://github.com/funkadelic/ha-leafstream/issues/8)) ([ce109dc](https://github.com/funkadelic/ha-leafstream/commit/ce109dc3750bb569c487928a368fd085718e2422))
