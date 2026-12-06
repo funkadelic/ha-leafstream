@@ -37,7 +37,7 @@ class DropReason(StrEnum):
     OUT_OF_RANGE = "out_of_range"
 
 
-# Legitimate DDP traffic the bridge does not use, and the clip already warned about once.
+# Legitimate DDP traffic the bridge ignores; out-of-range packets also trigger the one-time LED-count warning.
 BENIGN_DROPS: Final = frozenset({DropReason.QUERY_REPLY, DropReason.STORAGE, DropReason.OUT_OF_RANGE})
 
 
