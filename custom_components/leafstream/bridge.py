@@ -187,7 +187,7 @@ class Bridge:
             rgb = rgb.translate(self._lut)  # the held frame stays raw
         if (encoded := self._delta.encode(rgb)) is None:
             return
-        self._frames_sent += 1
-        self.last_frame_at = dt_util.utcnow()
-        for datagram in build_datagrams(*encoded, transition=self._transition):
-            self._sender.send(datagram)
+        sent = [self._sender.send(d) for d in build_datagrams(*encoded, transition=self._transition)]
+        if all(sent):  # a frame counts only when every datagram left
+            self._frames_sent += 1
+            self.last_frame_at = dt_util.utcnow()

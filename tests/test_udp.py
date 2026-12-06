@@ -80,11 +80,11 @@ async def test_send_oserror_is_counted(caplog: pytest.LogCaptureFixture) -> None
     caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.udp")
     transport = FlakyTransport()
     endpoint = UdpEndpoint(transport, _Protocol())  # type: ignore[arg-type]
-    assert endpoint.send(b"x") is None
-    assert endpoint.send(b"x") is None
+    assert endpoint.send(b"x") is False
+    assert endpoint.send(b"x") is False
     assert endpoint.errors == 2
     transport.fail = False
-    endpoint.send(b"x")
+    assert endpoint.send(b"x") is True
     transport.fail = True
     endpoint.send(b"x")
     assert endpoint.errors == 3
