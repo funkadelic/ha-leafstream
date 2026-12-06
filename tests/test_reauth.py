@@ -13,7 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import CONF_HOST_KEYED, DOMAIN
+from custom_components.leafstream.const import CONF_HOST_KEYED, CONF_LED_COUNT, CONF_MODEL, DOMAIN
 
 from .conftest import LOCAL, TOKEN, add_entry, base_url, load_fixture, register_controller
 
@@ -54,7 +54,13 @@ async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert dict(entry.data) == {**data_before, CONF_TOKEN: NEW_TOKEN, CONF_HOST_KEYED: False}
+    assert dict(entry.data) == {
+        **data_before,
+        CONF_TOKEN: NEW_TOKEN,
+        CONF_HOST_KEYED: False,
+        CONF_MODEL: "NL73K3",
+        CONF_LED_COUNT: 3,
+    }
     assert entry.state is ConfigEntryState.LOADED
     assert issues.async_get_issue("homeassistant", issue_id) is None
     assert not [i for i in issues.issues.values() if i.domain == DOMAIN]

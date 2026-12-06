@@ -13,7 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.const import CONF_LED_COUNT, CONF_MODEL, DOMAIN
 
 from .conftest import HOST, LOCAL, SERIAL, TOKEN, add_entry, base_url, load_fixture, register_controller
 
@@ -82,6 +82,22 @@ async def test_new_token_replaces_the_stored_one(hass: HomeAssistant, aioclient_
     result = await _reconfigure(hass, entry, {CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN})
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_TOKEN] == NEW_TOKEN
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_probed_model_and_led_count_replace_the_stored_ones(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A host-keyed entry moved to a different controller takes that controller's model and LED count."""
+    register_controller(aioclient_mock, HOST, root={**NO_SERIAL, "model": "NL81K1"}, length={"numLEDs": 7})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: LOCAL, CONF_TOKEN: TOKEN, CONF_MODEL: "NL73K3", CONF_LED_COUNT: 3},
+        unique_id=LOCAL,
+    )
+    entry.add_to_hass(hass)
+    assert (await _reconfigure(hass, entry, {CONF_HOST: HOST}))["reason"] == "reconfigure_successful"
+    assert (entry.data[CONF_MODEL], entry.data[CONF_LED_COUNT]) == ("NL81K1", 7)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
