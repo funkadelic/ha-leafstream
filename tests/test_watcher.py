@@ -54,7 +54,7 @@ def test_classify(select: str, mode: str, on: bool, gap_seen: bool, verdict: Ver
 
 
 def make(
-    hass: HomeAssistant, select: list[Any], power: list[bool] | None = None, mode: str = "effect"
+    hass: HomeAssistant, select: list[Any], power: list[bool] | None = None, mode: str = "effect", **callbacks: Any
 ) -> tuple[FakeClock, Mock, AsyncMock, StreamWatcher]:
     """A started watcher on a fake clock whose client answers select and state reads in order."""
     entry = MockConfigEntry(domain=DOMAIN)
@@ -63,7 +63,7 @@ def make(
     client.get_effect_select.side_effect = select
     client.get_state.side_effect = [(on, mode) for on in power or [True] * len(select)]
     clock, on_verdict = FakeClock(), Mock()
-    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, AsyncMock(), clock=clock)
+    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, AsyncMock(), clock=clock, **callbacks)
     stream_watcher.start()
     return clock, on_verdict, client, stream_watcher
 
@@ -135,6 +135,24 @@ async def test_rejected_token_hands_off_and_stops_polling(hass: HomeAssistant) -
     sw._on_rejected.assert_awaited_once_with()  # type: ignore[attr-defined]
     assert len(clock.calls) == 1
     on_verdict.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [(None, (1, 0)), (ConnectError("x"), (0, 1)), (AuthError("x"), (0, 0))],
+    ids=["ok", "miss", "rejected"],
+)
+async def test_polls_report_liveness_to_the_status(
+    hass: HomeAssistant, failure: Exception | None, expected: tuple[int, int]
+) -> None:
+    """A good poll calls on_ok, an unreachable one on_miss, a rejected token neither."""
+    on_ok, on_miss = Mock(), Mock()
+    clock, _, client, _ = make(hass, [""], on_ok=on_ok, on_miss=on_miss)
+    if failure:
+        client.get_state.side_effect = failure
+    await tick(hass, clock)
+    actual = (on_ok.call_count, on_miss.call_count)
+    assert actual == expected
 
 
 async def test_stop_cancels_pending_tick_and_inflight_poll(hass: HomeAssistant) -> None:

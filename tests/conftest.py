@@ -1,7 +1,9 @@
 """Shared fixtures and helpers."""
 
+import asyncio
 import json
 import socket
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -87,3 +89,18 @@ def add_entry(hass: HomeAssistant, port: int | None = None, host: str = LOCAL) -
     entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=SERIAL)
     entry.add_to_hass(hass)
     return entry
+
+
+async def until(condition: Callable[[], object]) -> None:
+    """Wait for an asynchronous effect to land."""
+    for _ in range(300):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("the condition never held")
+
+
+async def state_of(hass: HomeAssistant, entity_id: str, wanted: str) -> None:
+    """Wait for a pushed state change to land."""
+    await until(lambda: hass.states.get(entity_id).state == wanted)
+    assert hass.states.get(entity_id).state == wanted

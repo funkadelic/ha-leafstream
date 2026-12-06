@@ -23,3 +23,4 @@ DEFAULT_GAMMA: Final = 1.0
 GAMMA_MIN: Final = 1.0
 GAMMA_MAX: Final = 3.0
 TRANSITION_MAX: Final = 20  # in 100 ms units, so 2 s
+NO_FRAMES_TIMEOUT: Final = 900.0  # 15 minutes without a WLED frame raises the Repairs issue

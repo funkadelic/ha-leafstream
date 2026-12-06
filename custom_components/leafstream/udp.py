@@ -61,14 +61,15 @@ class UdpEndpoint:
         """Callback, send and socket errors seen so far."""
         return self._protocol.errors
 
-    def send(self, data: bytes) -> None:
-        """Send one datagram to the connected peer; failures are counted, not raised."""
+    def send(self, data: bytes) -> bool:
+        """Send one datagram to the connected peer; failures are counted and return False, not raised."""
         try:
             self._transport.sendto(data)
         except OSError:
             self._protocol.fail("send")
-        else:
-            self._protocol.ok("send")
+            return False
+        self._protocol.ok("send")
+        return True
 
     async def close(self) -> None:
         """Close the transport and wait up to 1 s for the socket to be released."""

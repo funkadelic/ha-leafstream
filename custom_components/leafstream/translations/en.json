@@ -60,6 +60,8 @@
       }
     },
     "abort": {
+      "already_configured": "This Nanoleaf controller is already set up.",
+      "already_in_progress": "Setup for this controller is already in progress.",
       "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
       "reauth_successful": "The token was updated.",
       "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for.",
@@ -74,10 +76,36 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "streaming": {
+        "name": "Streaming"
+      }
+    },
+    "sensor": {
+      "error_count": {
+        "name": "Errors"
+      },
+      "frames_per_second": {
+        "name": "Frames per second"
+      },
+      "last_frame": {
+        "name": "Last frame"
+      }
+    },
     "switch": {
       "paused": {
         "name": "Paused"
       }
+    }
+  },
+  "issues": {
+    "no_frames": {
+      "title": "No frames from WLED",
+      "description": "No DDP frames have arrived since leafstream started. In WLED, add a DDP RGB (Network) LED output pointed at Home Assistant's IP address on port {port}, and allow UDP port {port} from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15-minute check."
+    },
+    "no_frames_filtered": {
+      "title": "No frames from WLED",
+      "description": "No DDP frames from {source_ip} have arrived since leafstream started. Check that WLED sends from that address, or clear the WLED source IP in leafstream's options. In WLED, the DDP RGB (Network) LED output must point at Home Assistant's IP address on port {port}, and UDP port {port} must be allowed from WLED to Home Assistant in any firewall between them. Reloading leafstream restarts this 15-minute check."
     }
   },
   "options": {

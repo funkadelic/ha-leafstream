@@ -143,7 +143,7 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult | None:
         """Probe, refuse another controller, then update host and token and reload; None means errors was filled."""
         try:
-            info, _ = await probe(self.hass, host, token)
+            info, led_count = await probe(self.hass, host, token)
         except UnsupportedDevice as err:
             return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
         except ProbeError as err:
@@ -155,7 +155,14 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         if info.serial and not host_keyed:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
         return self.async_update_reload_and_abort(
-            entry, data_updates={CONF_HOST: host, CONF_TOKEN: token, CONF_HOST_KEYED: host_keyed}
+            entry,
+            data_updates={
+                CONF_HOST: host,
+                CONF_TOKEN: token,
+                CONF_HOST_KEYED: host_keyed,
+                CONF_MODEL: info.model,
+                CONF_LED_COUNT: led_count,
+            },
         )
 
     async def _check_token(self, token: str) -> ConfigFlowResult:

@@ -42,7 +42,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 3. Set its LED count to the number of pucks on the Nanoleaf controller.
 4. Allow UDP on the DDP port (4048 by default) from WLED to Home Assistant in any firewall between them.
 
-Run an effect in WLED. The Nanoleaf lights follow it.
+Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive.
 
 ## Options
 
@@ -59,6 +59,12 @@ Saving a change reloads the integration.
 ## Entities
 
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
+- **Streaming** (binary sensor): on while leafstream is sending frames to the controller.
+- **Frames per second**, **Last frame** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, when the last one went out, and a running count of faults. Errors counts DDP packets leafstream could not use (too short, wrong version, unsupported data type or destination, oversized or truncated), UDP socket errors and failed requests to start streaming. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
+
+## When the controller is unreachable
+
+When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. leafstream logs one line when the controller drops and one when it returns. **Paused**, **Last frame** and **Errors** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 
@@ -69,3 +75,11 @@ After a scene, a solid color or lights off from the Nanoleaf app, leafstream usu
 When the controller rejects the stored token, Home Assistant lists a reauthentication issue in **Settings > Repairs**, and its form asks for a new token.
 
 To change the host or token without losing the device, open the integration's menu and choose **Reconfigure**. Leave the token empty to keep the current one.
+
+## Repairs
+
+If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to the WLED setup section above. With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
+
+## Diagnostics
+
+To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so you can attach it to an issue.

@@ -1,10 +1,12 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
 import logging
+from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .client import NanoleafClient
 from .const import KEYFRAME_INTERVAL
@@ -13,10 +15,12 @@ from .delta import DeltaEncoder
 from .enabler import StreamEnabler
 from .frame import build_datagrams, gamma_lut
 from .idle import IDLE_TIMEOUT, IdleTimer
+from .issues import NoFramesWatch
 from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings
+from .status import Status, fault_counts
 from .udp import UdpEndpoint, open_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
@@ -41,12 +45,18 @@ class Bridge:
         self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
+        self._frames_sent = 0
+        self.last_frame_at: datetime | None = None
+        self.status = Status(hass, entry, client, self._on_rejected)
+        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)
-        self._watcher = StreamWatcher(hass, entry, client, self._on_verdict, self._on_rejected)
+        self._watcher = StreamWatcher(
+            hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
+        )
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
         self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
         self._led_count = mapper.led_count
@@ -55,16 +65,32 @@ class Bridge:
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
-        self._paused = True  # until the Paused switch's restored state says otherwise
+        self.paused = True  # until the Paused switch's restored state says otherwise
         self.pause_set = False
-        self._yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
+        self.yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
+
+    @property
+    def streaming(self) -> bool:
+        """Whether the display PUT succeeded and frames are being sent."""
+        return self._pacer.enabled
+
+    @property
+    def frames_sent(self) -> int:
+        """How many frames went out to the controller; unchanged frames the delta encoder skips do not count."""
+        return self._frames_sent
+
+    def error_counts(self) -> dict[str, int]:
+        """Faults by cause since load; closed sockets read 0."""
+        return fault_counts(self._assembler.drops, self._listener, self._sender, self._enabler.failures)
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
         self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)
         self._listener = await open_listener(self._port, self._on_datagram)
+        self.status.start()
+        self._no_frames.start()
 
     async def async_stop(self) -> None:
         """Stop the pacer, then close both sockets; safe to call twice."""
@@ -73,12 +99,15 @@ class Bridge:
         self._watcher.stop()
         self._recheck.stop()
         self._pacer.stop()
+        self.status.stop()
+        self._no_frames.stop()
         listener, self._listener = self._listener, None
         sender, self._sender = self._sender, None
         if listener is not None:
             await listener.close()
         if sender is not None:
             await sender.close()
+        self.status.notify()
 
     async def _on_rejected(self) -> None:
         """A rejected token from any request: stop, then reload once into the auth-failed state."""
@@ -95,11 +124,12 @@ class Bridge:
             return
         if (frame := self._assembler.feed(data)) is None:
             return
+        self._no_frames.frame()  # before the pause check: a paused bridge still clears it
         self._idle.touch()
-        if self._paused:
+        if self.paused:
             self._held = (frame, self._loop.time())
             return
-        if self._yielded:
+        if self.yielded:
             return
         self._pacer.submit(frame)
         self._enabler.on_frame()
@@ -112,6 +142,7 @@ class Bridge:
         self._watcher.stop()
         if self._recheck.stop():
             self._recovering = True  # cut short: the next enable re-runs it
+        self.status.notify()
 
     def _on_enabled(self) -> None:
         """The display PUT succeeded: send, and start watching the controller."""
@@ -120,29 +151,30 @@ class Bridge:
         if self._recovering:
             self._recovering = False
             self._recheck.start(self._led_count)
+        self.status.notify()
 
     def _on_verdict(self, verdict: Verdict) -> None:
         """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
-        self._yielded = verdict is Verdict.YIELD
+        self.yielded = verdict is Verdict.YIELD
         self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
 
     def _on_idle(self) -> None:
-        self._yielded = False
+        self.yielded = False
         self._release()
         self._held = None
 
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
         self.pause_set = True
-        was_paused, self._paused = self._paused, paused
+        was_paused, self.paused = self.paused, paused
         if paused:
-            self._yielded = False
+            self.yielded = False
             self._release()
             return
         if not was_paused:
             return  # a no-op resume keeps any yield
-        self._yielded = False
+        self.yielded = False
         self._enabler.reset(forget_backoff=True)  # an explicit resume retries at once
         held, self._held = self._held, None
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
@@ -155,5 +187,9 @@ class Bridge:
             rgb = rgb.translate(self._lut)  # the held frame stays raw
         if (encoded := self._delta.encode(rgb)) is None:
             return
-        for datagram in build_datagrams(*encoded, transition=self._transition):
-            self._sender.send(datagram)
+        failed = sum(not self._sender.send(d) for d in build_datagrams(*encoded, transition=self._transition))
+        if failed:  # sum() sends every datagram; a frame counts only when all left
+            self._delta.reset()  # the next frame goes out in full, so the lost LEDs do not stay stale
+            return
+        self._frames_sent += 1
+        self.last_frame_at = dt_util.utcnow()
