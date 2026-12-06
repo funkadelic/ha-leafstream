@@ -35,14 +35,14 @@ CARD_W, CARD_H, CARD_Y = 250, 250, 36
 CARD_X = [30, 475, 920]
 
 
-def text(x, y, s, size, color, weight=400, anchor="start"):
+def text(x: float, y: float, s: str, size: float, color: str, weight: int = 400, anchor: str = "start") -> str:
     return (
         f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" '
         f'font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{s}</text>'
     )
 
 
-def card(x, t, grad):
+def card(x: float, t: dict[str, str], grad: str) -> str:
     return (
         f'<rect x="{x}" y="{CARD_Y}" width="{CARD_W}" height="{CARD_H}" rx="16" '
         f'fill="{t["card"]}" stroke="{t["stroke"]}"/>'
@@ -50,7 +50,7 @@ def card(x, t, grad):
     )
 
 
-def pill(x, y, label, t):
+def pill(x: float, y: float, label: str, t: dict[str, str]) -> tuple[str, float]:
     w = 14 + len(label) * 7.2
     return (
         f'<rect x="{x}" y="{y}" width="{w:.0f}" height="26" rx="13" fill="{t["pill"]}"/>'
@@ -58,7 +58,7 @@ def pill(x, y, label, t):
     ), w
 
 
-def arrow(x1, x2, y, color, dashed=False):
+def arrow(x1: float, x2: float, y: float, color: str, dashed: bool = False) -> str:
     dash = ' stroke-dasharray="7 6"' if dashed else ""
     return (
         f'<line x1="{x1}" y1="{y}" x2="{x2 - 10}" y2="{y}" stroke="{color}" '
@@ -109,7 +109,7 @@ def build(theme: str, icon_b64: str) -> str:
     out.append(text(c1 + 82, CARD_Y + 67, "on an ESP32", 14, t["muted"]))
     px, py = c1 + 24, CARD_Y + 112
     for row in (["Effects", "Segments"], ["Presets"]):
-        x = px
+        x: float = px
         for label in row:
             s, w = pill(x, py, label, t)
             out.append(s)
