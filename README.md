@@ -16,6 +16,13 @@ flowchart LR
     H -. "HTTP, port 16021: setup and status checks" .-> N
 ```
 
+## Install
+
+1. Install [HACS](https://hacs.xyz) and use Home Assistant 2026.9.0 or newer.
+2. In HACS, open the three-dot menu and choose **Custom repositories**. Enter `https://github.com/funkadelic/ha-leafstream`, pick the type **Integration** and select **Add**.
+3. Search HACS for **Leafstream**, open it and select **Download**.
+4. Restart Home Assistant, then continue with [Set up](#set-up).
+
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
@@ -83,3 +90,9 @@ If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings 
 ## Diagnostics
 
 To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so you can attach it to an issue.
+
+## Remove
+
+1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees the DDP port and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
+2. In HACS, open Leafstream, choose **Remove** from its menu and restart Home Assistant.
+3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.
