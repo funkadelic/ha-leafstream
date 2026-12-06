@@ -36,10 +36,21 @@
           "port": "UDP port that WLED's DDP output sends to.",
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
         }
+      },
+      "reauth_confirm": {
+        "title": "Nanoleaf token rejected",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "The controller no longer accepts the stored token. Enter a new API token for it."
+        }
       }
     },
     "abort": {
-      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet."
+      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
+      "reauth_successful": "The token was updated.",
+      "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for."
     },
     "error": {
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",

@@ -30,9 +30,9 @@ def load_fixture(name: str) -> dict[str, Any]:
     return json.loads((Path(__file__).parent / "fixtures" / name).read_text())
 
 
-def base_url(host: str = HOST) -> str:
-    """The controller's API base URL for the test token."""
-    return f"http://{host}:{HTTP_PORT}/api/v1/{TOKEN}"
+def base_url(host: str = HOST, token: str = TOKEN) -> str:
+    """The controller's API base URL for a token."""
+    return f"http://{host}:{HTTP_PORT}/api/v1/{token}"
 
 
 def register_controller(
@@ -43,9 +43,10 @@ def register_controller(
     length: dict[str, Any] | None = None,
     root_status: int = 200,
     effects_status: int = 204,
+    token: str = TOKEN,
 ) -> None:
     """Register GET /, GET /length and PUT /effects for a controller."""
-    base = base_url(host)
+    base = base_url(host, token)
     aioclient_mock.get(
         f"{base}/",
         status=root_status,

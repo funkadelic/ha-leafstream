@@ -1,5 +1,6 @@
 """Config flow for the Leafstream integration."""
 
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
@@ -95,6 +96,41 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             errors[CONF_PORT] = "port_in_use"
         schema = self.add_suggested_values_to_schema(SETTINGS_SCHEMA, user_input)
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The controller rejected the stored token."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a new token, suggesting the core integration's only when it differs from the stored one."""
+        entry = self._get_reauth_entry()
+        host = entry.data[CONF_HOST]
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token = user_input[CONF_TOKEN].strip()
+            if result := await self._update_same_device(entry, host, token, errors):
+                return result
+        core = core_token_for(self.hass, host)
+        suggested = {CONF_TOKEN: core} if core and core != entry.data[CONF_TOKEN] else None
+        schema = self.add_suggested_values_to_schema(TOKEN_SCHEMA, suggested)
+        return self.async_show_form(step_id="reauth_confirm", data_schema=schema, errors=errors)
+
+    async def _update_same_device(
+        self, entry: ConfigEntry, host: str, token: str, errors: dict[str, str]
+    ) -> ConfigFlowResult | None:
+        """Probe, refuse another controller, then update host and token and reload; None means errors was filled."""
+        try:
+            info, _ = await probe(self.hass, host, token)
+        except UnsupportedDevice as err:
+            return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
+        except ProbeError as err:
+            errors["base"] = err.key
+            return None
+        await self.async_set_unique_id(info.serial or host)
+        # Without a serial on either side there is nothing to compare; the entry keeps its unique id.
+        if info.serial and entry.unique_id != entry.data[CONF_HOST]:
+            self._abort_if_unique_id_mismatch(reason="wrong_device")
+        return self.async_update_reload_and_abort(entry, data_updates={CONF_HOST: host, CONF_TOKEN: token})
 
     async def _check_token(self, token: str) -> ConfigFlowResult:
         """Probe the controller with the token, then move on to the settings or back to the step that can fix it."""
