@@ -276,10 +276,10 @@ async def test_failures_count_failed_puts_only(hass: HomeAssistant, aioclient_mo
     assert (enabler.enabled, enabler.failures) == (True, 2)
 
 
-async def test_a_rejected_token_is_not_a_failure(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A 401 is handed to on_rejected and does not count as a failed PUT."""
+async def test_a_rejected_token_counts_as_a_failure(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A 401 is handed to on_rejected and also counts as a failed PUT."""
     _script(aioclient_mock, [401])
     enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
 
     await _frame(hass, enabler)
-    assert enabler.failures == 0
+    assert enabler.failures == 1

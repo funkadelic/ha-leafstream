@@ -36,7 +36,7 @@ class StreamEnabler:
         self._on_rejected = on_rejected
         self._clock = clock or hass.loop.time
         self.enabled = False
-        self.failures = 0  # failed display PUTs, for the Errors sensor
+        self.failures = 0  # failed display PUTs (incl. a rejected token), for the Errors sensor
         self._stopped = False
         self._next_at = 0.0
         self._failing = False
@@ -79,6 +79,7 @@ class StreamEnabler:
         try:
             await self._client.enable_streaming()
         except AuthError:
+            self.failures += 1
             self._stopped = True
             self._task = None  # a reset() during the hand-off would otherwise cancel it
             await self._on_rejected()
