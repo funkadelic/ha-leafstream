@@ -105,9 +105,31 @@ jobs:
           echo "Stamped version ${VERSION}"
 
       - name: Package integration
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
+          set -euo pipefail
           cd custom_components/leafstream
           zip -r ../../leafstream.zip .
+          cd ../..
+
+          listing=$(unzip -Z1 leafstream.zip)
+
+          if ! grep -qx manifest.json <<< "$listing"; then
+            echo "::error::leafstream.zip has no manifest.json at its archive root."
+            exit 1
+          fi
+
+          if grep -q '^custom_components/' <<< "$listing"; then
+            echo "::error::leafstream.zip is wrapped in a custom_components/ directory instead of being zipped from inside it."
+            exit 1
+          fi
+
+          zip_version=$(unzip -p leafstream.zip manifest.json | jq -r .version)
+          if [ "$zip_version" != "$VERSION" ]; then
+            echo "::error::leafstream.zip's manifest.json version ($zip_version) does not match the pre-release version ($VERSION)."
+            exit 1
+          fi
 
       - name: Create pre-release
         env:
