@@ -1,107 +1,192 @@
 """Config flow for the Leafstream integration."""
 
+from collections.abc import Mapping
 from typing import Any
 
-import probatio as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import (
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
-    TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
-)
+from homeassistant.core import callback
 
-from .client import AuthError, ConnectError, NanoleafClient
 from .const import (
+    CONF_GAMMA,
+    CONF_HOST_KEYED,
     CONF_LED_COUNT,
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
-    DEFAULT_MAX_FPS,
-    DEFAULT_PORT,
+    DEFAULT_GAMMA,
     DEFAULT_TRANSITION,
     DOMAIN,
-    MAX_FPS_MAX,
-    MAX_FPS_MIN,
 )
-from .mapping import MAPPER_INDEX, UnsupportedDevice, select_mapper
-
-STEP_USER_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): TextSelector(),
-        vol.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-        vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(
-            NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)
-        ),
-        # No min or max here: a selector range would reject out-of-range values instead of clamping them.
-        vol.Required(CONF_MAX_FPS, default=DEFAULT_MAX_FPS): NumberSelector(
-            NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX)
-        ),
-    }
+from .flow_common import (
+    HOST_SCHEMA,
+    RECONFIGURE_SCHEMA,
+    SETTINGS_SCHEMA,
+    TOKEN_SCHEMA,
+    ProbeError,
+    bare_host,
+    core_token_for,
+    port_free,
+    probe,
 )
-
-
-def _bare_host(raw: str) -> str | None:
-    """The host without IPv6 brackets, or None if it carries a scheme, path, port or stray bracket."""
-    host = raw.strip()
-    bracketed = host.startswith("[")
-    if bracketed and host.endswith("]"):
-        host = host[1:-1]
-    # IPv6 literals have two or more colons, so exactly one means a port.
-    if (bracketed and host.startswith("[")) or "/" in host or host.count(":") == 1:
-        return None
-    return host
+from .mapping import MAPPER_INDEX, UnsupportedDevice
+from .options_flow import LeafstreamOptionsFlow
+from .settings import clamp_max_fps
 
 
 class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Add a Nanoleaf controller."""
+    """Add a Nanoleaf controller: host, token, then streaming settings."""
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        """Start with nothing collected."""
+        self._host = ""
+        self._title = ""
+        self._data: dict[str, Any] = {}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> LeafstreamOptionsFlow:
+        """The Configure screen for an entry."""
+        return LeafstreamOptionsFlow()
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Validate the token against the controller, then create the entry."""
+        """Ask for the host, then offer the core Nanoleaf token if it manages the same controller."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = _bare_host(user_input[CONF_HOST])
-            if host is None:
-                errors["base"] = "invalid_host"
-                return self._show_form(user_input, errors)
-            client = NanoleafClient(async_get_clientsession(self.hass), host, user_input[CONF_TOKEN])
-            try:
-                info = await client.get_info()
-                led_count = await client.get_length()
-                select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
-            except UnsupportedDevice as err:
-                if err.reason != "no_leds":
-                    return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
-                errors["base"] = "no_leds"
-            except AuthError:
-                errors["base"] = "invalid_auth"
-            except ConnectError:
-                errors["base"] = "cannot_connect"
-            else:
-                await self.async_set_unique_id(info.serial or host)
-                self._abort_if_unique_id_configured()
+            host = bare_host(user_input[CONF_HOST])
+            if host is not None:
+                self._host = host
+                if core_token_for(self.hass, host):
+                    return await self.async_step_token_source()
+                return await self.async_step_manual_token()
+            errors["base"] = "invalid_host"
+        return self._host_form(user_input, errors)
+
+    async def async_step_token_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer the core token or a typed one."""
+        return self.async_show_menu(step_id="token_source", menu_options=["core_token", "manual_token"])
+
+    async def async_step_core_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Use a copy of the core integration's token for this host."""
+        if self.source != SOURCE_REAUTH:
+            return await self._check_token(core_token_for(self.hass, self._host) or "")
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        token = core_token_for(self.hass, entry.data[CONF_HOST]) or ""
+        return await self._update_same_device(entry, entry.data[CONF_HOST], token, errors) or self._reauth_form(errors)
+
+    async def async_step_manual_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a token and check it against the controller."""
+        if user_input is None or not (token := user_input[CONF_TOKEN].strip()):
+            return self._token_form({} if user_input is None else {"base": "invalid_auth"})
+        return await self._check_token(token)
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Collect the port and max FPS, refusing a DDP port another program holds."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            port = int(user_input[CONF_PORT])
+            if await port_free(port):
                 return self.async_create_entry(
-                    title=info.name or host,
-                    data={
-                        CONF_HOST: host,
-                        CONF_TOKEN: user_input[CONF_TOKEN],
-                        CONF_PORT: int(user_input[CONF_PORT]),
-                        CONF_MAX_FPS: min(max(int(user_input[CONF_MAX_FPS]), MAX_FPS_MIN), MAX_FPS_MAX),
-                        CONF_LED_COUNT: led_count,
-                        CONF_MODEL: info.model,
-                        CONF_MAPPER: MAPPER_INDEX,
+                    title=self._title,
+                    data=self._data,
+                    options={
+                        CONF_PORT: port,
+                        CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: DEFAULT_TRANSITION,
+                        CONF_GAMMA: DEFAULT_GAMMA,
                     },
                 )
-        return self._show_form(user_input, errors)
+            errors[CONF_PORT] = "port_in_use"
+        schema = self.add_suggested_values_to_schema(SETTINGS_SCHEMA, user_input)
+        return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 
-    def _show_form(self, user_input: dict[str, Any] | None, errors: dict[str, str]) -> ConfigFlowResult:
-        schema = self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input)
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The controller rejected the stored token; offer the core one only when it differs."""
+        core = core_token_for(self.hass, entry_data[CONF_HOST])
+        if core and core != entry_data[CONF_TOKEN]:
+            return self.async_show_menu(step_id="token_source", menu_options=["core_token", "reauth_confirm"])
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a new token; the core token is never put in the form."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not (token := user_input[CONF_TOKEN].strip()):
+                errors["base"] = "invalid_auth"
+            elif result := await self._update_same_device(entry, entry.data[CONF_HOST], token, errors):
+                return result
+        return self._reauth_form(errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the host or token in place; an empty token keeps the stored one."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = bare_host(user_input[CONF_HOST])
+            if host is None:
+                errors["base"] = "invalid_host"
+            else:
+                token = user_input.get(CONF_TOKEN, "").strip() or entry.data[CONF_TOKEN]
+                if result := await self._update_same_device(entry, host, token, errors):
+                    return result
+        # The stored token is never sent back to the browser.
+        schema = self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, {CONF_HOST: (user_input or entry.data)[CONF_HOST]})
+        return self.async_show_form(step_id="reconfigure", data_schema=schema, errors=errors)
+
+    async def _update_same_device(
+        self, entry: ConfigEntry, host: str, token: str, errors: dict[str, str]
+    ) -> ConfigFlowResult | None:
+        """Probe, refuse another controller, then update host and token and reload; None means errors was filled."""
+        try:
+            info, _ = await probe(self.hass, host, token)
+        except UnsupportedDevice as err:
+            return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
+        except ProbeError as err:
+            errors["base"] = err.key
+            return None
+        # The unique id never changes (entities key on it); a host-keyed one has no serial to compare.
+        host_keyed = entry.data.get(CONF_HOST_KEYED, entry.unique_id == entry.data[CONF_HOST])
+        await self.async_set_unique_id(info.serial or host)
+        if info.serial and not host_keyed:
+            self._abort_if_unique_id_mismatch(reason="wrong_device")
+        return self.async_update_reload_and_abort(
+            entry, data_updates={CONF_HOST: host, CONF_TOKEN: token, CONF_HOST_KEYED: host_keyed}
+        )
+
+    async def _check_token(self, token: str) -> ConfigFlowResult:
+        """Probe the controller with the token, then move on to the settings or back to the step that can fix it."""
+        try:
+            info, led_count = await probe(self.hass, self._host, token)
+        except UnsupportedDevice as err:
+            return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
+        except ProbeError as err:
+            if err.key == "invalid_auth":
+                return self._token_form({"base": err.key})
+            return self._host_form({CONF_HOST: self._host}, {"base": err.key})
+        await self.async_set_unique_id(info.serial or self._host)
+        self._abort_if_unique_id_configured()
+        self._title = info.name or self._host
+        self._data = {
+            CONF_HOST: self._host,
+            CONF_TOKEN: token,
+            CONF_LED_COUNT: led_count,
+            CONF_MODEL: info.model,
+            CONF_MAPPER: MAPPER_INDEX,
+            CONF_HOST_KEYED: not info.serial,
+        }
+        return await self.async_step_settings()
+
+    def _host_form(self, suggested: dict[str, Any] | None, errors: dict[str, str]) -> ConfigFlowResult:
+        schema = self.add_suggested_values_to_schema(HOST_SCHEMA, suggested)
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors, last_step=False)
+
+    def _reauth_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        return self.async_show_form(step_id="reauth_confirm", data_schema=TOKEN_SCHEMA, errors=errors)
+
+    def _token_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        return self.async_show_form(step_id="manual_token", data_schema=TOKEN_SCHEMA, errors=errors, last_step=False)

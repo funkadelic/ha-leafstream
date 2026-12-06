@@ -4,27 +4,73 @@
       "user": {
         "title": "Connect to the Nanoleaf controller",
         "data": {
-          "host": "Host",
-          "token": "Token",
+          "host": "Host"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Nanoleaf controller."
+        }
+      },
+      "token_source": {
+        "title": "Nanoleaf token",
+        "menu_options": {
+          "core_token": "Use the Nanoleaf integration's token",
+          "manual_token": "Enter a token",
+          "reauth_confirm": "Enter a token"
+        }
+      },
+      "manual_token": {
+        "title": "Nanoleaf token",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "API token for the controller. The core Nanoleaf integration's token works too."
+        }
+      },
+      "settings": {
+        "title": "Streaming settings",
+        "data": {
           "port": "DDP port",
           "max_fps": "Maximum frames per second"
         },
         "data_description": {
-          "host": "IP address or hostname of the Nanoleaf controller.",
-          "token": "API token for the controller. The core Nanoleaf integration's token works too.",
           "port": "UDP port that WLED's DDP output sends to.",
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nanoleaf token rejected",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "The controller no longer accepts the stored token. Enter a new API token for it."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the controller connection",
+        "data": {
+          "host": "Host",
+          "token": "Token"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the Nanoleaf controller.",
+          "token": "New API token for the controller. Leave empty to keep the current token."
         }
       }
     },
     "abort": {
-      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet."
+      "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
+      "reauth_successful": "The token was updated.",
+      "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for.",
+      "reconfigure_successful": "The controller connection was updated."
     },
     "error": {
       "cannot_connect": "Can't reach the controller. Check the host and that the controller is powered on.",
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
-      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again."
+      "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
+      "port_in_use": "Another program is already using this UDP port. Pick a different port."
     }
   },
   "entity": {
@@ -32,6 +78,31 @@
       "paused": {
         "name": "Paused"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Streaming settings",
+        "data": {
+          "max_fps": "Maximum frames per second",
+          "port": "DDP port",
+          "transition": "Transition (tenths of a second)",
+          "gamma": "Gamma",
+          "source_ip": "WLED source IP"
+        },
+        "data_description": {
+          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
+          "port": "UDP port that WLED's DDP output sends to.",
+          "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20.",
+          "gamma": "Color correction curve, from 1.0 to 3.0. 1.0 leaves colors unchanged; keep it at 1.0 if WLED already applies gamma.",
+          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender."
+        }
+      }
+    },
+    "error": {
+      "port_in_use": "Another program is already using this UDP port. Pick a different port.",
+      "invalid_source_ip": "Enter a valid IPv4 address, such as 192.168.1.50, or leave it empty."
     }
   }
 }

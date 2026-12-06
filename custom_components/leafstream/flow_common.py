@@ -1,0 +1,100 @@
+"""Helpers and schemas the config and options flows share."""
+
+from typing import Final
+
+import probatio as vol
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
+from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS, DEFAULT_PORT
+from .mapping import UnsupportedDevice, select_mapper
+from .udp import open_listener
+
+CORE_DOMAIN: Final = "nanoleaf"
+
+HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): TextSelector()})
+TOKEN_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))})
+RECONFIGURE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): TextSelector(),
+        vol.Optional(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+    }
+)
+SETTINGS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(
+            NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)
+        ),
+        # No min or max here: a selector range would reject out-of-range values instead of clamping them.
+        vol.Required(CONF_MAX_FPS, default=DEFAULT_MAX_FPS): NumberSelector(
+            NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX)
+        ),
+    }
+)
+
+
+class ProbeError(Exception):
+    """A probe failure, carrying the flow error key."""
+
+    def __init__(self, key: str) -> None:
+        super().__init__(key)
+        self.key = key
+
+
+def bare_host(raw: str) -> str | None:
+    """The host without IPv6 brackets, or None if it is empty or carries a scheme, path, port or stray bracket."""
+    host = raw.strip()
+    bracketed = host.startswith("[")
+    if bracketed and host.endswith("]"):
+        host = host[1:-1]
+    # IPv6 literals have two or more colons, so exactly one means a port.
+    if not host or "[" in host or "]" in host or "/" in host or host.count(":") == 1:
+        return None
+    return host
+
+
+async def probe(hass: HomeAssistant, host: str, token: str) -> tuple[NanoleafInfo, int]:
+    """Ask the controller who it is and how many LEDs it has; a panel model raises UnsupportedDevice."""
+    client = NanoleafClient(async_get_clientsession(hass), host, token)
+    try:
+        info = await client.get_info()
+        led_count = await client.get_length()
+        select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
+    except UnsupportedDevice as err:
+        if err.reason != "no_leds":
+            raise
+        raise ProbeError("no_leds") from None
+    except AuthError:
+        raise ProbeError("invalid_auth") from None
+    except ConnectError:
+        raise ProbeError("cannot_connect") from None
+    return info, led_count
+
+
+def core_token_for(hass: HomeAssistant, host: str) -> str | None:
+    """The core Nanoleaf integration's token for this exact host, if it holds one."""
+    for entry in hass.config_entries.async_entries(CORE_DOMAIN):
+        token = entry.data.get(CONF_TOKEN)
+        if entry.data.get(CONF_HOST) == host and isinstance(token, str) and token:
+            return token
+    return None
+
+
+async def port_free(port: int) -> bool:
+    """Whether the UDP port can be bound right now; the probe socket is closed at once."""
+    try:
+        listener = await open_listener(port, lambda data, addr: None)
+    except OSError:
+        return False
+    await listener.close()
+    return True
