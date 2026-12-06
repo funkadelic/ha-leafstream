@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, TextSelector
 
-from .const import CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, TRANSITION_MAX
+from .const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, GAMMA_MAX, GAMMA_MIN, TRANSITION_MAX
 from .flow_common import port_free
 from .settings import Settings, clamp_max_fps, clamp_transition
 
@@ -20,6 +20,9 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required(CONF_PORT): NumberSelector(NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)),
         vol.Required(CONF_TRANSITION): NumberSelector(
             NumberSelectorConfig(min=0, max=TRANSITION_MAX, step=1, mode=NumberSelectorMode.BOX)
+        ),
+        vol.Required(CONF_GAMMA): NumberSelector(
+            NumberSelectorConfig(min=GAMMA_MIN, max=GAMMA_MAX, step=0.1, mode=NumberSelectorMode.BOX)
         ),
         vol.Optional(CONF_SOURCE_IP): TextSelector(),
     }
@@ -51,6 +54,7 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_PORT: port,
                         CONF_TRANSITION: clamp_transition(user_input[CONF_TRANSITION]),
+                        CONF_GAMMA: round(float(user_input[CONF_GAMMA]), 1),
                     }
                 )
         suggested = user_input or {k: v for k, v in asdict(Settings.from_entry(self.config_entry)).items() if v is not None}

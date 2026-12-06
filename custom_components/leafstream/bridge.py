@@ -11,7 +11,7 @@ from .const import KEYFRAME_INTERVAL
 from .ddp import DdpAssembler
 from .delta import DeltaEncoder
 from .enabler import StreamEnabler
-from .frame import build_datagrams
+from .frame import build_datagrams, gamma_lut
 from .idle import IDLE_TIMEOUT, IdleTimer
 from .mapping import Mapper
 from .pacer import FramePacer
@@ -41,6 +41,7 @@ class Bridge:
         self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
+        self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
@@ -150,6 +151,8 @@ class Bridge:
 
     def _send(self, rgb: bytes) -> None:
         assert self._sender is not None  # the pacer stops before the sender closes
+        if self._lut is not None:
+            rgb = rgb.translate(self._lut)  # the held frame stays raw
         if (encoded := self._delta.encode(rgb)) is None:
             return
         for datagram in build_datagrams(*encoded, transition=self._transition):
