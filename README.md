@@ -16,6 +16,23 @@ flowchart LR
     H -. "HTTP, port 16021: setup and status checks" .-> N
 ```
 
+## Verified devices
+
+leafstream is verified on Nanoleaf Permanent Outdoor Lights, model NL73K3, firmware 5.2.59.
+
+These other Nanoleaf Essentials models are untested: NL71K1, NL71K2, NL72K1, NL72K3, NL72K4, NL72K6, NL73K1 and NL75K1. Setup accepts them and writes a warning to the log. They are driven the same way, one WLED LED per light. A model leafstream does not recognize is also accepted with a warning.
+
+Nanoleaf panel products are refused at setup. These are Light Panels, Shapes, Canvas, Elements and Lines. So is any controller with model number NL22, NL29, NL42, NL45, NL47, NL48, NL52, NL55, NL59 or NL69, or that reports a panel layout.
+
+leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Essentials devices cannot be used.
+
+## Install
+
+1. Install [HACS](https://hacs.xyz) and use Home Assistant 2026.9.0 or newer.
+2. In HACS, open the three-dot menu and choose **Custom repositories**. Enter `https://github.com/funkadelic/ha-leafstream`, pick the type **Integration** and select **Add**.
+3. Search HACS for **Leafstream**, open it and select **Download**.
+4. Restart Home Assistant, then continue with [Set up](#set-up).
+
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
@@ -70,6 +87,14 @@ When the controller stops answering, **Streaming** and **Frames per second** go 
 
 After a scene, a solid color or lights off from the Nanoleaf app, leafstream usually leaves the lights alone until WLED has been quiet for about 3 seconds or Paused is toggled. If the controller missed a status check just before the change, leafstream treats it as a restart and resumes streaming over the app's choice while WLED keeps sending.
 
+## With the core Nanoleaf integration
+
+leafstream does not depend on the core Nanoleaf integration. Both can stay installed for the same controller, and setup can reuse the core integration's token (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
+
+While WLED sends and **Paused** is off, leafstream drives the lights. When WLED has been quiet for about 3 seconds, leafstream stops sending and stops restarting streaming, so the core integration and the Nanoleaf app control the lights with nothing in the way. Picking a scene, a color or lights off there while WLED runs usually hands the lights back too; see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change).
+
+Turning **Paused** on stops streaming and leaves the lights as they are. Nothing is restored, and nothing restarts streaming until **Paused** is turned off, disabled or deleted. The Paused setting survives a Home Assistant restart.
+
 ## Token problems
 
 When the controller rejects the stored token, Home Assistant lists a reauthentication issue in **Settings > Repairs**, and its form asks for a new token.
@@ -83,3 +108,9 @@ If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings 
 ## Diagnostics
 
 To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so you can attach it to an issue.
+
+## Remove
+
+1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees the DDP port and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
+2. In HACS, open Leafstream, choose **Remove** from its menu and restart Home Assistant.
+3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.

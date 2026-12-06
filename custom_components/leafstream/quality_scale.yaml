@@ -1,0 +1,64 @@
+# hassfest never opens this file for a custom integration (validate_iqs_file()
+# returns early when not integration.core), so tests/test_quality_scale.py in
+# this repo is the only thing keeping the claim below honest.
+rules:
+  action-setup:
+    status: exempt
+    comment: No services.async_register call exists anywhere in this integration.
+  # No entity polls (entity.py sets _attr_should_poll = False). The only recurring
+  # controller reads are the 5 s stream watcher and the 30 s reachability probe;
+  # setup, options and recovery read it once per event. sensor.py's shared 1 s
+  # tick reads local counters and does no I/O.
+  appropriate-polling: done
+  # brand/icon.png and brand/logo.png ship in the release asset, and every HA
+  # release from the hacs.json minimum (2026.9.0) serves them from there.
+  brands: done
+  # entity.py holds the shared LeafstreamEntity base. There is no coordinator
+  # because the data path is push.
+  common-modules: done
+  # Every config step field has a data_description in translations/en.json.
+  config-flow: done
+  # pyproject.toml sets fail_under = 100 with branch coverage, and the config,
+  # reauth and reconfigure flows each have a test file.
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions:
+    status: exempt
+    comment: This integration registers no service actions.
+  docs-conditions:
+    status: exempt
+    comment: This integration does not provide any conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: This integration does not provide any triggers.
+  # entity.py subscribes to bridge status in async_added_to_hass and releases it
+  # through async_on_remove; sensor.py does the same for its shared tick.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  # __init__.py raises ConfigEntryAuthFailed, ConfigEntryNotReady or
+  # ConfigEntryError from the setup probe.
+  test-before-setup: done
+  unique-config-entry: done
+  # Silver
+  # The only actions are the Paused switch's turn_on and turn_off, which flip a
+  # local flag through Bridge.set_paused and do no I/O, so there is nothing to raise.
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  # Streaming and Frames per second follow controller reachability; Paused and
+  # Errors are local and stay available on purpose.
+  entity-unavailable: done
+  integration-owner: done
+  # status.py logs one info line on loss and one on recovery.
+  log-when-unavailable: done
+  # PARALLEL_UPDATES = 0 in binary_sensor.py, sensor.py and switch.py.
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done

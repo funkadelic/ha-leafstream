@@ -15,6 +15,7 @@
   "loggers": [
     "custom_components.leafstream"
   ],
+  "quality_scale": "silver",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.1.0"
