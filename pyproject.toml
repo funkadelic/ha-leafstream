@@ -47,6 +47,11 @@ local_partial_types = true
 warn_unreachable = true
 files = ["custom_components/leafstream", "scripts"]
 
+# Kept out of requirements-test.txt so CI never installs it. Capped below 4 so a
+# config format change fails loudly; 3.10 renamed paths_to_mutate to source_paths.
+[dependency-groups]
+mutation = ["mutmut>=3.10.0,<4"]
+
 [tool.mutmut]
 source_paths = ["custom_components/leafstream"]
 # Repo-root files the drift and probe tests read.
@@ -59,3 +64,8 @@ also_copy = [
 ]
 # Mutated code runs from mutants/, so coverage and its 100% gate stay off.
 pytest_add_cli_args = ["--no-cov"]
+# Mutated log calls test only log text. mutmut keeps old mutants, so delete
+# mutants/ after editing this.
+do_not_mutate_patterns = ['_LOGGER\.']
+# The default 15x lets a mutant that breaks a loop run for a minute before mutmut stops it.
+timeout_multiplier = 5.0

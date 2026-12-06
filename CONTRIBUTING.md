@@ -8,12 +8,12 @@ You need Python 3.14.
 
 ```bash
 python3.14 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install -r requirements-test.txt
 .venv/bin/pip install pre-commit && .venv/bin/pre-commit install
 vale sync
 ```
 
-`requirements-test.txt` is what CI installs. It pins one exact Home Assistant release through `pytest-homeassistant`. Don't loosen it to `>=`: pip would then be free to resolve another Home Assistant and the suite would test the wrong one. `requirements-dev.txt` adds the local-only tools on top.
+`requirements-test.txt` is what CI installs. It pins one exact Home Assistant release through `pytest-homeassistant`. Don't loosen it to `>=`: pip would then be free to resolve another Home Assistant and the suite would test the wrong one.
 
 ## Checks
 
@@ -53,6 +53,7 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 CI doesn't run mutation testing. Run it by hand, for one module or the whole integration:
 
 ```bash
+.venv/bin/pip install --group mutation
 .venv/bin/mutmut run --max-children 4 'custom_components.leafstream.<module>.*'
 .venv/bin/mutmut results
 ```

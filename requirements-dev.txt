@@ -1,3 +1,0 @@
-# Local-only tools, not installed in CI.
--r requirements-test.txt
-mutmut==3.10.0
