@@ -29,10 +29,10 @@ async def test_max_fps_change_reloads_and_unchanged_does_not(hass: HomeAssistant
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
-    assert suggested(result) == {"max_fps": 20, "port": port, "transition": 3}
+    assert suggested(result) == {"max_fps": 20, "port": port, "transition": 3, "gamma": 1.0}
 
     first = entry.runtime_data.bridge
-    form = {"max_fps": 10, "port": port, "transition": 3}
+    form = {"max_fps": 10, "port": port, "transition": 3, "gamma": 1.0}
     result = await hass.config_entries.options.async_configure(result["flow_id"], form)
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -68,7 +68,7 @@ async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistan
     holder = await open_listener(taken, lambda data, addr: None)
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    form = {"max_fps": 20, "port": taken, "transition": 0}
+    form = {"max_fps": 20, "port": taken, "transition": 0, "gamma": 1.0}
     result = await hass.config_entries.options.async_configure(result["flow_id"], form)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"port": "port_in_use"}
@@ -86,7 +86,7 @@ async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistan
 async def test_source_ip_is_validated_trimmed_and_clearable(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A bad address shows invalid_source_ip and saves nothing; a padded one is stored trimmed; clearing removes it."""
     entry = await load(hass, aioclient_mock)
-    base = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0}
+    base = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 1.0}
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     for bad in ("not-an-ip", "192.168.1.300", "::1"):
@@ -107,4 +107,17 @@ async def test_source_ip_is_validated_trimmed_and_clearable(hass: HomeAssistant,
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert "source_ip" not in entry.options
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_gamma_is_stored_rounded_to_one_decimal(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """The form seeds gamma 1.0 and saves 2.26 as 2.3."""
+    entry = await load(hass, aioclient_mock)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert suggested(result)["gamma"] == 1.0
+    form = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 2.26}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], form)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["gamma"] == 2.3
     assert await hass.config_entries.async_unload(entry.entry_id)

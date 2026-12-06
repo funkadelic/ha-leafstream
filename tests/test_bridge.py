@@ -14,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpC
 from yarl import URL
 
 from custom_components.leafstream import bridge, settings
-from custom_components.leafstream.const import CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, MAX_FPS_MAX
+from custom_components.leafstream.const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
 
@@ -354,4 +354,19 @@ async def test_matching_sender_is_accepted(
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert entry.runtime_data.bridge.foreign_dropped == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_gamma_corrects_the_wire_and_one_leaves_it_alone(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
+) -> None:
+    """Gamma 2.2 sends mid-grey 0x80 as 0x38 while the held frame stays raw; 1.0 is byte-identical."""
+    entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 2.2})
+    await send_ddp(entry.data[CONF_PORT], ddp((0x80, 0, 0), GREEN, BLUE))
+    assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, GREEN), (2, BLUE))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+    entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 1.0})
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert await hass.config_entries.async_unload(entry.entry_id)
