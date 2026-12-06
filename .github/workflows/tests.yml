@@ -126,7 +126,7 @@ jobs:
           fi
           changed=$(git diff --name-only "${BASE_SHA}...HEAD")
           if printf '%s\n' "$changed" \
-            | grep -qE '^(custom_components/leafstream/|tests/|sonar-project\.properties$|pyproject\.toml$)'; then
+            | grep -qE '^(custom_components/leafstream/|tests/|scripts/|sonar-project\.properties$|pyproject\.toml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "No analyzed sources changed; skipping Sonar."
