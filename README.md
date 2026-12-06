@@ -11,12 +11,10 @@ A WLED instance on an ESP32 with no LEDs attached sends its output over DDP to H
 
 DDP (Distributed Display Protocol) is a small UDP protocol for sending pixel colors over a network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what leafstream listens for.
 
-```mermaid
-flowchart LR
-    W["WLED on an ESP32<br/>(effects, segments, presets)"] -- "DDP over UDP, port 4048" --> H["Home Assistant<br/>with leafstream"]
-    H -- "Nanoleaf streaming over UDP, port 60222" --> N["Nanoleaf controller<br/>and its pucks"]
-    H -. "HTTP, port 16021: setup and status checks" .-> N
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-dark.svg">
+  <img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-light.svg" alt="WLED on an ESP32 sends DDP frames over UDP port 4048 to leafstream in Home Assistant, which streams them to the Nanoleaf controller over UDP port 60222 and uses HTTP port 16021 for setup and status checks">
+</picture>
 
 ## Verified devices
 
