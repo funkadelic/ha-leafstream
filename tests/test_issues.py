@@ -1,7 +1,10 @@
 """Tests for the no-frames Repairs issue."""
 
 import asyncio
+import json
 from datetime import timedelta
+from pathlib import Path
+from string import Formatter
 
 import pytest
 from homeassistant.const import CONF_PORT
@@ -11,6 +14,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components import leafstream
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN, NO_FRAMES_TIMEOUT
 
 from .conftest import GOLDEN_DDP, until
@@ -106,3 +110,10 @@ async def test_a_reload_restarts_the_window(
     assert issue(hass, entry) is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert issue(hass, entry) is None
+
+
+def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
+    """NoFramesWatch passes port, plus source_ip when filtering; the texts must name exactly those."""
+    issues = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())["issues"]
+    names = {key: {f for _, f, _, _ in Formatter().parse(issues[key]["description"]) if f} for key in issues}
+    assert names == {"no_frames": {"port"}, "no_frames_filtered": {"port", "source_ip"}}
