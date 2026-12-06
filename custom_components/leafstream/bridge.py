@@ -48,7 +48,7 @@ class Bridge:
         self._frames_sent = 0
         self.last_frame_at: datetime | None = None
         self.status = Status(hass, entry, client, self._on_rejected)
-        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port)
+        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()

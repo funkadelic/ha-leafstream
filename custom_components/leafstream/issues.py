@@ -15,10 +15,11 @@ README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup
 class NoFramesWatch:
     """One-shot per load: silence past the timeout raises the issue, the first frame clears it."""
 
-    def __init__(self, hass: HomeAssistant, entry_id: str, port: int) -> None:
+    def __init__(self, hass: HomeAssistant, entry_id: str, port: int, source_ip: str | None) -> None:
         self._hass = hass
         self._issue_id = f"no_frames_{entry_id}"
         self._port = port
+        self._source_ip = source_ip
         self._cancel: CALLBACK_TYPE | None = None
         self._seen = False
 
@@ -52,6 +53,6 @@ class NoFramesWatch:
             is_persistent=False,
             learn_more_url=README_WLED_URL,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="no_frames",
-            translation_placeholders={"port": str(self._port)},
+            translation_key="no_frames_filtered" if self._source_ip else "no_frames",
+            translation_placeholders={"port": str(self._port), "source_ip": self._source_ip or ""},
         )

@@ -78,7 +78,7 @@ To change the host or token without losing the device, open the integration's me
 
 ## Repairs
 
-If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to the WLED setup section above. The first frame clears it. Reloading the integration starts the 15 minutes again.
+If no frame has arrived from WLED 15 minutes after leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to the WLED setup section above. With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
 
 ## Diagnostics
 

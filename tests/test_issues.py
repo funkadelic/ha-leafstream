@@ -42,7 +42,8 @@ async def test_silence_raises_a_warning_and_the_first_frame_clears_it_for_good(
     assert (raised.severity, raised.is_fixable, raised.is_persistent) == (ir.IssueSeverity.WARNING, False, False)
     assert raised.learn_more_url is not None
     assert raised.learn_more_url.endswith("ha-leafstream#wled-setup")
-    assert raised.translation_placeholders == {"port": str(entry.data[CONF_PORT])}
+    assert raised.translation_key == "no_frames"
+    assert raised.translation_placeholders == {"port": str(entry.data[CONF_PORT]), "source_ip": ""}
 
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     await arrives(receiver)
@@ -83,7 +84,11 @@ async def test_a_filtered_sender_does_not_count(hass: HomeAssistant, aioclient_m
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     await until(lambda: bridge.foreign_dropped == 1)
     await silence(hass)
-    assert issue(hass, entry) is not None
+    raised = issue(hass, entry)
+    assert raised is not None
+    assert raised.translation_key == "no_frames_filtered"
+    assert raised.translation_placeholders == {"port": str(entry.data[CONF_PORT]), "source_ip": "192.0.2.99"}
+    assert raised.learn_more_url is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert issue(hass, entry) is None
 
