@@ -17,6 +17,7 @@ from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings
+from .status import Status
 from .udp import UdpEndpoint, open_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
@@ -41,6 +42,7 @@ class Bridge:
         self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
+        self.status = Status()
         self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count)
         self._ids = mapper.ids()
@@ -60,6 +62,11 @@ class Bridge:
         self._yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
+
+    @property
+    def streaming(self) -> bool:
+        """Whether the display PUT succeeded and frames are being sent."""
+        return self._pacer.enabled
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
@@ -120,6 +127,7 @@ class Bridge:
         if self._recovering:
             self._recovering = False
             self._recheck.start(self._led_count)
+        self.status.notify()
 
     def _on_verdict(self, verdict: Verdict) -> None:
         """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""

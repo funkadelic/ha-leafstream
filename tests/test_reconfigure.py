@@ -52,7 +52,7 @@ async def test_form_suggests_the_host_and_never_the_token(hass: HomeAssistant) -
 
 
 async def test_new_host_keeps_token_unique_id_and_entities(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Moving to a new address of the same controller keeps the token, the unique id and the Paused switch."""
+    """Moving to a new address of the same controller keeps the token, the unique id and the entities."""
     register(aioclient_mock, LOCAL)
     register(aioclient_mock)
     entry = add_entry(hass, port=4048)
@@ -68,7 +68,7 @@ async def test_new_host_keeps_token_unique_id_and_entities(hass: HomeAssistant, 
     assert entry.data[CONF_TOKEN] == TOKEN
     assert entry.unique_id == SERIAL
     assert entry.state is ConfigEntryState.LOADED
-    assert switch_ids == {f"{SERIAL}_paused"}
+    assert switch_ids == {f"{SERIAL}_paused", f"{SERIAL}_streaming"}
     assert {e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)} == switch_ids
     assert await hass.config_entries.async_unload(entry.entry_id)
 

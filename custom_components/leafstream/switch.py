@@ -29,7 +29,6 @@ class PauseSwitch(LeafstreamEntity, SwitchEntity, RestoreEntity):
 
     def __init__(self, entry: LeafstreamConfigEntry) -> None:
         super().__init__(entry, "paused")
-        self._bridge = entry.runtime_data.bridge
 
     async def async_added_to_hass(self) -> None:
         """Restore the pause; only a stored `on` pauses."""

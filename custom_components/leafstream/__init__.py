@@ -18,7 +18,7 @@ from .settings import Settings
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: Final = [Platform.SWITCH]
+PLATFORMS: Final = [Platform.BINARY_SENSOR, Platform.SWITCH]
 
 
 @dataclass(frozen=True)

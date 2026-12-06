@@ -74,6 +74,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "streaming": {
+        "name": "Streaming"
+      }
+    },
     "switch": {
       "paused": {
         "name": "Paused"
