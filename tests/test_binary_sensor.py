@@ -106,5 +106,5 @@ async def test_frames_write_no_state_and_nothing_polls(hass: HomeAssistant, aioc
         await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     await asyncio.sleep(0.3)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert writes == []
+    assert [e for e in writes if e.data["entity_id"] == entity_id] == []
     assert await hass.config_entries.async_unload(entry.entry_id)

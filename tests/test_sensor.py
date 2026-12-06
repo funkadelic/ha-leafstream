@@ -2,7 +2,8 @@
 
 import asyncio
 from collections import Counter
-from datetime import timedelta
+from collections.abc import Callable, Iterator
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 import pytest
@@ -11,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
@@ -32,9 +33,26 @@ def sensor_id(hass: HomeAssistant, key: str) -> str:
     return entity_id
 
 
+_ACTIONS: list[Callable[[datetime], None]] = []
+
+
+def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Mock:
+    _ACTIONS.append(action)
+    return Mock()
+
+
+@pytest.fixture(autouse=True)
+def manual_tick() -> Iterator[None]:
+    """Keep the real 1 s interval from firing mid-test; tick() runs the shared callback by hand."""
+    _ACTIONS.clear()
+    with patch("custom_components.leafstream.sensor.async_track_time_interval", _track):
+        yield
+
+
 def tick(hass: HomeAssistant) -> None:
-    """Run the shared 1 s interval once."""
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    """Run the shared 1 s callback once."""
+    for action in tuple(_ACTIONS):
+        action(dt_util.utcnow())
 
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:
