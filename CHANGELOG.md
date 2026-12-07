@@ -3,6 +3,12 @@
 ## [0.3.0](https://github.com/funkadelic/ha-leafstream/compare/v0.2.1...v0.3.0) (2026-12-07)
 
 
+### What's new
+
+* After you add strings and raise WLED's LED count to match, Leafstream reads the new count from the controller and reloads itself, so the new pucks light up without a manual reload. If WLED's count is the one that's wrong, the log now says which count to set.
+* A new LED count sensor on the device page shows how many LEDs Leafstream is driving.
+
+
 ### Added
 
 * add an LED count sensor and re-read the count after lights are added ([#15](https://github.com/funkadelic/ha-leafstream/issues/15)) ([43e3e4c](https://github.com/funkadelic/ha-leafstream/commit/43e3e4cd06ddcb61f8ebbfa396839f98b54ccd89))
