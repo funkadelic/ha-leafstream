@@ -125,5 +125,5 @@ class NanoleafClient:
         except Exception as err:  # anything else may also carry the URL, so only its type is logged
             _LOGGER.warning("Nanoleaf request failed with %s", type(err).__name__)
             error = ConnectError(_UNEXPECTED)
-        # Raised outside the except so __context__ stays empty: `from None` alone keeps the original reachable.
+        # Raised outside the except so the original is not chained; `from None` alone keeps it in __context__.
         raise error from None

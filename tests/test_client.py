@@ -187,6 +187,7 @@ async def test_enable_streaming_success(hass: HomeAssistant, aioclient_mock: Aio
         ({"status": 500}, ConnectError),
         ({"exc": TimeoutError()}, ConnectError),
         ({"exc": aiohttp.ClientError(f"{base_url()}/effects")}, ConnectError),
+        ({"exc": RuntimeError(f"{base_url()}/effects")}, ConnectError),
     ],
 )
 async def test_enable_streaming_errors(
