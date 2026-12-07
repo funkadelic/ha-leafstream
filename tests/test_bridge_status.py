@@ -7,6 +7,8 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import bridge as bridge_module
+from custom_components.leafstream.bridge import Mode
+from custom_components.leafstream.watcher import Verdict
 
 from .conftest import GOLDEN_DDP, LOCAL, calls
 from .test_bridge import load
@@ -35,9 +37,19 @@ async def test_pausing_leaves_the_bridge_not_yielded(hass: HomeAssistant, aiocli
     """A pause clears a yield rather than setting one."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
-    bridge.yielded = True  # a yield the pause must clear
+    bridge.mode = Mode.YIELDED  # a yield the pause must clear
     bridge.set_paused(True)
-    assert bridge.yielded is False
+    assert bridge.mode is Mode.PAUSED
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_late_verdict_does_not_unpause(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A watcher verdict landing after a pause leaves the bridge paused."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    bridge.set_paused(True)
+    bridge._on_verdict(Verdict.YIELD)
+    assert bridge.mode is Mode.PAUSED
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

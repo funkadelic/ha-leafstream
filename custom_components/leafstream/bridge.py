@@ -1,6 +1,7 @@
 """Wires DDP in, the pacer and the frame builder, and extControl out."""
 
 import logging
+from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import CONF_HOST
@@ -31,21 +32,29 @@ NANOLEAF_UDP_PORT: Final = 60222
 HELD_MAX_AGE: Final = 2.0
 
 
+class Mode(StrEnum):
+    """Who has the lights."""
+
+    LIVE = "live"  # WLED frames go to the controller
+    PAUSED = "paused"  # the Paused switch is on, or not yet restored: frames are held
+    YIELDED = "yielded"  # a scene or color pick, or lights off: hands off until WLED idles or pause changes
+
+
 class Bridge:
     """Frames from WLED to the controller, newest only, capped at max_fps.
 
-    | Flag           | Set by                                   | Cleared by                    |
+    | Field          | Set by                                   | Cleared by                    |
     |----------------|------------------------------------------|-------------------------------|
-    | paused         | construction, Paused switch on           | Paused switch off             |
+    | mode PAUSED    | construction, Paused switch on           | resume (to LIVE)              |
+    | mode YIELDED   | watcher YIELD verdict while LIVE         | WLED idle (LIVE), pause       |
     | pause_set      | first set_paused (the switch's restore)  | never                         |
-    | yielded        | watcher YIELD verdict                    | WLED idle, any pause change   |
-    | _held          | a frame while paused                     | resume, WLED idle             |
+    | _held          | a frame while PAUSED                     | resume, WLED idle             |
     | _recovering    | REENABLE verdict, a re-read cut short    | the next successful enable    |
     | _count_checked | WLED count mismatch while live           | WLED idle, unanswered re-read |
     | _rejected      | token rejected; terminal, entry reloads  | never                         |
 
-    Until _rejected: yielded implies not paused, _held implies paused, streaming implies neither
-    paused nor yielded, _recovering implies not streaming, and not pause_set implies paused.
+    Until _rejected: _held implies PAUSED, streaming implies LIVE, _recovering implies not
+    streaming, and not pause_set implies PAUSED.
     """
 
     def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
@@ -77,9 +86,8 @@ class Bridge:
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
-        self.paused = True  # until the Paused switch's restored state says otherwise
+        self.mode = Mode.PAUSED  # until the Paused switch's restored state says otherwise
         self.pause_set = False
-        self.yielded = False  # a scene or color pick, or lights off: hands off until WLED idles or pause toggles
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
 
@@ -138,10 +146,9 @@ class Bridge:
             return
         self._no_frames.frame()  # before the pause check: a paused bridge still clears it
         self._idle.touch()
-        if self.paused:
-            self._held = (frame, self._loop.time())
-            return
-        if self.yielded:
+        if self.mode is not Mode.LIVE:
+            if self.mode is Mode.PAUSED:
+                self._held = (frame, self._loop.time())
             return
         self._pacer.submit(frame)
         self._enabler.on_frame()
@@ -167,13 +174,14 @@ class Bridge:
 
     def _on_verdict(self, verdict: Verdict) -> None:
         """A reboot re-arms through the next frame's display PUT; a yield waits for idle or a pause toggle."""
-        self.yielded = verdict is Verdict.YIELD
+        if self.mode is not Mode.PAUSED:
+            self.mode = Mode.YIELDED if verdict is Verdict.YIELD else Mode.LIVE
         self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
 
     def _on_count_mismatch(self) -> None:
         """Lights added since setup: re-read the count once per WLED session rather than clip its frames."""
-        if self._count_checked or self.paused or self.yielded:
+        if self._count_checked or self.mode is not Mode.LIVE:
             return  # paused or handed off: the controller is left alone
         self._count_checked = True
         self._recheck.start(self._led_count)
@@ -183,7 +191,8 @@ class Bridge:
         self._count_checked = False
 
     def _on_idle(self) -> None:
-        self.yielded = False
+        if self.mode is Mode.YIELDED:
+            self.mode = Mode.LIVE
         self._count_checked = False
         self._release()
         self._held = None
@@ -191,14 +200,13 @@ class Bridge:
     def set_paused(self, paused: bool) -> None:
         """Hold frames while paused; on resume send the held one if it is fresh."""
         self.pause_set = True
-        was_paused, self.paused = self.paused, paused
         if paused:
-            self.yielded = False
+            self.mode = Mode.PAUSED  # clears any yield
             self._release()
             return
-        if not was_paused:
+        if self.mode is not Mode.PAUSED:
             return  # a no-op resume keeps any yield
-        self.yielded = False
+        self.mode = Mode.LIVE
         self._enabler.reset(forget_backoff=True)  # an explicit resume retries at once
         held, self._held = self._held, None
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:

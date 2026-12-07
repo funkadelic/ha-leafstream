@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import recovery
+from custom_components.leafstream.bridge import Mode
 
 from .conftest import calls
 from .test_bridge import BLUE, GREEN, RED, ddp, load, send_ddp
@@ -106,7 +107,7 @@ async def test_a_paused_or_handed_off_bridge_leaves_the_controller_alone(
     if state == "paused":
         bridge.set_paused(True)
     else:
-        bridge.yielded = True
+        bridge.mode = Mode.YIELDED
     await send_ddp(entry.data[CONF_PORT], SIX)
     await settle(hass)
 

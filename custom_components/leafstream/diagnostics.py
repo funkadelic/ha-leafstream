@@ -8,6 +8,7 @@ from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 
 from . import LeafstreamConfigEntry
+from .bridge import Mode
 from .const import CONF_SOURCE_IP
 from .settings import Settings
 
@@ -26,8 +27,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Leafstr
         payload["bridge"] = {
             "available": bridge.status.available,
             "streaming": bridge.streaming,
-            "paused": bridge.paused,
-            "yielded": bridge.yielded,
+            "paused": bridge.mode is Mode.PAUSED,
+            "yielded": bridge.mode is Mode.YIELDED,
             "led_count": runtime.mapper.led_count,
             "max_fps": Settings.from_entry(entry).max_fps,
             "frames_sent": bridge.frames_sent,
