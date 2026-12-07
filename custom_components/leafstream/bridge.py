@@ -55,9 +55,9 @@ class Bridge:
             hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
         )
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
-        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
+        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected, on_unanswered=self._on_recheck_unanswered)
         self._led_count = mapper.led_count
-        self._recovering = False  # a reboot verdict: the next enable re-reads the LED count
+        self._recovering = False  # a reboot verdict or a re-read cut short: the next enable re-reads the LED count
         self._count_checked = False  # a WLED count mismatch re-read this session
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
@@ -159,9 +159,14 @@ class Bridge:
 
     def _on_count_mismatch(self) -> None:
         """Lights added since setup: re-read the count once per WLED session rather than clip its frames."""
-        if not self._count_checked:
-            self._count_checked = True
-            self._recheck.start(self._led_count)
+        if self._count_checked or self.paused or self.yielded:
+            return  # paused or handed off: the controller is left alone
+        self._count_checked = True
+        self._recheck.start(self._led_count)
+
+    def _on_recheck_unanswered(self) -> None:
+        """A failed read does not use up the session's check."""
+        self._count_checked = False
 
     def _on_idle(self) -> None:
         self.yielded = False

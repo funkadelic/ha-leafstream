@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from unittest.mock import Mock, patch
 
+import aiohttp
 import pytest
 from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -77,5 +78,38 @@ async def test_the_count_is_re_read_once_per_wled_session(
     await settle(hass)
 
     assert calls(aioclient_mock, "GET", "/length") == 3
+    reload.assert_not_called()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_failed_re_read_does_not_use_up_the_session(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock
+) -> None:
+    """A re-read the controller does not answer is tried again on the next mismatched frame."""
+    script(aioclient_mock, "/length", [{"numLEDs": 3}, aiohttp.ClientError(), {"numLEDs": 6}])
+    entry = await load(hass, aioclient_mock)
+    for _ in range(2):
+        await send_ddp(entry.data[CONF_PORT], SIX)
+        await settle(hass)
+
+    reload.assert_called_once_with(entry.entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("state", ["paused", "yielded"])
+async def test_a_paused_or_handed_off_bridge_leaves_the_controller_alone(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock, state: str
+) -> None:
+    """Mismatched frames start no re-read while paused or after a scene pick."""
+    entry = await load(hass, aioclient_mock)
+    bridge = entry.runtime_data.bridge
+    if state == "paused":
+        bridge.set_paused(True)
+    else:
+        bridge.yielded = True
+    await send_ddp(entry.data[CONF_PORT], SIX)
+    await settle(hass)
+
+    assert calls(aioclient_mock, "GET", "/length") == 1
     reload.assert_not_called()
     assert await hass.config_entries.async_unload(entry.entry_id)

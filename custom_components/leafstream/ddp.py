@@ -84,7 +84,7 @@ class DdpAssembler:
         self._on_mismatch = on_mismatch
         self._buffer = bytearray(led_count * 3)
         self._extent = 0
-        self._warned = False
+        self._warned_for: int | None = None
         self.led_count = led_count
         self.accepted = 0
         self.drops: Counter[DropReason] = Counter()
@@ -113,14 +113,14 @@ class DdpAssembler:
         return bytes(self._buffer)
 
     def _check_led_count(self) -> None:
-        """Warn once when WLED's LED count differs from the controller's."""
+        """Warn once for each WLED LED count that differs from the controller's."""
         wled_leds, self._extent = self._extent // 3, 0
         if not wled_leds or wled_leds == self.led_count:
             return
         self._on_mismatch()
-        if self._warned:
+        if wled_leds == self._warned_for:
             return
-        self._warned = True
+        self._warned_for = wled_leds
         fate = "clipped" if wled_leds > self.led_count else "padded with black"
         _LOGGER.warning(
             "WLED sends %d LEDs but the controller has %d: the difference is %s. "

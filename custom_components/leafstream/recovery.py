@@ -26,12 +26,14 @@ class LengthRecheck:
         client: NanoleafClient,
         on_rejected: Callable[[], Awaitable[None]],
         *,
+        on_unanswered: Callable[[], None] = lambda: None,
         clock: Clock | None = None,
     ) -> None:
         self._hass = hass
         self._entry = entry
         self._client = client
         self._on_rejected = on_rejected
+        self._on_unanswered = on_unanswered
         self._clock: Clock = clock or hass.loop
         self._handle: Handle | None = None
         self._task: asyncio.Task[None] | None = None
@@ -76,6 +78,7 @@ class LengthRecheck:
             return await self._client.get_length()
         except ConnectError:
             _LOGGER.debug("Could not re-read the Nanoleaf LED count; keeping the current one")
+            self._on_unanswered()
         except AuthError:
             self._task = None  # the bridge's stop would otherwise cancel this read mid-handoff
             await self._on_rejected()
