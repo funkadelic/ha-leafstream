@@ -63,6 +63,8 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive.
 
+After you add strings, raise WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once per WLED session and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
+
 ## Options
 
 Open the integration's **Configure** screen to change:
@@ -80,6 +82,7 @@ Saving a change reloads the integration.
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
 - **Streaming** (binary sensor): on while Leafstream is sending frames to the controller.
 - **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Errors counts DDP packets Leafstream could not use (too short, wrong version, unsupported data type or destination, oversized or truncated), UDP socket errors and failed requests to start streaming. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
+- **LED count** (diagnostic sensor): the number of LEDs the controller reported when the integration loaded.
 
 ## When the controller is unreachable
 

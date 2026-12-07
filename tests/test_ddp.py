@@ -198,7 +198,7 @@ def test_larger_wled_warns_once_clipped(caplog: pytest.LogCaptureFixture) -> Non
     message = caplog.records[0].getMessage()
     assert "4" in message
     assert "2" in message
-    assert message.endswith("is clipped")
+    assert message.endswith("the difference is clipped. If the controller's count is right, set WLED's LED count to 2")
 
 
 def test_smaller_wled_warns_once_padded(caplog: pytest.LogCaptureFixture) -> None:
@@ -209,7 +209,7 @@ def test_smaller_wled_warns_once_padded(caplog: pytest.LogCaptureFixture) -> Non
         assembler.feed(pkt(b"\x01" * 6))
     assert frame == b"\x01" * 6 + b"\x00" * 6
     assert len(caplog.records) == 1
-    assert caplog.records[0].getMessage().endswith("is padded with black")
+    assert "the difference is padded with black. " in caplog.records[0].getMessage()
 
 
 def test_matching_led_count_does_not_warn(caplog: pytest.LogCaptureFixture) -> None:
@@ -219,3 +219,12 @@ def test_matching_led_count_does_not_warn(caplog: pytest.LogCaptureFixture) -> N
         assembler.feed(GOLDEN)
         assembler.feed(pkt())
     assert not caplog.records
+
+
+def test_a_different_mismatched_count_warns_again(caplog: pytest.LogCaptureFixture) -> None:
+    """Each new WLED count gets its own warning; repeating one does not."""
+    assembler = DdpAssembler(2)
+    with caplog.at_level(logging.WARNING):
+        for leds in (4, 4, 3, 3, 4):
+            assembler.feed(pkt(b"\x01" * 3 * leds))
+    assert [r.getMessage().split(" LEDs")[0] for r in caplog.records] == ["WLED sends 4", "WLED sends 3", "WLED sends 4"]

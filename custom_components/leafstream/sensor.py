@@ -58,7 +58,7 @@ async def async_setup_entry(
 ) -> None:
     """Add the diagnostic sensors."""
     tick = _Tick(hass)
-    async_add_entities([FramesPerSecondSensor(entry, tick), ErrorCountSensor(entry, tick)])
+    async_add_entities([FramesPerSecondSensor(entry, tick), ErrorCountSensor(entry, tick), LedCountSensor(entry)])
 
 
 class _TickSensor(LeafstreamEntity, SensorEntity):
@@ -133,3 +133,18 @@ class ErrorCountSensor(_LocalSensor):
         """All fault counts added up; never lower than before, as a stop zeroes the closed sockets' counts."""
         self._high = max(self._high, sum(self._bridge.error_counts().values()))
         return self._high
+
+
+class LedCountSensor(LeafstreamEntity, SensorEntity):
+    """The LED count read from the controller at setup; a new count reloads the entry."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, entry: LeafstreamConfigEntry) -> None:
+        super().__init__(entry, "led_count")
+        self._attr_native_value = entry.runtime_data.mapper.led_count
+
+    @property
+    def available(self) -> bool:
+        """Always: the count is the bridge's own record."""
+        return True

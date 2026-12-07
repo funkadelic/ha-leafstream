@@ -87,6 +87,9 @@
       },
       "frames_per_second": {
         "name": "Frames per second"
+      },
+      "led_count": {
+        "name": "LED count"
       }
     },
     "switch": {

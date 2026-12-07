@@ -13,6 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import LeafstreamRuntime, bridge
+from custom_components.leafstream.const import CONF_LED_COUNT
 from custom_components.leafstream.udp import UdpEndpoint, open_sender
 
 from .conftest import LOCAL, TOKEN, add_entry, base_url, free_udp_port, load_fixture, register_controller
@@ -33,6 +34,16 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_controller: AiohttpCli
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_setup_stores_the_controllers_current_led_count(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """A count stored at first setup follows the controller after lights are added."""
+    entry = add_entry(hass)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: 3})
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.data[CONF_LED_COUNT] == 10
 
 
 async def _setup(hass: HomeAssistant) -> MockConfigEntry:

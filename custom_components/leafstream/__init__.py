@@ -13,6 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient
+from .const import CONF_LED_COUNT
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 from .settings import Settings
 
@@ -48,6 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         if err.reason == "no_leds":
             raise ConfigEntryNotReady("controller reports no lights") from None
         raise ConfigEntryError("controller model is not supported") from None
+    if entry.data.get(CONF_LED_COUNT) != selection.mapper.led_count:
+        # Keep the stored count, shown in diagnostics, in step with the controller.
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: selection.mapper.led_count})
     if selection.status == "untested":
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", info.model)
     elif selection.status == "unknown":

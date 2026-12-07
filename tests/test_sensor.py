@@ -121,7 +121,7 @@ async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, a
     """With every sensor disabled in the registry, the tick is never registered."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    for key in ("frames_per_second", "error_count"):
+    for key in ("frames_per_second", "error_count", "led_count"):
         er.async_get(hass).async_get_or_create(
             "sensor", DOMAIN, f"{SERIAL}_{key}", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
         )
@@ -303,15 +303,31 @@ async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_moc
 
 
 async def test_two_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """One interval serves both; the four entities sit on one device and the sensors are enabled diagnostics."""
+    """One interval serves the tick sensors; the five entities sit on one device and the sensors are enabled diagnostics."""
     with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
         entry = await load(hass, aioclient_mock)
         track.assert_called_once()
         registry = er.async_get(hass)
         entities = er.async_entries_for_config_entry(registry, entry.entry_id)
         assert len({e.device_id for e in entities}) == 1
-        assert len(entities) == 4
+        assert len(entities) == 5
         sensors = [e for e in entities if e.domain == "sensor"]
-        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count")}
+        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count", "led_count")}
         assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_led_count_shows_the_controllers_count(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """The LED count is a diagnostic sensor that stays available while the controller is down."""
+    entry = await load(hass, aioclient_mock)
+    entity_id = sensor_id(hass, "led_count")
+    assert hass.states.get(entity_id).state == "3"
+    assert er.async_get(hass).async_get(entity_id).entity_category is er.EntityCategory.DIAGNOSTIC
+
+    status = entry.runtime_data.bridge.status
+    while status.available:
+        status.miss()
+    status.notify()
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "3"
+    assert await hass.config_entries.async_unload(entry.entry_id)

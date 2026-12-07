@@ -51,6 +51,20 @@ async def run(hass: HomeAssistant, clock: FakeClock, check: LengthRecheck, expec
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+async def test_a_second_start_while_a_check_runs_is_ignored(hass: HomeAssistant, reload: Mock) -> None:
+    """Two triggers at once share one check: the pending second read is not orphaned by a restart."""
+    clock, client, _rejected, check = make(hass, [90, 90])
+    check.start(10)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    check.start(10)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (client.get_length.await_count, len(clock.calls)) == (1, 1)
+    clock.advance_to(clock.now + LENGTH_RECHECK_DELAY)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.get_length.await_count == 2
+    reload.assert_called_once()
+
+
 async def test_expected_count_reads_once(hass: HomeAssistant, reload: Mock) -> None:
     clock, client, _rejected, check = make(hass, [10])
     await run(hass, clock, check)
@@ -175,8 +189,8 @@ async def test_changed_count_reloads_once_and_the_sticky_count_does_not_loop(
         selects[:] = [aiohttp.ClientError(), {"select": SCENE}, {"select": ""}]
         await recover(hass, entry)
         await settle(hass)
-        # Setup, two re-check reads, the reload's setup, and the second recovery's single read.
-        assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/length")) == (1, 5)
+        # Setup, two re-check reads, the reload's setup, one read for WLED's 3-LED frames, and the second recovery's.
+        assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/length")) == (1, 6)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
