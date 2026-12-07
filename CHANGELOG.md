@@ -3,6 +3,12 @@
 ## [0.3.1](https://github.com/funkadelic/ha-leafstream/compare/v0.3.0...v0.3.1) (2026-12-07)
 
 
+### What's new
+
+* The README explains WLED, DDP and each setup step in plain language. It lists the untested models by name, says only the color LEDs in each puck are driven, says to power cycle the controller after adding or removing strings, and covers installing from the Marketplace on Home Assistant 2026.11 and later.
+* Your Nanoleaf token stays out of the log when talking to the controller fails in an unexpected way. Leafstream logs a short warning that names the error instead.
+
+
 ### Fixed
 
 * keep the token out of unexpected request errors ([#17](https://github.com/funkadelic/ha-leafstream/issues/17)) ([ffd74d1](https://github.com/funkadelic/ha-leafstream/commit/ffd74d1eb85e08f12ce529c6773aed6813ff1c1e))
