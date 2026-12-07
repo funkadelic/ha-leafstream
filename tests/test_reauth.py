@@ -97,6 +97,7 @@ async def test_different_core_token_is_offered_but_never_sent(
     entry = add_entry(hass, port=4048)
     result = await entry.start_reauth_flow(hass)
     assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "token_source"
     assert result["menu_options"] == ["core_token", "reauth_confirm"]
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "core_token"})
     await hass.async_block_till_done()
