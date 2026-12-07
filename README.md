@@ -27,7 +27,7 @@ DDP (Distributed Display Protocol) is a simple way to send pixel colors to anoth
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
-These other Nanoleaf Essentials models are untested. Setup accepts them and writes a warning to the log. They are driven the same way, one WLED LED per light. A model Leafstream does not recognize is also accepted with a warning.
+These other Nanoleaf Essentials models are untested. Nanoleaf documents the same local API for them as for the verified model, so Leafstream drives them the same way, one WLED LED per light. Setup accepts them and writes a warning to the log. A model Leafstream does not recognize is also accepted with a warning.
 
 | Product | Model |
 | --- | --- |
@@ -42,7 +42,7 @@ These other Nanoleaf Essentials models are untested. Setup accepts them and writ
 
 These devices need controller firmware newer than 3.0.10. Update the controller in the Nanoleaf app before setting up Leafstream.
 
-Nanoleaf panel products are refused at setup. These are Light Panels, Shapes, Canvas, Elements and Lines. So is any controller with model number NL22, NL29, NL42, NL45, NL47, NL48, NL52, NL55, NL59 or NL69, or that reports a panel layout.
+Nanoleaf panel products are refused at setup. These are Light Panels, Shapes, Canvas, Elements and Lines. So is any controller with model number NL22, NL29, NL42, NL45, NL47, NL48, NL52, NL55, NL59 or NL69, or that reports a panel layout. Panels use the same streaming protocol, but each panel is addressed by its own ID from the panel layout, not by its position along a string, and Leafstream does not map WLED LEDs to panel IDs at this time.
 
 Leafstream drives only the color (RGB) LEDs in each puck. Nanoleaf's streaming API has no way to drive the pucks' separate warm white and cool white LEDs, so effects show white by mixing red, green and blue. For true white light, use the Nanoleaf app or the built-in Nanoleaf integration while Leafstream is paused or WLED is idle.
 
