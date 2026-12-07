@@ -116,3 +116,7 @@ To download diagnostics, open the integration under **Settings > Devices & servi
 1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees the DDP port and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
 2. In HACS, open Leafstream, choose **Remove** from its menu and restart Home Assistant.
 3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, checks and mutation testing.

@@ -42,7 +42,9 @@ async def _reconfigure(hass: HomeAssistant, entry: MockConfigEntry, user_input: 
 
 async def test_form_suggests_the_host_and_never_the_token(hass: HomeAssistant) -> None:
     """Only the stored host is pre-filled; the stored token appears nowhere in the form."""
-    result = await add_entry(hass, port=4048).start_reconfigure_flow(hass)
+    with patch("homeassistant.data_entry_flow.report_usage") as report:
+        result = await add_entry(hass, port=4048).start_reconfigure_flow(hass)
+    report.assert_not_called()
     assert result["step_id"] == "reconfigure"
     schema = {str(k): k for k in result["data_schema"].schema}
     assert set(schema) == {CONF_HOST, CONF_TOKEN}

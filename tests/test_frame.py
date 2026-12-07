@@ -76,6 +76,10 @@ def test_small_chunk_splits_evenly_then_remainder() -> None:
     assert sizes(build_datagrams(range(50), rgb_for(50), max_leds_per_datagram=20)) == [20, 20, 10]
 
 
+def test_one_led_per_datagram_is_allowed() -> None:
+    assert sizes(build_datagrams(range(3), rgb_for(3), max_leds_per_datagram=1)) == [1, 1, 1]
+
+
 def test_chunk_keeps_global_indexes_and_colours() -> None:
     out = build_datagrams([5, 6, 7], bytes.fromhex("010203 040506 070809"), max_leds_per_datagram=2)
     assert out[1] == bytes.fromhex("0001 0007 070809 00 0000")
@@ -94,13 +98,13 @@ def test_extreme_index_and_colour_values_pass_through() -> None:
 
 @pytest.mark.parametrize("limit", [0, -1])
 def test_rejects_chunk_limit_below_one(limit: int) -> None:
-    with pytest.raises(ValueError, match="max_leds_per_datagram"):
+    with pytest.raises(ValueError, match=r"^max_leds_per_datagram must be at least 1$"):
         build_datagrams([0], bytes(3), max_leds_per_datagram=limit)
 
 
 @pytest.mark.parametrize("rgb", [bytes(2), bytes(4)])
 def test_rejects_rgb_length_mismatch(rgb: bytes) -> None:
-    with pytest.raises(ValueError, match="rgb"):
+    with pytest.raises(ValueError, match=r"^rgb must hold 3 bytes per id$"):
         build_datagrams([0], rgb)
 
 
@@ -116,3 +120,11 @@ def test_gamma_lut_is_off_at_one_and_a_monotonic_curve_otherwise() -> None:
     assert len(lut) == 256
     assert (lut[0], lut[128], lut[255]) == (0, 56, 255)
     assert list(lut) == sorted(lut)
+
+
+def test_gamma_above_one_always_builds_a_table() -> None:
+    """Even a mild or 2.0 gamma darkens the midpoint instead of being treated as off."""
+    for gamma, mid in ((1.5, 91), (2.0, 64)):
+        lut = gamma_lut(gamma)
+        assert lut is not None
+        assert lut[128] == mid

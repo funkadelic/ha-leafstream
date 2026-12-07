@@ -198,7 +198,7 @@ def test_larger_wled_warns_once_clipped(caplog: pytest.LogCaptureFixture) -> Non
     message = caplog.records[0].getMessage()
     assert "4" in message
     assert "2" in message
-    assert "clipped" in message
+    assert message.endswith("is clipped")
 
 
 def test_smaller_wled_warns_once_padded(caplog: pytest.LogCaptureFixture) -> None:
@@ -209,7 +209,7 @@ def test_smaller_wled_warns_once_padded(caplog: pytest.LogCaptureFixture) -> Non
         assembler.feed(pkt(b"\x01" * 6))
     assert frame == b"\x01" * 6 + b"\x00" * 6
     assert len(caplog.records) == 1
-    assert "padded with black" in caplog.records[0].getMessage()
+    assert caplog.records[0].getMessage().endswith("is padded with black")
 
 
 def test_matching_led_count_does_not_warn(caplog: pytest.LogCaptureFixture) -> None:

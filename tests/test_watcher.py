@@ -247,7 +247,7 @@ async def test_reboot_reenables_with_a_fresh_put_and_full_frame(
 
 async def yielded(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, power: list[Any], select: str) -> MockConfigEntry:
     """Stream one frame and wait until the scripted poll answers make the bridge yield."""
-    played = script(aioclient_mock, "/", power)
+    played = script(aioclient_mock, "/", list(power))  # copy: mutmut reruns parametrized cases in one process
     script(aioclient_mock, "/effects/select", [{"select": select}])
     entry = await load(hass, aioclient_mock)
     await send_ddp(entry.data[CONF_PORT], FRAME)

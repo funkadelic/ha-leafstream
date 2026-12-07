@@ -101,7 +101,7 @@ async def test_get_length_rejects_bad_counts(hass: HomeAssistant, aioclient_mock
     register_controller(aioclient_mock, length={"numLEDs": value})
 
     client = _client(hass)
-    with pytest.raises(ConnectError):
+    with pytest.raises(ConnectError, match=r"^unexpected response from controller$"):
         await client.get_length()
 
 
@@ -110,7 +110,7 @@ async def test_get_length_missing_count(hass: HomeAssistant, aioclient_mock: Aio
     aioclient_mock.get(f"{base_url()}/length", json={})
 
     client = _client(hass)
-    with pytest.raises(ConnectError):
+    with pytest.raises(ConnectError, match=r"^unexpected response from controller$"):
         await client.get_length()
 
 
@@ -149,6 +149,7 @@ async def test_get_state_reads_on_and_color_mode(
         ("get_state", "/", {"state": {"on": {"value": True}, "colorMode": None}}),
         ("get_state", "/", {"state": []}),
         ("get_state", "/", {}),
+        ("get_info", "/", ["not", "a", "dict"]),
     ],
 )
 async def test_getters_reject_malformed_bodies(
@@ -157,15 +158,16 @@ async def test_getters_reject_malformed_bodies(
     caplog: pytest.LogCaptureFixture,
     method: str,
     path: str,
-    body: dict[str, Any],
+    body: Any,
 ) -> None:
-    """Only a real str select, a real bool on state and a str colorMode are believed."""
+    """Only a real str select, a real bool on state, a str colorMode and a JSON object from get_info are believed."""
     aioclient_mock.get(f"{base_url()}{path}", json=body)
 
     read = getattr(_client(hass), method)
     with pytest.raises(ConnectError) as excinfo:
         await read()
 
+    assert str(excinfo.value) == "unexpected response from controller"
     _assert_no_token(excinfo.value, caplog)
 
 
