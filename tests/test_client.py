@@ -160,7 +160,7 @@ async def test_getters_reject_malformed_bodies(
     path: str,
     body: Any,
 ) -> None:
-    """Only a real str select, a real bool on state and a str colorMode are believed."""
+    """Only a real str select, a real bool on state, a str colorMode and a JSON object from get_info are believed."""
     aioclient_mock.get(f"{base_url()}{path}", json=body)
 
     read = getattr(_client(hass), method)
