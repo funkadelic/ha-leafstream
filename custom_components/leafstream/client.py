@@ -86,7 +86,7 @@ class NanoleafClient:
         try:
             on, mode = body["state"]["on"]["value"], body["state"]["colorMode"]
         except KeyError, TypeError:
-            raise ConnectError(_UNEXPECTED) from None
+            on = mode = None  # raised below, outside the except, so nothing is chained
         if type(on) is not bool or not isinstance(mode, str):
             raise ConnectError(_UNEXPECTED) from None
         return on, mode
@@ -121,7 +121,9 @@ class NanoleafClient:
         except NanoleafError:
             raise
         except TimeoutError, aiohttp.ClientError:
-            raise ConnectError("controller unreachable") from None
+            error = ConnectError("controller unreachable")
         except Exception as err:  # anything else may also carry the URL, so only its type is logged
             _LOGGER.warning("Nanoleaf request failed with %s", type(err).__name__)
-            raise ConnectError(_UNEXPECTED) from None
+            error = ConnectError(_UNEXPECTED)
+        # Raised outside the except so __context__ stays empty: `from None` alone keeps the original reachable.
+        raise error from None

@@ -39,6 +39,7 @@ def _assert_no_token(err: NanoleafError, caplog: pytest.LogCaptureFixture) -> No
     assert TOKEN not in caplog.text
     assert err.__cause__ is None
     assert err.__suppress_context__ is True
+    assert err.__context__ is None
 
 
 async def test_get_info_maps_optional_fields(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
