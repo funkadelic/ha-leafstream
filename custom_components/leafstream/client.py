@@ -123,5 +123,5 @@ class NanoleafClient:
         except TimeoutError, aiohttp.ClientError:
             raise ConnectError("controller unreachable") from None
         except Exception as err:  # anything else may also carry the URL, so only its type is logged
-            _LOGGER.debug("Nanoleaf request failed with %s", type(err).__name__)
+            _LOGGER.warning("Nanoleaf request failed with %s", type(err).__name__)
             raise ConnectError(_UNEXPECTED) from None
