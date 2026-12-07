@@ -3,6 +3,11 @@
 ## [0.3.2](https://github.com/funkadelic/ha-leafstream/compare/v0.3.1...v0.3.2) (2026-12-07)
 
 
+### What's new
+
+* When a request to the controller fails, Leafstream's error no longer carries the original failure, which could include your Nanoleaf token. The log never printed it, but other code reading the full error could.
+
+
 ### Fixed
 
 * keep the token out of every controller request error ([#20](https://github.com/funkadelic/ha-leafstream/issues/20)) ([6795d02](https://github.com/funkadelic/ha-leafstream/commit/6795d026e5c536593ae48af7d84957c13c594202))
