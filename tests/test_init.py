@@ -45,7 +45,9 @@ async def _setup(hass: HomeAssistant) -> MockConfigEntry:
 async def test_rejected_token_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A 401 from the controller is an auth failure."""
     register_controller(aioclient_mock, LOCAL, root_status=401)
-    assert (await _setup(hass)).state is ConfigEntryState.SETUP_ERROR
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.reason == "controller rejected the token"
 
 
 async def test_unreachable_controller_retries(
@@ -53,20 +55,26 @@ async def test_unreachable_controller_retries(
 ) -> None:
     """A timeout retries, and the token stays out of the log."""
     aioclient_mock.get(f"{base_url(LOCAL)}/", exc=TimeoutError)
-    assert (await _setup(hass)).state is ConfigEntryState.SETUP_RETRY
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.reason == "controller unreachable"
     assert TOKEN not in caplog.text
 
 
 async def test_zero_leds_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A controller with no lights is retried, not failed."""
     register_controller(aioclient_mock, LOCAL, root=load_fixture("get_root.json"), length={"numLEDs": 0})
-    assert (await _setup(hass)).state is ConfigEntryState.SETUP_RETRY
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.reason == "controller reports no lights"
 
 
 async def test_panel_model_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A panel-API controller cannot be driven."""
     register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": "NL22"})
-    assert (await _setup(hass)).state is ConfigEntryState.SETUP_ERROR
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.reason == "controller model is not supported"
 
 
 @pytest.mark.parametrize(
@@ -134,6 +142,7 @@ async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_co
         await hass.async_block_till_done()
 
         assert entry.state is ConfigEntryState.SETUP_RETRY
+        assert entry.reason == f"cannot open the UDP sockets (DDP port {entry.data[CONF_PORT]})"
         assert len(senders) == 1
         assert senders[0]._protocol.closed.done()
 
