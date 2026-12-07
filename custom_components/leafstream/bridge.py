@@ -32,7 +32,21 @@ HELD_MAX_AGE: Final = 2.0
 
 
 class Bridge:
-    """Frames from WLED to the controller, newest only, capped at max_fps."""
+    """Frames from WLED to the controller, newest only, capped at max_fps.
+
+    | Flag           | Set by                                   | Cleared by                    |
+    |----------------|------------------------------------------|-------------------------------|
+    | paused         | construction, Paused switch on           | Paused switch off             |
+    | pause_set      | first set_paused (the switch's restore)  | never                         |
+    | yielded        | watcher YIELD verdict                    | WLED idle, any pause change   |
+    | _held          | a frame while paused                     | resume, WLED idle             |
+    | _recovering    | REENABLE verdict, a re-read cut short    | the next successful enable    |
+    | _count_checked | WLED count mismatch while live           | WLED idle, unanswered re-read |
+    | _rejected      | token rejected; terminal, entry reloads  | never                         |
+
+    Until _rejected: yielded implies not paused, _held implies paused, streaming implies neither
+    paused nor yielded, _recovering implies not streaming, and not pause_set implies paused.
+    """
 
     def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
         self._hass = hass
