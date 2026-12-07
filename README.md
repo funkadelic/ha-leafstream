@@ -9,7 +9,7 @@ Drive Nanoleaf Essentials lights from WLED, with every puck lit on its own. Leaf
 
 ## What it does
 
-A WLED instance on an ESP32 with no LEDs attached sends its output over DDP to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
+A WLED instance on an ESP32 with no LEDs attached sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
 
 DDP (Distributed Display Protocol) is a small UDP protocol for sending pixel colors over a network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what Leafstream listens for.
 
