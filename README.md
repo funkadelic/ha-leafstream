@@ -67,7 +67,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive.
 
-After you add strings, raise WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
+After you add or remove strings, turn the Nanoleaf controller off and on again (unplug it or switch off its power). The controller counts its LEDs only when it starts up, so until then it keeps reporting the old count. Then set WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
 
 ## Network security
 
