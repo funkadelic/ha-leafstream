@@ -10,8 +10,9 @@ You need Python 3.14.
 python3.14 -m venv .venv
 .venv/bin/pip install -r requirements-test.txt
 .venv/bin/pip install pre-commit && .venv/bin/pre-commit install
-vale sync
 ```
+
+The pre-commit hook installs Vale and syncs its styles on its first run.
 
 `requirements-test.txt` is what CI installs. It pins one exact Home Assistant release through `pytest-homeassistant`. Don't loosen it to `>=`: pip would then be free to resolve another Home Assistant and the suite would test the wrong one.
 
@@ -50,12 +51,13 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 - Mock HTTP with `aioclient_mock`. Sockets are blocked; a test that needs loopback UDP uses the `socket_enabled` fixture.
 - Don't mutate a list that comes from `pytest.mark.parametrize`. mutmut reruns the suite in one process, so the second run sees the mutated list.
 
-CI doesn't run mutation testing. Run it by hand, for one module or the whole integration:
+CI doesn't run mutation testing. Run it by hand from the activated venv, since mutmut calls `mypy` by name. Leave out the module pattern to run the whole integration:
 
 ```bash
-.venv/bin/pip install --group mutation
-.venv/bin/mutmut run --max-children 4 'custom_components.leafstream.<module>.*'
-.venv/bin/mutmut results
+. .venv/bin/activate
+pip install --group mutation
+mutmut run --max-children 4 'custom_components.leafstream.<module>.*'
+mutmut results
 ```
 
 mutmut copies only the integration, the tests and the files in `also_copy` under `[tool.mutmut]` in `pyproject.toml` into `mutants/`. If a test reads another repo-root file, add the file there. mutmut keeps old results, so delete `mutants/` after changing the config.
