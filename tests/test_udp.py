@@ -97,7 +97,8 @@ async def test_error_received_is_counted(caplog: pytest.LogCaptureFixture) -> No
     sender = await open_sender("127.0.0.1", 9)
     try:
         sender._protocol.error_received(ConnectionRefusedError("refused"))
-        assert sender.errors == 1
+        sender._protocol.error_received(ConnectionRefusedError("refused"))
+        assert sender.errors == 2
         assert any(r.levelno == logging.DEBUG and "refused" in r.getMessage() for r in caplog.records)
     finally:
         await sender.close()
@@ -119,3 +120,15 @@ async def test_taken_port_raises_oserror() -> None:
             await open_listener(port_of(first), lambda data, addr: None)
     finally:
         await first.close()
+
+
+async def test_close_gives_up_when_the_socket_never_confirms() -> None:
+    """A transport that never reports connection_lost cannot hold close() for more than about a second."""
+
+    class SilentTransport:
+        def close(self) -> None:
+            pass
+
+    endpoint = UdpEndpoint(SilentTransport(), _Protocol())  # type: ignore[arg-type]
+    async with asyncio.timeout(1.5):
+        await endpoint.close()

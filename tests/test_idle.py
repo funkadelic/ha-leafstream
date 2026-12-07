@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+from unittest.mock import Mock
 
 import pytest
 from homeassistant.const import CONF_PORT
@@ -107,3 +108,29 @@ async def test_paused_frames_idle_out_and_the_held_frame_is_dropped(
     await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
     await until(hass, lambda: sent(entry) == 1)
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_the_idle_check_reschedules_for_the_remainder_then_fires() -> None:
+    clock, idle = FakeClock(), Mock()
+    timer = IdleTimer(clock, 3.0, idle)
+    timer.touch()
+    clock.now = 1.5
+    timer.touch()
+    clock.now = 3.0
+    clock.calls[0].callback()
+    idle.assert_not_called()
+    assert [h.delay for h in clock.calls] == [3.0, 1.5]
+
+    clock.now = 4.5
+    clock.calls[1].callback()
+    idle.assert_called_once_with()
+
+
+def test_the_idle_check_fires_exactly_at_the_deadline_without_rescheduling() -> None:
+    clock, idle = FakeClock(), Mock()
+    timer = IdleTimer(clock, 3.0, idle)
+    timer.touch()
+    clock.now = 3.0
+    clock.calls[0].callback()
+    idle.assert_called_once_with()
+    assert len(clock.calls) == 1

@@ -1,6 +1,7 @@
 """Tests for the Configure screen."""
 
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -27,7 +28,9 @@ async def test_max_fps_change_reloads_and_unchanged_does_not(hass: HomeAssistant
     entry = await load(hass, aioclient_mock, transition=3)
     port = entry.data[CONF_PORT]
 
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with patch("homeassistant.data_entry_flow.report_usage") as report:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+    report.assert_not_called()
     assert result["type"] is FlowResultType.FORM
     assert suggested(result) == {"max_fps": 20, "port": port, "transition": 3, "gamma": 1.0}
 
