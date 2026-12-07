@@ -43,12 +43,15 @@ async def test_pausing_leaves_the_bridge_not_yielded(hass: HomeAssistant, aiocli
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_a_late_verdict_does_not_unpause(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+@pytest.mark.parametrize("verdict", [Verdict.YIELD, Verdict.REENABLE])
+async def test_a_late_verdict_does_not_unpause(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, verdict: Verdict
+) -> None:
     """A watcher verdict landing after a pause leaves the bridge paused."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
     bridge.set_paused(True)
-    bridge._on_verdict(Verdict.YIELD)
+    bridge._on_verdict(verdict)
     assert bridge.mode is Mode.PAUSED
     assert await hass.config_entries.async_unload(entry.entry_id)
 

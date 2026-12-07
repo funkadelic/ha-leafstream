@@ -44,7 +44,7 @@ class Bridge:
     | Field          | Set by                                   | Cleared by                    |
     |----------------|------------------------------------------|-------------------------------|
     | mode PAUSED    | construction, Paused switch on           | resume (to LIVE)              |
-    | mode YIELDED   | watcher YIELD verdict while LIVE         | WLED idle (LIVE), pause       |
+    | mode YIELDED   | watcher YIELD verdict while not PAUSED   | idle, REENABLE verdict, pause |
     | pause_set      | first set_paused (the switch's restore)  | never                         |
     | _held          | a frame while PAUSED                     | resume, WLED idle             |
     | _recovering    | REENABLE verdict, a re-read cut short    | the next successful enable    |
@@ -111,7 +111,7 @@ class Bridge:
         self._idle.cancel()
         self._watcher.stop()
         self._recheck.stop()
-        self._pacer.stop()
+        self._pacer.stop()  # before the sender closes, so nothing sends on a closed endpoint
         self.status.stop()
         self._no_frames.stop()
         listener, self._listener = self._listener, None

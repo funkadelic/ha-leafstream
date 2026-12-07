@@ -23,9 +23,10 @@ class FrameSender:
         self._delta.reset()
 
     def send(self, rgb: bytes) -> None:
-        assert self.endpoint is not None  # the pacer stops before the sender closes
+        """Encode one frame and send its datagrams."""
+        assert self.endpoint is not None
         if self._lut is not None:
-            rgb = rgb.translate(self._lut)  # the held frame stays raw
+            rgb = rgb.translate(self._lut)  # a copy: the caller's frame stays raw
         if (encoded := self._delta.encode(rgb)) is None:
             return
         failed = sum(not self.endpoint.send(d) for d in build_datagrams(*encoded, transition=self._transition))
