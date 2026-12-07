@@ -26,7 +26,7 @@ async def test_error_counts_report_the_listener_and_sender_errors(
     for _ in range(2):
         bridge._listener._protocol.error_received(OSError("listener"))
     for _ in range(3):
-        bridge._sender._protocol.error_received(OSError("sender"))
+        bridge._egress.endpoint._protocol.error_received(OSError("sender"))
 
     counts = bridge.error_counts()
     assert (counts["udp_listener"], counts["udp_sender"]) == (2, 3)

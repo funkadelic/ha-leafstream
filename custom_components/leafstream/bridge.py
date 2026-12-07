@@ -8,11 +8,9 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from .client import NanoleafClient
-from .const import KEYFRAME_INTERVAL
 from .ddp import DdpAssembler
-from .delta import DeltaEncoder
+from .egress import FrameSender
 from .enabler import StreamEnabler
-from .frame import build_datagrams, gamma_lut
 from .idle import IDLE_TIMEOUT, IdleTimer
 from .issues import NoFramesWatch
 from .mapping import Mapper
@@ -63,17 +61,13 @@ class Bridge:
         self._host: str = entry.data[CONF_HOST]
         settings = Settings.from_entry(entry)
         self._port = settings.port
-        self._transition = settings.transition
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
-        self._frames_sent = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
-        self._lut = gamma_lut(settings.gamma)
         self._assembler = DdpAssembler(mapper.led_count, self._on_count_mismatch)
-        self._ids = mapper.ids()
-        self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
-        self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)
+        self._egress = FrameSender(mapper.ids(), settings.gamma, settings.transition, hass.loop.time)
+        self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
             hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
         )
@@ -83,7 +77,6 @@ class Bridge:
         self._recovering = False  # a reboot verdict or a re-read cut short: the next enable re-reads the LED count
         self._count_checked = False  # a WLED count mismatch re-read this session
         self._listener: UdpEndpoint | None = None
-        self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
         self.mode = Mode.PAUSED  # until the Paused switch's restored state says otherwise
@@ -99,15 +92,15 @@ class Bridge:
     @property
     def frames_sent(self) -> int:
         """How many frames went out to the controller; unchanged frames the delta encoder skips do not count."""
-        return self._frames_sent
+        return self._egress.frames_sent
 
     def error_counts(self) -> dict[str, int]:
         """Faults by cause since load; closed sockets read 0."""
-        return fault_counts(self._assembler.drops, self._listener, self._sender, self._enabler.failures)
+        return fault_counts(self._assembler.drops, self._listener, self._egress.endpoint, self._enabler.failures)
 
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
-        self._sender = await open_sender(self._host, NANOLEAF_UDP_PORT)
+        self._egress.endpoint = await open_sender(self._host, NANOLEAF_UDP_PORT)
         self._listener = await open_listener(self._port, self._on_datagram)
         self.status.start()
         self._no_frames.start()
@@ -122,7 +115,7 @@ class Bridge:
         self.status.stop()
         self._no_frames.stop()
         listener, self._listener = self._listener, None
-        sender, self._sender = self._sender, None
+        sender, self._egress.endpoint = self._egress.endpoint, None
         if listener is not None:
             await listener.close()
         if sender is not None:
@@ -157,7 +150,7 @@ class Bridge:
         """Go silent: nothing is sent and the next eligible frame re-arms with a fresh display PUT."""
         self._pacer.hold()
         self._enabler.reset()
-        self._delta.reset()
+        self._egress.reset()
         self._watcher.stop()
         if self._recheck.stop():
             self._recovering = True  # cut short: the next enable re-runs it
@@ -212,15 +205,3 @@ class Bridge:
         if held is not None and self._loop.time() - held[1] < HELD_MAX_AGE:
             self._pacer.submit(held[0])
             self._enabler.on_frame()
-
-    def _send(self, rgb: bytes) -> None:
-        assert self._sender is not None  # the pacer stops before the sender closes
-        if self._lut is not None:
-            rgb = rgb.translate(self._lut)  # the held frame stays raw
-        if (encoded := self._delta.encode(rgb)) is None:
-            return
-        failed = sum(not self._sender.send(d) for d in build_datagrams(*encoded, transition=self._transition))
-        if failed:  # sum() sends every datagram; a frame counts only when all left
-            self._delta.reset()  # the next frame goes out in full, so the lost LEDs do not stay stale
-            return
-        self._frames_sent += 1

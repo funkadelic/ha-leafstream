@@ -13,7 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
-from custom_components.leafstream import bridge, settings
+from custom_components.leafstream import bridge, egress, settings
 from custom_components.leafstream.const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, MAX_FPS_MAX
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
@@ -136,7 +136,7 @@ async def test_changed_puck_goes_out_alone_between_keyframes(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """After a full frame only the changed puck is sent, and an identical frame sends nothing."""
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock)
     port = entry.data[CONF_PORT]
 
@@ -154,7 +154,7 @@ async def test_zero_keyframe_interval_sends_every_frame_in_full(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With the keyframe interval at 0 each send is the whole frame."""
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 0)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 0)
     entry = await load(hass, aioclient_mock)
     port = entry.data[CONF_PORT]
 
@@ -170,7 +170,7 @@ async def test_idle_release_restarts_with_a_full_frame(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The first frame after the idle release is whole, even when it equals the last one sent."""
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.1)
     entry = await load(hass, aioclient_mock)
     port = entry.data[CONF_PORT]
@@ -188,7 +188,7 @@ async def test_resume_restarts_with_a_full_frame(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The first frame after pause then resume is whole, even when it equals the last one sent."""
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock)
     port = entry.data[CONF_PORT]
 
@@ -206,7 +206,7 @@ async def test_dropped_frame_never_becomes_the_diff_base(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A frame the pacer replaces is never sent, so the next delta is measured against the last one sent."""
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock, max_fps=5)
     port = entry.data[CONF_PORT]
 

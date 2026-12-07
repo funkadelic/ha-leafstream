@@ -15,7 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
-from custom_components.leafstream import bridge, watcher
+from custom_components.leafstream import bridge, egress, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.idle import IDLE_TIMEOUT
@@ -219,7 +219,7 @@ def polls(aioclient_mock: AiohttpClientMocker) -> int:
 @pytest.fixture
 def fast(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
-    monkeypatch.setattr(bridge, "KEYFRAME_INTERVAL", 60)
+    monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
 
 
 FRAME, FULL = ddp(RED, GREEN, BLUE), ext((0, RED), (1, GREEN), (2, BLUE))
