@@ -1,4 +1,4 @@
-"""DEBUG-level sweep: every HTTP error path, fed errors whose text carries the token URL, logs no token."""
+"""Every HTTP error path, fed errors whose text carries the token URL, logs no token and chains none."""
 
 import asyncio
 import logging
@@ -33,7 +33,7 @@ def timeout() -> TimeoutError:
 
 
 def assert_chain_clean(err: BaseException) -> None:
-    """No token in the error or anything chained to it, suppressed context included."""
+    """No token in the error or anything reachable from it: chain, suppressed context, notes, group members."""
     seen: set[int] = set()
     stack: list[BaseException | None] = [err]
     while stack:
@@ -43,21 +43,25 @@ def assert_chain_clean(err: BaseException) -> None:
         seen.add(id(e))
         assert TOKEN not in str(e)
         assert TOKEN not in repr(e)
+        assert TOKEN not in repr(vars(e))
+        assert not any(TOKEN in str(note) for note in getattr(e, "__notes__", ()))
         stack += [e.__cause__, e.__context__]
+        if isinstance(e, BaseExceptionGroup):
+            stack += e.exceptions
 
 
 @pytest.fixture
 def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
-    """Errors raised out of setup and the flows' probe, which HA catches before anything logs them."""
+    """Errors raised out of setup and the flows' probe; the flows catch probe errors without logging them."""
     errors: list[BaseException] = []
 
     def capture(module: Any, name: str) -> None:
         original = getattr(module, name)
 
-        async def wrapper(*args: Any) -> Any:
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
-                return await original(*args)
-            except Exception as err:
+                return await original(*args, **kwargs)
+            except BaseException as err:
                 errors.append(err)
                 raise
 
