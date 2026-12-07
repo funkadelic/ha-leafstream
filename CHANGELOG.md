@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1](https://github.com/funkadelic/ha-leafstream/compare/v0.3.0...v0.3.1) (2026-12-07)
+
+
+### Fixed
+
+* keep the token out of unexpected request errors ([#17](https://github.com/funkadelic/ha-leafstream/issues/17)) ([ffd74d1](https://github.com/funkadelic/ha-leafstream/commit/ffd74d1eb85e08f12ce529c6773aed6813ff1c1e))
+
+
+### Other Changes
+
+* explain the technical terms in the README in plain language ([#18](https://github.com/funkadelic/ha-leafstream/issues/18)) ([30bc94c](https://github.com/funkadelic/ha-leafstream/commit/30bc94c287888b28339d0f0f164438b7031dd10a))
+
 ## [0.3.0](https://github.com/funkadelic/ha-leafstream/compare/v0.2.1...v0.3.0) (2026-12-07)
 
 
