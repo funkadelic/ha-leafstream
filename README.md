@@ -3,13 +3,13 @@
 
 <picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/hero.png" alt="Leafstream"></picture>
 
-Drive Nanoleaf Essentials lights from WLED, with every puck lit on its own. Leafstream sends WLED's output to the lights through Nanoleaf's streaming API, so nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
+Leafstream is a software bridge between WLED and Nanoleaf Essentials lights. It translates WLED's output into Nanoleaf's streaming format, so WLED effects play on the lights with every puck (each individual light) lit on its own, and nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
 ## What it does
 
-[WLED](https://kno.wled.ge/) is free lighting firmware with over 100 effects. Install it on an ESP32, a small Wi-Fi board that costs a few dollars, using the [WLED web installer](https://install.wled.me). No LEDs need to be attached: WLED sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck (each individual light) on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
+[WLED](https://kno.wled.ge/) is free lighting firmware with over 100 effects. Install it on an ESP32, a small Wi-Fi board that costs a few dollars, using the [WLED web installer](https://install.wled.me). No LEDs need to be attached: WLED sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
 
 DDP (Distributed Display Protocol) is a simple way to send pixel colors to another device on your network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what Leafstream listens for.
 
