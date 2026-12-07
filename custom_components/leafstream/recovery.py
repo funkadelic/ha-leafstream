@@ -1,4 +1,4 @@
-"""After a reboot recovery, re-read the LED count; a change two spaced reads agree on reloads the entry."""
+"""After a reboot recovery or a WLED count mismatch, re-read the LED count; two agreeing new reads reload the entry."""
 
 import asyncio
 import logging

@@ -47,7 +47,8 @@ class Bridge:
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._lut = gamma_lut(settings.gamma)
-        self._assembler = DdpAssembler(mapper.led_count)
+        # Lights added since setup: re-read the count rather than clip WLED's frames.
+        self._assembler = DdpAssembler(mapper.led_count, lambda: self._recheck.start(self._led_count))
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)

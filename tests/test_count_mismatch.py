@@ -1,0 +1,62 @@
+"""Tests for re-reading the LED count when WLED sends a different one."""
+
+from collections.abc import Iterator
+from unittest.mock import Mock, patch
+
+import pytest
+from homeassistant.const import CONF_PORT
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.leafstream import recovery
+
+from .conftest import calls
+from .test_bridge import BLUE, GREEN, RED, ddp, load, send_ddp
+from .test_switch import settle
+from .test_watcher import script
+
+SIX = ddp(RED, GREEN, BLUE, RED, GREEN, BLUE)
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+
+@pytest.fixture(autouse=True)
+def fast(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(recovery, "LENGTH_RECHECK_DELAY", 0.02)
+
+
+@pytest.fixture
+def reload(hass: HomeAssistant) -> Iterator[Mock]:
+    with patch.object(hass.config_entries, "async_schedule_reload") as mock:
+        yield mock
+
+
+async def test_lights_added_since_setup_reload_the_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock
+) -> None:
+    """WLED sending more LEDs than were counted at setup re-reads /length, and a new count reloads."""
+    script(aioclient_mock, "/length", [{"numLEDs": 3}, {"numLEDs": 6}])
+    entry = await load(hass, aioclient_mock)
+
+    await send_ddp(entry.data[CONF_PORT], SIX)
+    await settle(hass)
+
+    reload.assert_called_once_with(entry.entry_id)
+    assert calls(aioclient_mock, "GET", "/length") == 3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_true_mismatch_reads_once_and_keeps_the_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """When the controller still has its count, one re-read confirms it and the warning names WLED's fix."""
+    entry = await load(hass, aioclient_mock)
+
+    for _ in range(2):
+        await send_ddp(entry.data[CONF_PORT], SIX)
+        await settle(hass)
+
+    reload.assert_not_called()
+    assert calls(aioclient_mock, "GET", "/length") == 2
+    assert "set WLED's LED count to 3" in caplog.text
+    assert await hass.config_entries.async_unload(entry.entry_id)

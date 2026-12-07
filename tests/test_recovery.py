@@ -175,8 +175,8 @@ async def test_changed_count_reloads_once_and_the_sticky_count_does_not_loop(
         selects[:] = [aiohttp.ClientError(), {"select": SCENE}, {"select": ""}]
         await recover(hass, entry)
         await settle(hass)
-        # Setup, two re-check reads, the reload's setup, and the second recovery's single read.
-        assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/length")) == (1, 5)
+        # Setup, two re-check reads, the reload's setup, one read for WLED's 3-LED frames, and the second recovery's.
+        assert (reload_spy.call_count, calls(aioclient_mock, "GET", "/length")) == (1, 6)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

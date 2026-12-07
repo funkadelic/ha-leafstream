@@ -3,6 +3,7 @@
 import logging
 import struct
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
@@ -78,8 +79,9 @@ def parse(data: bytes) -> DdpPacket | DropReason:
 class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
-    def __init__(self, led_count: int) -> None:
-        """Allocate a buffer of led_count * 3 bytes, kept across frames."""
+    def __init__(self, led_count: int, on_mismatch: Callable[[], None] = lambda: None) -> None:
+        """Allocate a buffer of led_count * 3 bytes, kept across frames; on_mismatch runs with the one warning."""
+        self._on_mismatch = on_mismatch
         self._buffer = bytearray(led_count * 3)
         self._extent = 0
         self._warned = False
@@ -118,8 +120,11 @@ class DdpAssembler:
         self._warned = True
         fate = "clipped" if wled_leds > self.led_count else "padded with black"
         _LOGGER.warning(
-            "WLED sends %d LEDs but the controller has %d: the difference is %s",
+            "WLED sends %d LEDs but the controller has %d: the difference is %s. "
+            "If the controller's count is right, set WLED's LED count to %d",
             wled_leds,
             self.led_count,
             fate,
+            self.led_count,
         )
+        self._on_mismatch()
