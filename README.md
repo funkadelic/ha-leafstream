@@ -45,10 +45,11 @@ Leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Es
 
 ## Install
 
-1. Install [HACS](https://hacs.xyz) and use Home Assistant 2026.9.0 or newer.
-2. Select the HACS button at the top of this page, or in HACS open the three-dot menu and choose **Custom repositories**. Enter `https://github.com/funkadelic/ha-leafstream`, pick the type **Integration** and select **Add**.
-3. Search HACS for **Leafstream**, open it and select **Download**.
-4. Restart Home Assistant, then continue with [Set up](#set-up).
+Leafstream needs Home Assistant 2026.9.0 or newer. It is not in the Marketplace catalog yet, so you add it from its GitHub link.
+
+1. On Home Assistant 2026.11 and later, go to **Settings > Marketplace**, select **Add from link**, enter `https://github.com/funkadelic/ha-leafstream` and select **Add**. The first time you add a link, the Marketplace asks you to connect a GitHub account. Open **Leafstream** and select **Install**. Setup usually opens right away; restart Home Assistant only if it asks.
+2. On older versions, HACS must already be installed (see [hacs.xyz](https://hacs.xyz)). Select the HACS button at the top of this page, or in HACS open the three-dot menu and choose **Custom repositories**. Enter the same link, pick the type **Integration** and select **Add**. Search HACS for **Leafstream**, select **Download** and restart Home Assistant.
+3. Continue with [Set up](#set-up).
 
 ## Set up
 
@@ -140,7 +141,7 @@ To download diagnostics, open the integration under **Settings > Devices & servi
 ## Remove
 
 1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees the DDP port and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
-2. In HACS, open Leafstream, choose **Remove** from its menu and restart Home Assistant.
+2. Uninstall it from **Settings > Marketplace**: open Leafstream, then choose **Uninstall** from its three-dot menu. On older versions, open Leafstream in HACS, choose **Remove** from its menu and restart Home Assistant.
 3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.
 
 ## Contributing
