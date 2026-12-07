@@ -65,6 +65,12 @@ Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sens
 
 After you add strings, raise WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once per WLED session and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
 
+## Network security
+
+Leafstream listens for DDP on every network interface of the Home Assistant host. DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit the DDP port to WLED in your firewall.
+
+The Nanoleaf local API uses plain HTTP. The token goes across your network unencrypted with each request, so keep the controller on a network you trust.
+
 ## Options
 
 Open the integration's **Configure** screen to change:
