@@ -67,7 +67,7 @@ After you add strings, raise WLED's LED count to match. When WLED's count differ
 
 ## Network security
 
-Leafstream listens for DDP on every network interface of the Home Assistant host. DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit the DDP port to WLED in your firewall.
+Leafstream listens for DDP on every IPv4 interface of the Home Assistant host. DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit the DDP port to WLED in your firewall.
 
 The Nanoleaf local API uses plain HTTP. The token goes across your network unencrypted with each request, so keep the controller on a network you trust.
 

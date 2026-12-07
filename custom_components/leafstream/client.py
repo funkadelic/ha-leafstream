@@ -1,10 +1,13 @@
 """HTTP client for the Nanoleaf controller's local API."""
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from typing import Any, Final
 
 import aiohttp
+
+_LOGGER = logging.getLogger(__name__)
 
 HTTP_PORT: Final = 16021
 REQUEST_TIMEOUT: Final = 2.0
@@ -119,5 +122,6 @@ class NanoleafClient:
             raise
         except TimeoutError, aiohttp.ClientError:
             raise ConnectError("controller unreachable") from None
-        except Exception:  # anything else may also carry the URL
+        except Exception as err:  # anything else may also carry the URL, so only its type is logged
+            _LOGGER.debug("Nanoleaf request failed with %s", type(err).__name__)
             raise ConnectError(_UNEXPECTED) from None

@@ -101,6 +101,7 @@ async def test_a_401_after_the_request_suspends_still_reloads(
         return AiohttpClientMockResponse(method, url, status=401)
 
     aioclient_mock.clear_requests()
+    # Registered before register_controller, so this answer wins over its GET of the same path.
     aioclient_mock.get(f"{base_url(LOCAL)}{'/length' if reader == 'recheck' else '/'}", side_effect=answer)
     register_controller(aioclient_mock, LOCAL)
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
