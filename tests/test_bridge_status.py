@@ -35,6 +35,7 @@ async def test_pausing_leaves_the_bridge_not_yielded(hass: HomeAssistant, aiocli
     """A pause clears a yield rather than setting one."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
+    bridge.yielded = True  # a yield the pause must clear
     bridge.set_paused(True)
     assert bridge.yielded is False
     assert await hass.config_entries.async_unload(entry.entry_id)

@@ -31,10 +31,10 @@ async def test_a_lone_sensor_refreshes_on_the_one_second_tick(hass: HomeAssistan
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         entity_id = sensor_id(hass, "frames_per_second")
-        entry.runtime_data.bridge._frames_sent = 10
+        entry.runtime_data.bridge._frames_sent = 5
         clock[0] = 3.0
 
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
         await hass.async_block_till_done()
-        assert hass.states.get(entity_id).state == "3.3"
+        assert hass.states.get(entity_id).state == "1.7"  # 1.67 rounds up; truncation would give 1.6
         assert await hass.config_entries.async_unload(entry.entry_id)

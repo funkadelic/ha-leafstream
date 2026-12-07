@@ -20,7 +20,7 @@ NEW_TOKEN = "new-token-9876543210"
 
 @pytest.fixture(autouse=True)
 def no_sockets() -> Iterator[None]:
-    """Reloads set up without binding the DDP port."""
+    """Entries set up in these tests never bind the DDP port."""
     with patch("custom_components.leafstream.Bridge.async_start"):
         yield
 
@@ -64,6 +64,7 @@ async def test_port_in_use_keeps_what_was_typed(hass: HomeAssistant, aioclient_m
     with patch("custom_components.leafstream.config_flow.port_free", taken):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PORT: 4049, CONF_MAX_FPS: 15})
 
+    taken.assert_awaited_once_with(4049)
     assert result["errors"] == {CONF_PORT: "port_in_use"}
     assert _suggested(result) == {CONF_PORT: 4049, CONF_MAX_FPS: 15}
 

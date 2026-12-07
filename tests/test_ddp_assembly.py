@@ -19,5 +19,6 @@ def test_a_partial_trailing_led_does_not_warn(caplog: pytest.LogCaptureFixture) 
     """Seven bytes still floor to the controller's two LEDs."""
     assembler = DdpAssembler(2)
     with caplog.at_level(logging.WARNING):
-        assembler.feed(pkt(b"\x01" * 7))
+        frame = assembler.feed(pkt(b"\x01" * 7))
+    assert frame == b"\x01" * 6
     assert not caplog.records
