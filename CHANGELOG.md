@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/funkadelic/ha-leafstream/compare/v0.2.1...v0.3.0) (2026-12-07)
+
+
+### Added
+
+* add an LED count sensor and re-read the count after lights are added ([#15](https://github.com/funkadelic/ha-leafstream/issues/15)) ([43e3e4c](https://github.com/funkadelic/ha-leafstream/commit/43e3e4cd06ddcb61f8ebbfa396839f98b54ccd89))
+
+
+### Other Changes
+
+* add mutmut mutation testing and a contributing guide ([#13](https://github.com/funkadelic/ha-leafstream/issues/13)) ([70202e7](https://github.com/funkadelic/ha-leafstream/commit/70202e75c06315ca834df21fd1a4634bf26ff87b))
+
 ## [0.2.1](https://github.com/funkadelic/ha-leafstream/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
