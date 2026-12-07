@@ -115,7 +115,9 @@ class NanoleafClient:
                 if not 200 <= resp.status < 300:
                     raise ConnectError(f"controller answered HTTP {resp.status}") from None
                 return await resp.json(content_type=None) if parse else None
+        except NanoleafError:
+            raise
         except TimeoutError, aiohttp.ClientError:
             raise ConnectError("controller unreachable") from None
-        except ValueError:
+        except Exception:  # anything else may also carry the URL
             raise ConnectError(_UNEXPECTED) from None
