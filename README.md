@@ -22,7 +22,20 @@ DDP (Distributed Display Protocol) is a simple way to send pixel colors to anoth
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
-These other Nanoleaf Essentials models are untested: NL71K1, NL71K2, NL72K1, NL72K3, NL72K4, NL72K6, NL73K1 and NL75K1. Setup accepts them and writes a warning to the log. They are driven the same way, one WLED LED per light. A model Leafstream does not recognize is also accepted with a warning.
+These other Nanoleaf Essentials models are untested. Setup accepts them and writes a warning to the log. They are driven the same way, one WLED LED per light. A model Leafstream does not recognize is also accepted with a warning.
+
+| Product | Model |
+| --- | --- |
+| Holiday String Lights (2023) | NL71K1 |
+| Holiday String Lights (2024) | NL71K2 |
+| Indoor HD Lightstrip | NL72K1 |
+| Indoor Lightstrip | NL72K3 |
+| Floor Lamp | NL72K4 |
+| Rope Lights | NL72K6 |
+| Outdoor String Lights | NL73K1 |
+| WiFi A19 bulb | NL75K1 |
+
+These devices need controller firmware newer than 3.0.10. Update the controller in the Nanoleaf app before setting up Leafstream.
 
 Nanoleaf panel products are refused at setup. These are Light Panels, Shapes, Canvas, Elements and Lines. So is any controller with model number NL22, NL29, NL42, NL45, NL47, NL48, NL52, NL55, NL59 or NL69, or that reports a panel layout.
 
