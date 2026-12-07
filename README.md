@@ -26,6 +26,8 @@ These other Nanoleaf Essentials models are untested: NL71K1, NL71K2, NL72K1, NL7
 
 Nanoleaf panel products are refused at setup. These are Light Panels, Shapes, Canvas, Elements and Lines. So is any controller with model number NL22, NL29, NL42, NL45, NL47, NL48, NL52, NL55, NL59 or NL69, or that reports a panel layout.
 
+Leafstream drives only the color (RGB) LEDs in each puck. Nanoleaf's streaming API has no way to drive the pucks' separate warm white and cool white LEDs, so effects show white by mixing red, green and blue. For true white light, use the Nanoleaf app or the built-in Nanoleaf integration while Leafstream is paused or WLED is idle.
+
 Leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Essentials devices cannot be used.
 
 ## Install
@@ -58,7 +60,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 ## WLED setup
 
-1. In WLED, add an LED output of type **DDP RGB (Network)**.
+1. In WLED, add an LED output of type **DDP RGB (Network)**. Leafstream does not accept the RGBW type.
 2. Point it at Home Assistant's IP address and the DDP port from setup.
 3. Set its LED count to the number of pucks on the Nanoleaf controller.
 4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
