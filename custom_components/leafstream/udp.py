@@ -9,6 +9,7 @@ from typing import Final
 _LOGGER = logging.getLogger(__name__)
 
 LISTEN_HOST: Final = "0.0.0.0"  # WLED is another host on the LAN.
+CLOSE_TIMEOUT: Final = 1.0
 
 type DatagramHandler = Callable[[bytes, tuple[str, int]], None]
 
@@ -72,12 +73,12 @@ class UdpEndpoint:
         return True
 
     async def close(self) -> None:
-        """Close the transport and wait up to 1 s for the socket to be released."""
+        """Close the transport and wait up to CLOSE_TIMEOUT for the socket to be released."""
         if self._protocol.closed.done():
             return
         self._transport.close()
         with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(asyncio.shield(self._protocol.closed), 1.0)
+            await asyncio.wait_for(asyncio.shield(self._protocol.closed), CLOSE_TIMEOUT)
 
 
 async def open_listener(port: int, on_datagram: DatagramHandler) -> UdpEndpoint:

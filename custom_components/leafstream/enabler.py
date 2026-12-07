@@ -86,7 +86,8 @@ class StreamEnabler:
         except ConnectError:
             self.failures += 1
             self._next_at = self._next_attempt(self._clock())
-            _LOGGER.log(logging.DEBUG if self._failing else logging.WARNING, "Could not turn on Nanoleaf streaming; will retry")
+            level = logging.DEBUG if self._failing else logging.WARNING  # warn once per failing streak
+            _LOGGER.log(level, "Could not turn on Nanoleaf streaming; will retry")
             self._failing = True
         else:
             if self._failing:

@@ -64,8 +64,8 @@ also_copy = [
 ]
 # Mutated code runs from mutants/, so coverage and its 100% gate stay off.
 pytest_add_cli_args = ["--no-cov"]
-# Mutated log calls test only log text. mutmut keeps old mutants, so delete
-# mutants/ after editing this.
+# Skips each line holding a log call; the continuation lines of a multi-line call are
+# still mutated. mutmut keeps old mutants, so delete mutants/ after editing this.
 do_not_mutate_patterns = ['_LOGGER\.']
 # The default 15x lets a mutant that breaks a loop run for a minute before mutmut stops it.
 timeout_multiplier = 5.0
