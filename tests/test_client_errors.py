@@ -41,8 +41,9 @@ async def test_request_errors_carry_their_fixed_message(
     """Each failure maps to one fixed, token-free message."""
     aioclient_mock.get(f"{base_url()}/length", **mock_kwargs)
 
+    client = _client(hass)
     with pytest.raises(error) as excinfo:
-        await _client(hass).get_length()
+        await client.get_length()
 
     assert str(excinfo.value) == message
 
@@ -58,9 +59,10 @@ async def test_a_silent_controller_times_out_as_unreachable(
 
     aioclient_mock.get(f"{base_url()}/length", side_effect=never_answers)
 
+    client = _client(hass)
     async with asyncio.timeout(1):
         with pytest.raises(ConnectError, match=r"^controller unreachable$"):
-            await _client(hass).get_length()
+            await client.get_length()
 
 
 async def test_requests_never_follow_redirects(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

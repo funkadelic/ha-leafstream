@@ -64,7 +64,7 @@ mutmut copies only the integration, the tests and the files in `also_copy` under
 
 ## Code rules
 
-- Keep files to about 200 lines. Split early.
+- Keep integration modules under `custom_components/leafstream/` to about 200 lines. Split early.
 - No blocking I/O in the event loop. ruff's `ASYNC` rules catch the common cases.
 - Log with a module-level `_LOGGER` and lazy `%s` formatting. Never log the token.
 
