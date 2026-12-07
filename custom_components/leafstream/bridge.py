@@ -47,8 +47,7 @@ class Bridge:
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._lut = gamma_lut(settings.gamma)
-        # Lights added since setup: re-read the count rather than clip WLED's frames.
-        self._assembler = DdpAssembler(mapper.led_count, lambda: self._recheck.start(self._led_count))
+        self._assembler = DdpAssembler(mapper.led_count, self._on_count_mismatch)
         self._ids = mapper.ids()
         self._delta = DeltaEncoder(self._ids, KEYFRAME_INTERVAL, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._send, settings.max_fps)
@@ -59,6 +58,7 @@ class Bridge:
         self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
         self._led_count = mapper.led_count
         self._recovering = False  # a reboot verdict: the next enable re-reads the LED count
+        self._count_checked = False  # a WLED count mismatch re-read this session
         self._listener: UdpEndpoint | None = None
         self._sender: UdpEndpoint | None = None
         self._loop = hass.loop
@@ -157,8 +157,15 @@ class Bridge:
         self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
 
+    def _on_count_mismatch(self) -> None:
+        """Lights added since setup: re-read the count once per WLED session rather than clip its frames."""
+        if not self._count_checked:
+            self._count_checked = True
+            self._recheck.start(self._led_count)
+
     def _on_idle(self) -> None:
         self.yielded = False
+        self._count_checked = False
         self._release()
         self._held = None
 

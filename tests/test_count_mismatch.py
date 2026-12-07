@@ -60,3 +60,22 @@ async def test_a_true_mismatch_reads_once_and_keeps_the_entry(
     assert calls(aioclient_mock, "GET", "/length") == 2
     assert "set WLED's LED count to 3" in caplog.text
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_count_is_re_read_once_per_wled_session(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock
+) -> None:
+    """Mismatched frames re-read once; after WLED idles, the next session re-reads again."""
+    entry = await load(hass, aioclient_mock)
+    for _ in range(2):
+        await send_ddp(entry.data[CONF_PORT], SIX)
+        await settle(hass)
+    assert calls(aioclient_mock, "GET", "/length") == 2
+
+    entry.runtime_data.bridge._on_idle()
+    await send_ddp(entry.data[CONF_PORT], SIX)
+    await settle(hass)
+
+    assert calls(aioclient_mock, "GET", "/length") == 3
+    reload.assert_not_called()
+    assert await hass.config_entries.async_unload(entry.entry_id)

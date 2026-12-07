@@ -38,7 +38,9 @@ class LengthRecheck:
         self._reloaded = False
 
     def start(self, expected: int) -> None:
-        """Read the count now, comparing it with the one the bridge was built for."""
+        """Read the count now, comparing it with the one the bridge was built for; a check already running wins."""
+        if self._handle is not None or (self._task is not None and not self._task.done()):
+            return
         self._spawn(self._first(expected))
 
     def stop(self) -> bool:

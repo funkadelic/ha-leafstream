@@ -51,6 +51,20 @@ async def run(hass: HomeAssistant, clock: FakeClock, check: LengthRecheck, expec
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+async def test_a_second_start_while_a_check_runs_is_ignored(hass: HomeAssistant, reload: Mock) -> None:
+    """Two triggers at once share one check: the pending second read is not orphaned by a restart."""
+    clock, client, _rejected, check = make(hass, [90, 90])
+    check.start(10)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    check.start(10)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (client.get_length.await_count, len(clock.calls)) == (1, 1)
+    clock.advance_to(clock.now + LENGTH_RECHECK_DELAY)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.get_length.await_count == 2
+    reload.assert_called_once()
+
+
 async def test_expected_count_reads_once(hass: HomeAssistant, reload: Mock) -> None:
     clock, client, _rejected, check = make(hass, [10])
     await run(hass, clock, check)

@@ -80,7 +80,7 @@ class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
     def __init__(self, led_count: int, on_mismatch: Callable[[], None] = lambda: None) -> None:
-        """Allocate a buffer of led_count * 3 bytes, kept across frames; on_mismatch runs with the one warning."""
+        """Allocate a buffer of led_count * 3 bytes, kept across frames; on_mismatch runs on every mismatched frame."""
         self._on_mismatch = on_mismatch
         self._buffer = bytearray(led_count * 3)
         self._extent = 0
@@ -115,7 +115,10 @@ class DdpAssembler:
     def _check_led_count(self) -> None:
         """Warn once when WLED's LED count differs from the controller's."""
         wled_leds, self._extent = self._extent // 3, 0
-        if self._warned or not wled_leds or wled_leds == self.led_count:
+        if not wled_leds or wled_leds == self.led_count:
+            return
+        self._on_mismatch()
+        if self._warned:
             return
         self._warned = True
         fate = "clipped" if wled_leds > self.led_count else "padded with black"
@@ -127,4 +130,3 @@ class DdpAssembler:
             fate,
             self.led_count,
         )
-        self._on_mismatch()
