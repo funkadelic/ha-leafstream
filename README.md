@@ -45,10 +45,12 @@ Leafstream needs the controller's Wi-Fi API, so Thread-only or Bluetooth-only Es
 
 ## Install
 
-Leafstream needs Home Assistant 2026.9.0 or newer. It is not in the Marketplace catalog yet, so you add it from its GitHub link.
+Leafstream needs Home Assistant 2026.9.0 or newer. The easiest way to add it is the **Open your Home Assistant instance** button at the top of this page. It opens Leafstream in the Marketplace, or in HACS before Home Assistant 2026.11. Select **Install** (**Download** in HACS), then continue with [Set up](#set-up). The Marketplace usually opens setup right away and asks for a restart only if one is needed; HACS needs a restart first.
 
-1. On Home Assistant 2026.11 and later, go to **Settings > Marketplace**, select **Add from link**, enter `https://github.com/funkadelic/ha-leafstream` and select **Add**. Adding a repository this way needs a GitHub account; if GitHub is not connected yet, the Marketplace asks you to connect it. Open **Leafstream** and select **Install**. Setup usually opens right away; restart Home Assistant only if it asks.
-2. On older versions, HACS must already be installed (see [hacs.xyz](https://hacs.xyz)). Select the HACS button at the top of this page, or in HACS open the three-dot menu and choose **Custom repositories**. Enter the same link, pick the type **Integration** and select **Add**. Search HACS for **Leafstream**, select **Download** and restart Home Assistant.
+To add Leafstream by hand instead:
+
+1. On Home Assistant 2026.11 and later, go to **Settings > Marketplace**, select **Add from link**, enter `https://github.com/funkadelic/ha-leafstream` and select **Add**. Adding a repository this way needs a GitHub account; if GitHub is not connected yet, the Marketplace asks you to connect it. Open **Leafstream** and select **Install**.
+2. On older versions, HACS must already be installed (see [hacs.xyz](https://hacs.xyz)). In HACS, open the three-dot menu and choose **Custom repositories**. Enter the same link, pick the type **Integration** and select **Add**. Search HACS for **Leafstream**, select **Download** and restart Home Assistant.
 3. Continue with [Set up](#set-up).
 
 ## Set up
