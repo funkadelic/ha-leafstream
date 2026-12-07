@@ -8,9 +8,9 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
-from custom_components.leafstream import watcher
+from custom_components.leafstream import status, watcher
 
-from .conftest import GOLDEN_DDP, LOCAL, base_url, calls
+from .conftest import GOLDEN_DDP, LOCAL, base_url, calls, register_controller, until
 from .test_bridge import arrives, load, receiver
 
 __all__ = ["receiver"]
@@ -82,6 +82,35 @@ async def test_pause_during_the_rejection_hand_off_reloads(hass: HomeAssistant, 
         close_gate.set()
         await hass.async_block_till_done(wait_background_tasks=True)
 
+    reload.assert_called_once_with(entry.entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("reader", ["poll", "probe", "recheck"])
+async def test_a_401_after_the_request_suspends_still_reloads(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, reader: str
+) -> None:
+    """The stop inside the rejection hand-off must not cancel the reader's own task before the reload is scheduled."""
+    monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
+    monkeypatch.setattr(status, "PROBE_INTERVAL", 0.05 if reader == "probe" else 60)
+    entry = await load(hass, aioclient_mock)
+    b = entry.runtime_data.bridge
+
+    async def answer(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
+        await asyncio.sleep(0)  # a real request suspends, so the reader's task handle is set by now
+        return AiohttpClientMockResponse(method, url, status=401)
+
+    aioclient_mock.clear_requests()
+    # Registered before register_controller, so this answer wins over its GET of the same path.
+    aioclient_mock.get(f"{base_url(LOCAL)}{'/length' if reader == 'recheck' else '/'}", side_effect=answer)
+    register_controller(aioclient_mock, LOCAL)
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        if reader == "poll":
+            b._on_datagram(GOLDEN_DDP, ADDR)
+        elif reader == "recheck":
+            b._recheck.start(b._led_count + 1)
+        await until(lambda: reload.call_count)
+        await hass.async_block_till_done(wait_background_tasks=True)
     reload.assert_called_once_with(entry.entry_id)
     assert await hass.config_entries.async_unload(entry.entry_id)
 

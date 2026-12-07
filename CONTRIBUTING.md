@@ -49,6 +49,7 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 
 - Use the `pytest-homeassistant` fixtures and real `homeassistant` imports. Don't hand-mock Home Assistant classes.
 - Mock HTTP with `aioclient_mock`. Sockets are blocked; a test that needs loopback UDP uses the `socket_enabled` fixture.
+- `aioclient_mock` answers without waiting, and Home Assistant starts background tasks at once, so a mocked request can finish before the code stores its task handle. A test of stop or cancel order needs a `side_effect` that runs `await asyncio.sleep(0)` before it answers, or the test passes with the guard removed.
 - Don't mutate a list that comes from `pytest.mark.parametrize`. mutmut reruns the suite in one process, so the second run sees the mutated list.
 
 CI doesn't run mutation testing. Run it by hand from the activated venv, since mutmut calls `mypy` by name. Leave out the module pattern to run the whole integration:

@@ -9,7 +9,7 @@ Drive Nanoleaf Essentials lights from WLED, with every puck lit on its own. Leaf
 
 ## What it does
 
-A WLED instance on an ESP32 with no LEDs attached sends its output over DDP to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
+A WLED instance on an ESP32 with no LEDs attached sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
 
 DDP (Distributed Display Protocol) is a small UDP protocol for sending pixel colors over a network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what Leafstream listens for.
 
@@ -64,6 +64,12 @@ The reply holds the token as `{"auth_token": "..."}`.
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive.
 
 After you add strings, raise WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once per WLED session and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
+
+## Network security
+
+Leafstream listens for DDP on every IPv4 interface of the Home Assistant host. DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit the DDP port to WLED in your firewall.
+
+The Nanoleaf local API uses plain HTTP. The token goes across your network unencrypted with each request, so keep the controller on a network you trust.
 
 ## Options
 

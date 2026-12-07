@@ -61,6 +61,7 @@ async def test_get_info_maps_optional_fields(hass: HomeAssistant, aioclient_mock
         ({"status": 500}, ConnectError),
         ({"exc": TimeoutError()}, ConnectError),
         ({"exc": aiohttp.ClientError(f"{base_url()}/boom")}, ConnectError),
+        ({"exc": RuntimeError(f"{base_url()}/boom")}, ConnectError),
         ({"text": "not json"}, ConnectError),
         ({"json": ["not", "a", "dict"]}, ConnectError),
     ],
