@@ -128,13 +128,11 @@
         "data": {
           "max_fps": "Maximum frames per second",
           "transition": "Transition (tenths of a second)",
-          "gamma": "Gamma",
           "source_ip": "WLED source IP"
         },
         "data_description": {
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
           "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20.",
-          "gamma": "Color correction curve, from 1.0 to 3.0. 1.0 leaves colors unchanged; keep it at 1.0 if WLED already applies gamma.",
           "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender."
         }
       }

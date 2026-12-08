@@ -9,14 +9,12 @@ from homeassistant.core import callback
 
 from . import const
 from .const import (
-    CONF_GAMMA,
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
-    DEFAULT_GAMMA,
     DEFAULT_TRANSITION,
     DOMAIN,
 )
@@ -96,7 +94,6 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
                     options={
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: DEFAULT_TRANSITION,
-                        CONF_GAMMA: DEFAULT_GAMMA,
                     },
                 )
             errors["base"] = "port_in_use"

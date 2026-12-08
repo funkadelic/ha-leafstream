@@ -14,14 +14,12 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import (
-    CONF_GAMMA,
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
     CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
-    DEFAULT_GAMMA,
     DEFAULT_MAX_FPS,
     DEFAULT_TRANSITION,
     DOMAIN,
@@ -93,7 +91,6 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
     assert result["options"] == {
         CONF_MAX_FPS: 20,
         CONF_TRANSITION: DEFAULT_TRANSITION,
-        CONF_GAMMA: DEFAULT_GAMMA,
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED

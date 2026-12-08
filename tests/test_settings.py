@@ -21,7 +21,7 @@ def settings(data: dict[str, Any] | None = None, options: dict[str, Any] | None 
 
 
 def test_defaults_when_nothing_is_stored() -> None:
-    assert settings() == Settings(4048, 45, None, 1.0, 0)
+    assert settings() == Settings(4048, 45, None, 0)
 
 
 def test_data_only_entry_keeps_working() -> None:
@@ -30,9 +30,7 @@ def test_data_only_entry_keeps_working() -> None:
 
 
 def test_options_only_entry() -> None:
-    assert settings(options={CONF_PORT: 5001, CONF_SOURCE_IP: "192.0.2.5", CONF_GAMMA: 2.2}) == Settings(
-        4048, 45, "192.0.2.5", 2.2, 0
-    )
+    assert settings(options={CONF_PORT: 5001, CONF_SOURCE_IP: "192.0.2.5", CONF_GAMMA: 2.2}) == Settings(4048, 45, "192.0.2.5", 0)
 
 
 def test_options_win_over_data() -> None:
@@ -48,11 +46,6 @@ def test_max_fps_is_clamped(raw: float, expected: int) -> None:
 @pytest.mark.parametrize(("raw", "expected"), [(-1, 0), (99, 20), (5.0, 5)])
 def test_transition_is_clamped(raw: float, expected: int) -> None:
     assert settings({CONF_TRANSITION: raw}).transition == expected
-
-
-@pytest.mark.parametrize(("raw", "expected"), [(0.5, 1.0), (9, 3.0), (2.26, 2.3)])
-def test_gamma_is_clamped_and_rounded(raw: float, expected: float) -> None:
-    assert settings({CONF_GAMMA: raw}).gamma == expected
 
 
 @pytest.mark.parametrize("data", [{CONF_SOURCE_IP: ""}, {}])
