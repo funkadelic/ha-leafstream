@@ -12,6 +12,16 @@ Leafstream is a software bridge between WLED and Nanoleaf Essentials lights. It 
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
+## Terms
+
+- **WLED**: free lighting firmware for small Wi-Fi boards such as the ESP32. It makes the effects.
+- **DDP**: the simple network protocol WLED uses to send pixel colors to another device.
+- **Frame**: one snapshot of every light's color. WLED sends many per second, and an effect is a run of frames.
+- **Controller**: the part of a Nanoleaf product that is on your network and drives its lights, such as the box the outdoor lights plug into.
+- **Puck**: one light on the Nanoleaf Permanent Outdoor Lights. On other models, read it as one separately controlled light. Each one can show its own color.
+- **Streaming**: Nanoleaf's mode for taking colors live from another device. Leafstream turns it on when WLED frames arrive, unless Leafstream is paused or has handed the lights back to the Nanoleaf app (see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)).
+- **Token**: the password-like key that lets Leafstream send commands to the controller. See [Get a Nanoleaf token](#get-a-nanoleaf-token).
+
 ## What it does
 
 [WLED](https://kno.wled.ge/) is free lighting firmware with over 100 effects. Install it on an ESP32, a small Wi-Fi board that costs a few dollars, using the [WLED web installer](https://install.wled.me). No LEDs need to be attached: WLED sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
@@ -22,16 +32,6 @@ DDP (Distributed Display Protocol) is a simple way to send pixel colors to anoth
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-dark.svg">
   <img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-light.svg" alt="WLED on an ESP32 sends DDP frames over UDP port 4048 to Leafstream in Home Assistant, which streams them to the Nanoleaf controller over UDP port 60222 and uses HTTP port 16021 for setup and status checks">
 </picture>
-
-## Terms
-
-- **WLED**: free lighting firmware for ESP32 boards. It makes the effects.
-- **DDP**: the simple network protocol WLED uses to send pixel colors to another device.
-- **Frame**: one snapshot of every light's color. WLED sends many per second, and an effect is a run of frames.
-- **Controller**: the Nanoleaf box the lights plug into. Leafstream talks to it over your network.
-- **Puck**: one light on a Nanoleaf string. Each one can show its own color.
-- **Streaming**: Nanoleaf's mode for taking colors live from another device. Leafstream switches it on while WLED sends.
-- **Token**: the password-like key that lets Leafstream control the controller.
 
 ## Verified devices
 
