@@ -11,6 +11,11 @@ if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
 
 
+def controller_id(entry: LeafstreamConfigEntry) -> str:
+    """The live device's identifier: the controller's serial (or host), else the entry id."""
+    return entry.unique_id or entry.entry_id
+
+
 class LeafstreamEntity(Entity):
     """An entity on the controller's device."""
 
@@ -21,10 +26,10 @@ class LeafstreamEntity(Entity):
         self._bridge = entry.runtime_data.bridge
         self._attr_translation_key = key
         # The controller's serial (or host) survives removing and re-adding the entry.
-        controller_id = entry.unique_id or entry.entry_id
-        self._attr_unique_id = f"{controller_id}_{key}"
+        device_id = controller_id(entry)
+        self._attr_unique_id = f"{device_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, controller_id)},
+            identifiers={(DOMAIN, device_id)},
             manufacturer="Nanoleaf",
             model=entry.data.get(CONF_MODEL),
             name=entry.title,

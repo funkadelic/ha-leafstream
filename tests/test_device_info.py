@@ -3,8 +3,10 @@
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.leafstream import async_remove_config_entry_device
 from custom_components.leafstream.const import CONF_MODEL, DOMAIN
 
 from .conftest import LOCAL, SERIAL, add_entry, register_controller
@@ -30,3 +32,26 @@ async def test_the_device_carries_the_vendor_model_and_title(hass: HomeAssistant
     assert device is not None
     assert device.name == "Porch lights"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_only_a_stale_device_can_be_deleted(hass: HomeAssistant) -> None:
+    """A device keyed by the entry id from before the entry had a unique id is deletable; the live one is not."""
+    entry = add_entry(hass)
+    registry = dr.async_get(hass)
+    live = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, SERIAL)})
+    stale = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)})
+
+    assert not await async_remove_config_entry_device(hass, entry, live)
+    assert await async_remove_config_entry_device(hass, entry, stale)
+
+
+async def test_without_a_unique_id_the_entry_id_device_is_the_live_one(hass: HomeAssistant) -> None:
+    """An entry with no unique id keys its live device by the entry id, so only other devices are deletable."""
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=None)
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    live = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)})
+    other = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, SERIAL)})
+
+    assert not await async_remove_config_entry_device(hass, entry, live)
+    assert await async_remove_config_entry_device(hass, entry, other)
