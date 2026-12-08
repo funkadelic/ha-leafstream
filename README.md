@@ -27,7 +27,7 @@ DDP (Distributed Display Protocol) is a simple way to send pixel colors to anoth
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
-These other Nanoleaf Essentials models are untested. Nanoleaf documents the same local API for them as for the verified model, so Leafstream drives them the same way, one WLED LED per light. Setup accepts them and shows a notice in **Settings > Repairs** that links to a short form for reporting how the model works. A model Leafstream does not recognize is also accepted, with the same notice.
+These other Nanoleaf Essentials models are untested. Nanoleaf documents the same local API for them as for the verified model, so Leafstream drives them the same way, one WLED LED per light. Setup accepts them and shows a notice in **Settings > Repairs** that links to a short form for reporting how the model works. A model Leafstream does not recognize is also accepted, with a similar notice.
 
 | Product | Model |
 | --- | --- |

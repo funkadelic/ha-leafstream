@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from functools import partial
-from typing import Final
+from typing import Final, Literal
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -61,9 +61,14 @@ class NoFramesWatch:
         )
 
 
-def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: str) -> None:
-    """Ask the user to check and report an untested or unknown model; the notice goes when the entry unloads."""
-    issue_id = f"model_{entry.entry_id}"
+def model_issue_id(entry_id: str) -> str:
+    """The model notice's issue ID for an entry."""
+    return f"model_{entry_id}"
+
+
+def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: Literal["untested", "unknown"]) -> None:
+    """Ask the user to check and report an untested or unknown model; an ignored notice stays ignored across reloads."""
+    issue_id = model_issue_id(entry.entry_id)
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -72,7 +77,14 @@ def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: st
         is_persistent=False,
         learn_more_url=REPORT_MODEL_URL,
         severity=ir.IssueSeverity.WARNING,
-        translation_key=f"{status}_model",  # untested or unknown
-        translation_placeholders={"model": model},
+        translation_key=f"{status}_model" if model else "unnamed_model",
+        translation_placeholders={"model": model} if model else None,
     )
-    entry.async_on_unload(partial(ir.async_delete_issue, hass, DOMAIN, issue_id))
+    entry.async_on_unload(partial(_drop_unless_ignored, hass, issue_id))
+
+
+def _drop_unless_ignored(hass: HomeAssistant, issue_id: str) -> None:
+    """Deleting an ignored issue would forget the ignore, so the next setup would show it again."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if issue is not None and issue.dismissed_version is None:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)

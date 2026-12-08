@@ -9,12 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient
-from .const import CONF_LED_COUNT
-from .issues import model_notice
+from .const import CONF_LED_COUNT, DOMAIN
+from .issues import model_issue_id, model_notice
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 from .settings import Settings
 
@@ -57,8 +58,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", info.model)
     elif selection.status == "unknown":
         _LOGGER.warning("Nanoleaf model %s is not a known Essentials model; using the index mapper", info.model)
-    if selection.status != "tested":
-        model_notice(hass, entry, info.model.strip(), selection.status)
     bridge = Bridge(hass, entry, client, selection.mapper)
     # Registered first: HA runs it after a failed setup too, closing a half-opened bridge.
     entry.async_on_unload(bridge.async_stop)
@@ -73,9 +72,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if not bridge.pause_set:
         bridge.set_paused(False)  # no Paused switch was added, so nothing else would un-pause
+    if selection.status == "tested":
+        ir.async_delete_issue(hass, DOMAIN, model_issue_id(entry.entry_id))  # an ignored notice from an earlier model
+    else:
+        model_notice(hass, entry, info.model.strip(), selection.status)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> None:
+    """Drop the model notice, ignored or not."""
+    ir.async_delete_issue(hass, DOMAIN, model_issue_id(entry.entry_id))

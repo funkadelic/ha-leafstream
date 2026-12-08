@@ -1,14 +1,13 @@
 name: Model report
 description: Report how Leafstream works on a Nanoleaf model it has not been tested on
+title: "Model report: "
 body:
   - type: input
     id: model
     attributes:
       label: Model number
-      description: "Shown in the Repairs notice and on the device page under **Settings > Devices & services > Leafstream**."
+      description: "Shown in the Repairs notice. Leave it empty if the notice says the controller reports no model."
       placeholder: "NL71K1"
-    validations:
-      required: true
 
   - type: input
     id: product
@@ -30,7 +29,7 @@ body:
     id: leafstream-version
     attributes:
       label: Leafstream version
-      placeholder: "0.3.3"
+      placeholder: "0.4.0"
     validations:
       required: true
 
@@ -38,7 +37,7 @@ body:
     id: led-count
     attributes:
       label: Number of lights
-      description: "The **LED count** sensor in Home Assistant, and how many lights you count on the string."
+      description: "The **LED count** sensor in Home Assistant, and how many lights you count."
     validations:
       required: true
 
@@ -48,7 +47,7 @@ body:
       label: What worked
       description: "Run an effect in WLED, such as Chase or Rainbow, and tick what you saw."
       options:
-        - label: Each light follows its place along the string, in order from the controller
+        - label: The lights follow the effect in order
         - label: Every light lights up, none stay dark
         - label: Colors are right (red shows red, green shows green, blue shows blue)
         - label: The Nanoleaf app takes over again after WLED stops
