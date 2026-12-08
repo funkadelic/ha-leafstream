@@ -3,6 +3,13 @@
 ## [0.4.0](https://github.com/funkadelic/ha-leafstream/compare/v0.3.2...v0.4.0) (2026-12-08)
 
 
+### What's new
+
+* A new **WLED** sensor reads **Connected** while frames arrive from WLED, even while Leafstream is paused. If the lights stay dark after setup, check it to see whether frames are reaching Home Assistant.
+* Setup now shows a notice in **Settings > Repairs** for a Nanoleaf model that hasn't been tested, or one Leafstream doesn't recognize, with a link to a short form for reporting how it works. Once you've checked the lights, ignore the notice and it stays ignored.
+* The README has a Terms section and explains why untested Essentials models work and panels don't.
+
+
 ### Added
 
 * add a WLED sensor that shows when frames arrive ([#27](https://github.com/funkadelic/ha-leafstream/issues/27)) ([e8cbae3](https://github.com/funkadelic/ha-leafstream/commit/e8cbae30288ed2aed022e4e54eb97734e00437f1))
