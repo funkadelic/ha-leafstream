@@ -104,3 +104,9 @@ def test_icons_cover_the_sensors_and_paused_by_their_translation_keys() -> None:
     }
     for platform, keys in icons.items():
         assert set(keys) <= set(en[platform])
+
+
+def test_the_readme_keeps_the_automation_examples_heading_docs_examples_relies_on() -> None:
+    """The README keeps the Automation examples heading that docs-examples points at."""
+    lines = README_PATH.read_text(encoding="utf-8").splitlines()
+    assert "## Automation examples" in lines
