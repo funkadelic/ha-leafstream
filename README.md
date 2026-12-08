@@ -98,7 +98,7 @@ To add Leafstream by hand instead:
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Leave the **DDP port** at 4048 and set **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, and WLED always sends to port 4048 with no setting to change it. Setup refuses a port another program on the Home Assistant host already holds.
+4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error while another program, or Leafstream for another controller, already uses that port on the Home Assistant host.
 
 ### Get a Nanoleaf token
 
@@ -120,9 +120,11 @@ The reply holds the token as `{"auth_token": "..."}`.
 2. Go to **Config > WiFi & Network > WiFi Power** and check **Disable WiFi sleep**.
 3. Go to **Config > LED & Hardware** and under **LED outputs** add an output of type **DDP RGB (Network)** and set its **Length** to the number of pucks on your strings (30 in the screenshot below). Leafstream does not accept the RGBW type.
 4. For **IP address**, enter the IP address of your Home Assistant instance running Leafstream.
-5. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 from WLED to Home Assistant.
 
 <picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/wled-ddp-output.png" alt="WLED LED outputs settings with a DDP RGB (network) output, length 30, sending to IP address 192.168.1.228"></picture>
+
+> [!NOTE]
+> If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 from WLED to Home Assistant.
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above. If the **WLED source IP** option is set, correct it or clear it, since frames from any other address are ignored.
 
@@ -130,7 +132,7 @@ After you add or remove strings, turn the Nanoleaf controller off and on again (
 
 ## Network security
 
-Leafstream accepts DDP on all of the Home Assistant host's network connections (IPv4). DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit the DDP port to WLED in your firewall.
+Leafstream accepts DDP on all of the Home Assistant host's network connections (IPv4). DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit UDP port 4048 to WLED in your firewall.
 
 The Nanoleaf local API uses plain HTTP. The token goes across your network unencrypted with each request, so keep the controller on a network you trust.
 
@@ -139,7 +141,6 @@ The Nanoleaf local API uses plain HTTP. The token goes across your network unenc
 Open the integration's **Configure** screen to change:
 
 - **Maximum frames per second**: upper limit on frames sent to the controller each second, from 1 to 60.
-- **DDP port**: the UDP port Home Assistant listens on for WLED's frames. A port another program on the Home Assistant host already holds is refused.
 - **WLED source IP**: only frames from this address are accepted. It stops stray senders, but another device on the same network can pretend to have WLED's address, so keep the firewall rule.
 - **Gamma**: adjusts how brightness levels map to the lights, from 1.0 to 3.0. Higher values make dim colors darker and colors look richer. Leave it at 1.0 while **Use Gamma correction for color** is on in WLED's **LED Preferences**, which is the default.
 - **Transition**: how long the lights fade between frames, in tenths of a second, from 0 to 20.
@@ -186,7 +187,7 @@ To download diagnostics, open the integration under **Settings > Devices & servi
 
 ## Remove
 
-1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees the DDP port and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
+1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees UDP port 4048 and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
 2. Uninstall it from **Settings > Marketplace**: open Leafstream, then choose **Uninstall** from its three-dot menu. On older versions, open Leafstream in HACS, choose **Remove** from its menu and restart Home Assistant.
 3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.
 
