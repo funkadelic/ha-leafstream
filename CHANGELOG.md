@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/funkadelic/ha-leafstream/compare/v0.4.1...v0.5.0) (2026-12-08)
+
+
+### What's new
+
+* Leafstream is now available in French and Spanish.
+* The device page shows the controller's serial number, firmware version and hardware version.
+* **Frames per second** is turned off by default on new installs because it records a new value almost every second while streaming, which adds thousands of entries to your history each day. Open the sensor from the device page and switch on **Enabled** to see it. Existing installs keep their setting.
+* The README now has three automation examples, such as running a WLED preset at sunset and getting a message when the controller goes offline.
+* Leafstream now meets Home Assistant's Gold quality scale. Setup errors show translated messages, and the sensors and the Paused switch have their own icons.
+
+
+### Added
+
+* add French and Spanish translations ([#38](https://github.com/funkadelic/ha-leafstream/issues/38)) ([4437529](https://github.com/funkadelic/ha-leafstream/commit/4437529f4120113200e5c26fa63a06537d17a075))
+* meet the home assistant gold quality scale ([#35](https://github.com/funkadelic/ha-leafstream/issues/35)) ([154310c](https://github.com/funkadelic/ha-leafstream/commit/154310cac3d4fae265b307507ef9219e29c9bcc2))
+
+
+### Fixed
+
+* name the Nanoleaf controller in the reconfigure dialog ([#37](https://github.com/funkadelic/ha-leafstream/issues/37)) ([d98eee4](https://github.com/funkadelic/ha-leafstream/commit/d98eee4a8dbe8a28f749fc569ce86f80acdb8b86))
+
 ## [0.4.1](https://github.com/funkadelic/ha-leafstream/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
