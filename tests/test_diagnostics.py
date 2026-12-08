@@ -12,6 +12,7 @@ from pytest_homeassistant.components.diagnostics import get_diagnostics_for_conf
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.leafstream.bridge import Mode
 from custom_components.leafstream.const import CONF_SOURCE_IP
 
 from .conftest import LOCAL, SERIAL, TOKEN, add_entry, register_controller
@@ -50,6 +51,23 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
     text = json.dumps(result)
     for secret in (TOKEN, LOCAL, WLED_IP, SERIAL):
         assert secret not in text
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(("mode", "flags"), [(Mode.PAUSED, (True, False)), (Mode.YIELDED, (False, True))])
+async def test_paused_and_yielded_follow_the_bridge_mode(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    hass_client: ClientSessionGenerator,
+    mode: Mode,
+    flags: tuple[bool, bool],
+) -> None:
+    """Each mode shows as its own diagnostics flag."""
+    assert await async_setup_component(hass, "diagnostics", {})
+    entry = await load(hass, aioclient_mock)
+    entry.runtime_data.bridge.mode = mode
+    result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert (result["bridge"]["paused"], result["bridge"]["yielded"]) == flags
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

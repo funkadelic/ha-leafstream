@@ -161,8 +161,8 @@ async def test_a_frame_the_delta_encoder_skips_is_not_counted(hass: HomeAssistan
     bridge = entry.runtime_data.bridge
     await one_frame(hass, entry)
 
-    with patch.object(bridge._delta, "_now", lambda: bridge._delta._keyed_at):  # no keyframe can fall due
-        bridge._send(GOLDEN_DDP[10:])
+    with patch.object(bridge._egress._delta, "_now", lambda: bridge._egress._delta._keyed_at):  # no keyframe can fall due
+        bridge._egress.send(GOLDEN_DDP[10:])
     assert bridge.frames_sent == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -172,13 +172,13 @@ async def test_frames_per_second_divides_by_the_real_tick_gap(hass: HomeAssistan
     entry = await load(hass, aioclient_mock)
     entity_id = sensor_id(hass, "frames_per_second")
     bridge = entry.runtime_data.bridge
-    bridge._frames_sent += 40
+    bridge._egress.frames_sent += 40
     tick(hass, seconds=2)  # the first tick is late too: divided by the time since the sensor was added
     assert hass.states.get(entity_id).state == "20.0"
-    bridge._frames_sent += 20
+    bridge._egress.frames_sent += 20
     tick(hass)
     assert hass.states.get(entity_id).state == "20.0"
-    bridge._frames_sent += 1
+    bridge._egress.frames_sent += 1
     tick(hass, seconds=2)
     assert hass.states.get(entity_id).state == "0.5"
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -190,12 +190,12 @@ async def test_frames_sent_before_the_sensor_joined_are_not_counted(
     """The baseline is the count and the clock at the moment the sensor is added."""
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
-    bridge._frames_sent = 7
+    bridge._egress.frames_sent = 7
     _CLOCK[0] = 5.0
     shared = _Tick(hass)
     sensor = FramesPerSecondSensor(entry, shared)
     await sensor.async_added_to_hass()
-    bridge._frames_sent += 10
+    bridge._egress.frames_sent += 10
     shared.now = 7.0
     assert sensor.read() == 5.0
     sensor._call_on_remove_callbacks()
@@ -207,10 +207,10 @@ async def test_a_frame_that_fails_to_send_is_not_counted(hass: HomeAssistant, ai
     entry = await load(hass, aioclient_mock)
     bridge = entry.runtime_data.bridge
     await one_frame(hass, entry)
-    with patch.object(bridge._sender, "send", return_value=False):
-        bridge._send(bytes(len(GOLDEN_DDP[10:])))
+    with patch.object(bridge._egress.endpoint, "send", return_value=False):
+        bridge._egress.send(bytes(len(GOLDEN_DDP[10:])))
     assert bridge.frames_sent == 1
-    bridge._send(bytes(len(GOLDEN_DDP[10:])))  # the same frame again goes out in full, not as a skipped delta
+    bridge._egress.send(bytes(len(GOLDEN_DDP[10:])))  # the same frame again goes out in full, not as a skipped delta
     assert bridge.frames_sent == 2
     assert await hass.config_entries.async_unload(entry.entry_id)
 
