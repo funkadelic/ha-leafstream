@@ -47,11 +47,11 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 
 Leafstream runs inside Home Assistant, between WLED and the Nanoleaf controller:
 
-1. WLED runs an effect and sends each frame over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. WLED needs no LEDs of its own: an ESP32 set up with the [WLED web installer](https://install.wled.me) is enough.
+1. WLED runs an effect and sends each frame over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. WLED runs on a bare ESP32 set up with the [WLED web installer](https://install.wled.me), with no LEDs attached.
 2. Leafstream receives each frame, converts it into Nanoleaf's streaming format and sends it to the controller, one WLED LED per puck.
 3. The controller shows the colors on the pucks.
 
-You pick effects, segments and presets in WLED or the WLED integration. Leafstream adds no effects of its own. It carries the frames, turns on streaming on the controller when they arrive, and stops when WLED goes quiet or Leafstream is paused, so the Nanoleaf app and the core Nanoleaf integration can control the lights again.
+You pick effects, segments and presets in WLED or the WLED integration. Leafstream adds no effects of its own. It carries the frames, starts streaming on the controller when they arrive, and stops when WLED goes quiet or Leafstream is paused, so the Nanoleaf app and the core Nanoleaf integration can control the lights again.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-dark.svg">
