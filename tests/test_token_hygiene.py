@@ -1,4 +1,4 @@
-"""DEBUG-level sweep: every HTTP error path, fed errors whose text carries the token URL, logs no token."""
+"""Every HTTP error path, fed errors whose text carries the token URL, logs no token; setup and flow errors chain none."""
 
 import asyncio
 import logging
@@ -12,7 +12,8 @@ from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream import status, watcher
+import custom_components.leafstream as leafstream
+from custom_components.leafstream import config_flow, status, watcher
 from custom_components.leafstream.const import DOMAIN
 
 from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, register_controller, until
@@ -31,6 +32,46 @@ def timeout() -> TimeoutError:
     return TimeoutError(f"Timed out reading {URL}")
 
 
+def assert_chain_clean(err: BaseException) -> None:
+    """No token in the error or anything reachable from it: chain, suppressed context, notes, group members."""
+    seen: set[int] = set()
+    stack: list[BaseException | None] = [err]
+    while stack:
+        e = stack.pop()
+        if e is None or id(e) in seen:
+            continue
+        seen.add(id(e))
+        assert TOKEN not in str(e)
+        assert TOKEN not in repr(e)
+        assert TOKEN not in repr(vars(e))
+        assert not any(TOKEN in str(note) for note in getattr(e, "__notes__", ()))
+        stack += [e.__cause__, e.__context__]
+        if isinstance(e, BaseExceptionGroup):
+            stack += e.exceptions
+
+
+@pytest.fixture
+def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
+    """Errors raised out of setup and the flows' probe; the flows catch probe errors without logging them."""
+    errors: list[BaseException] = []
+
+    def capture(module: Any, name: str) -> None:
+        original = getattr(module, name)
+
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return await original(*args, **kwargs)
+            except BaseException as err:
+                errors.append(err)
+                raise
+
+        monkeypatch.setattr(module, name, wrapper)
+
+    capture(leafstream, "async_setup_entry")
+    capture(config_flow, "probe")
+    return errors
+
+
 @pytest.fixture(autouse=True)
 def debug(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
     """Capture DEBUG before the code under test runs; no token in any captured line afterwards."""
@@ -41,6 +82,9 @@ def debug(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
     assert records
     text = "\n".join(logging.Formatter().format(record) for record in records)
     assert TOKEN not in text
+    for record in records:
+        if record.exc_info and record.exc_info[1]:
+            assert_chain_clean(record.exc_info[1])
 
 
 @pytest.mark.parametrize(
@@ -55,7 +99,12 @@ def debug(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
     ],
 )
 async def test_setup_errors(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, path: str, answer: dict[str, Any], state: ConfigEntryState
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    raised: list[BaseException],
+    path: str,
+    answer: dict[str, Any],
+    state: ConfigEntryState,
 ) -> None:
     aioclient_mock.get(f"{base_url(LOCAL)}{path}", **answer)  # registered first, so it wins
     register_controller(aioclient_mock, LOCAL)
@@ -63,6 +112,9 @@ async def test_setup_errors(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is state
+    assert raised
+    for err in raised:
+        assert_chain_clean(err)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -132,6 +184,7 @@ async def _reconfigure(hass: HomeAssistant) -> dict[str, Any]:
 async def test_flow_errors(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
+    raised: list[BaseException],
     flow: Callable[[HomeAssistant], Any],
     answer: dict[str, Any],
     error: str,
@@ -139,3 +192,6 @@ async def test_flow_errors(
     aioclient_mock.get(URL, **answer)
     result = await flow(hass)
     assert result["errors"] == {"base": error}
+    assert raised
+    for err in raised:
+        assert_chain_clean(err)
