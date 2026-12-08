@@ -86,7 +86,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 3. Set its LED count to the number of pucks on the Nanoleaf controller.
 4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
 
-Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever frames reach Home Assistant, even while Leafstream is paused. If it stays **Disconnected**, recheck the steps above.
+Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above, and clear the **WLED source IP** option if it is set, since frames from any other address are ignored.
 
 After you add or remove strings, turn the Nanoleaf controller off and on again (unplug it or switch off its power). The controller counts its LEDs only when it starts up, so until then it keeps reporting the old count. Then set WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
 

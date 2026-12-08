@@ -40,6 +40,7 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
     assert result["bridge"] == {
         "available": True,
         "streaming": False,
+        "receiving": False,
         "paused": False,
         "yielded": False,
         "led_count": 3,

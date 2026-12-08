@@ -52,8 +52,8 @@ rules:
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
-  # Streaming and Frames per second follow controller reachability; Paused and
-  # Errors are local and stay available on purpose.
+  # Streaming and Frames per second follow controller reachability; Paused,
+  # Errors and WLED are local and stay available on purpose.
   entity-unavailable: done
   integration-owner: done
   # status.py logs one info line on loss and one on recovery.

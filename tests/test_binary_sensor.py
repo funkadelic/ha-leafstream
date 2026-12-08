@@ -1,4 +1,4 @@
-"""Tests for the Streaming binary sensor."""
+"""Tests for the Streaming and WLED binary sensors."""
 
 import asyncio
 from unittest.mock import patch
@@ -12,7 +12,8 @@ from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import bridge, watcher
-from custom_components.leafstream.const import DOMAIN
+from custom_components.leafstream.bridge import Mode
+from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
 
 from .conftest import GOLDEN_DDP, LOCAL, SERIAL, register_controller, state_of
 from .test_bridge import load, send_ddp
@@ -148,5 +149,24 @@ async def test_wled_stays_available_while_the_controller_is_down(
     status.notify()
     await hass.async_block_till_done()
     assert hass.states.get(streaming_id(hass)).state == "unavailable"
+    assert hass.states.get(wled_id(hass)).state == STATE_OFF
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_only_an_accepted_frame_connects_wled_and_a_stop_disconnects_it(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A foreign or malformed packet leaves WLED disconnected; a frame while handed off connects it; a stop clears it."""
+    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: "192.0.2.1"})
+    bridge_ = entry.runtime_data.bridge
+    bridge_._on_datagram(GOLDEN_DDP, ("192.0.2.99", 4048))
+    bridge_._on_datagram(GOLDEN_DDP[:5], ("192.0.2.1", 4048))
+    assert bridge_.receiving is False
+    bridge_.mode = Mode.YIELDED
+    bridge_._on_datagram(GOLDEN_DDP, ("192.0.2.1", 4048))
+    assert bridge_.receiving is True
+    await bridge_.async_stop()
+    await hass.async_block_till_done()
+    assert bridge_.receiving is False
     assert hass.states.get(wled_id(hass)).state == STATE_OFF
     assert await hass.config_entries.async_unload(entry.entry_id)

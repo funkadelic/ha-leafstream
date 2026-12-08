@@ -27,6 +27,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Leafstr
         payload["bridge"] = {
             "available": bridge.status.available,
             "streaming": bridge.streaming,
+            "receiving": bridge.receiving,
             "paused": bridge.mode is Mode.PAUSED,
             "yielded": bridge.mode is Mode.YIELDED,
             "led_count": runtime.mapper.led_count,
