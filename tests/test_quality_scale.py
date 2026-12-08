@@ -176,6 +176,14 @@ def _leaves(node: object, prefix: str = "") -> dict[str, str]:
     return {prefix: node}
 
 
+LANGUAGES = {"en", "fr", "es"}
+
+
+def test_the_translation_files_are_the_expected_languages() -> None:
+    """Deleting a translation, or adding one without covering it here, fails."""
+    assert {p.stem for p in EN_PATH.parent.glob("*.json")} == LANGUAGES
+
+
 @pytest.mark.parametrize("path", sorted(EN_PATH.parent.glob("*.json")), ids=lambda p: p.stem)
 def test_translations_match_english_keys_placeholders_and_markup(path: Path) -> None:
     """Every translation has en.json's keys, and each string keeps its placeholders, line breaks and bold markers."""
