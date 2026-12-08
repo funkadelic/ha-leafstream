@@ -17,7 +17,18 @@ from custom_components.leafstream.const import CONF_GAMMA, CONF_MAX_FPS, CONF_SO
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
 
-from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, ddp_port, port_of, register_controller
+from .conftest import (
+    GOLDEN_DDP,
+    GOLDEN_EXTCONTROL,
+    LOCAL,
+    add_entry,
+    base_url,
+    calls,
+    ddp_port,
+    port_of,
+    register_controller,
+    until,
+)
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -366,6 +377,7 @@ async def test_stored_gamma_leaves_the_wire_unchanged(
     bridge = entry.runtime_data.bridge
     bridge.set_paused(True)
     await send_ddp(ddp_port(), ddp((0x80, 0, 0), BLUE, GREEN))
+    await until(lambda: bridge._held is not None)  # resume must replay the held frame, not a late live one
     bridge.set_paused(False)
     assert await arrives(receiver) == ext((0, (0x80, 0, 0)), (1, BLUE), (2, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)
