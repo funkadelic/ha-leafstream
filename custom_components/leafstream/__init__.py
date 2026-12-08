@@ -41,18 +41,18 @@ type LeafstreamConfigEntry = ConfigEntry[LeafstreamRuntime]
 async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> bool:
     """Set up Leafstream from a config entry."""
     client = NanoleafClient(async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_TOKEN])
-    # Fixed messages only: the aiohttp error text carries the token-bearing URL.
+    # Fixed translated messages only: the aiohttp error text carries the token-bearing URL.
     try:
         info = await client.get_info()
         selection = select_mapper(info.model, await client.get_length(), has_panel_layout=info.has_panel_layout)
     except AuthError:
-        raise ConfigEntryAuthFailed("controller rejected the token") from None
+        raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="invalid_auth") from None
     except ConnectError:
-        raise ConfigEntryNotReady("controller unreachable") from None
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="cannot_connect") from None
     except UnsupportedDevice as err:
         if err.reason == "no_leds":
-            raise ConfigEntryNotReady("controller reports no lights") from None
-        raise ConfigEntryError("controller model is not supported") from None
+            raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_leds") from None
+        raise ConfigEntryError(translation_domain=DOMAIN, translation_key="unsupported_model") from None
     if entry.data.get(CONF_LED_COUNT) != selection.mapper.led_count:
         # Keep the stored count, shown in diagnostics, in step with the controller.
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: selection.mapper.led_count})
@@ -67,9 +67,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     try:
         await bridge.async_start()
     except socket.gaierror:
-        raise ConfigEntryNotReady("cannot resolve the controller host") from None
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="cannot_resolve_host") from None
     except OSError as err:
-        raise ConfigEntryNotReady(f"cannot open the UDP sockets (DDP port {Settings.from_entry(entry).port})") from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="sockets_unavailable",
+            translation_placeholders={"port": str(Settings.from_entry(entry).port)},
+        ) from err
     entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge, info)
     # The restore lands inside this await, so the bridge stays paused until then.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

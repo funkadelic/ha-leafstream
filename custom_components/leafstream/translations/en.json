@@ -99,6 +99,26 @@
       }
     }
   },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The controller rejected the token. Enter a new token from Settings > Repairs."
+    },
+    "cannot_connect": {
+      "message": "Can't reach the controller. Check that it is powered on and connected to the network."
+    },
+    "no_leds": {
+      "message": "The controller reports no lights. Check that the light strings are connected."
+    },
+    "unsupported_model": {
+      "message": "This controller uses the Nanoleaf panel API, which Leafstream does not support."
+    },
+    "cannot_resolve_host": {
+      "message": "Can't resolve the controller's host name. Change the host with Reconfigure."
+    },
+    "sockets_unavailable": {
+      "message": "Can't open the UDP sockets. Check that no other program uses UDP port {port}."
+    }
+  },
   "issues": {
     "untested_model": {
       "title": "Nanoleaf model {model} is untested",
