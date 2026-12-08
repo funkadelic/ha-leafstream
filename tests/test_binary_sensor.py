@@ -112,3 +112,41 @@ async def test_frames_write_no_state_and_nothing_polls(hass: HomeAssistant, aioc
     await hass.async_block_till_done(wait_background_tasks=True)
     assert [e for e in writes if e.data["entity_id"] == entity_id] == []
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def wled_id(hass: HomeAssistant) -> str:
+    entity_id = er.async_get(hass).async_get_entity_id("binary_sensor", DOMAIN, f"{SERIAL}_wled")
+    assert entity_id is not None
+    return entity_id
+
+
+async def test_wled_connects_on_a_frame_even_while_paused_and_disconnects_on_idle(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WLED reads connected from the first frame, paused or not, and disconnected once WLED goes quiet."""
+    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.2)
+    entry = await load(hass, aioclient_mock)
+    entity_id = wled_id(hass)
+    entity = er.async_get(hass).async_get(entity_id)
+    assert (entity.original_device_class, entity.entity_category) == ("connectivity", er.EntityCategory.DIAGNOSTIC)
+    assert hass.states.get(entity_id).state == STATE_OFF
+    entry.runtime_data.bridge.set_paused(True)
+    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await state_of(hass, entity_id, STATE_ON)
+    assert hass.states.get(streaming_id(hass)).state == STATE_OFF
+    await state_of(hass, entity_id, STATE_OFF)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_wled_stays_available_while_the_controller_is_down(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Frame arrival does not depend on the controller answering."""
+    entry = await load(hass, aioclient_mock)
+    status = entry.runtime_data.bridge.status
+    status.available = False
+    status.notify()
+    await hass.async_block_till_done()
+    assert hass.states.get(streaming_id(hass)).state == "unavailable"
+    assert hass.states.get(wled_id(hass)).state == STATE_OFF
+    assert await hass.config_entries.async_unload(entry.entry_id)

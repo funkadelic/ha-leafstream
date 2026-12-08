@@ -47,6 +47,7 @@ class Bridge:
     | mode YIELDED   | watcher YIELD verdict while not PAUSED   | idle, REENABLE verdict, pause |
     | pause_set      | first set_paused (the switch's restore)  | never                         |
     | _held          | a frame while PAUSED                     | resume, WLED idle             |
+    | receiving      | an accepted WLED frame, in any mode      | WLED idle                     |
     | _recovering    | REENABLE verdict, a re-read cut short    | the next successful enable    |
     | _count_checked | WLED count mismatch while live           | WLED idle, unanswered re-read |
     | _rejected      | token rejected; terminal, entry reloads  | never                         |
@@ -81,6 +82,7 @@ class Bridge:
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
         self.mode = Mode.PAUSED  # until the Paused switch's restored state says otherwise
         self.pause_set = False
+        self.receiving = False  # WLED frames arriving, in any mode; drives the WLED sensor
         self._held: tuple[bytes, float] | None = None
         self._rejected = False
 
@@ -139,6 +141,9 @@ class Bridge:
             return
         self._no_frames.frame()  # before the pause check: a paused bridge still clears it
         self._idle.touch()
+        if not self.receiving:
+            self.receiving = True
+            self.status.notify()
         if self.mode is not Mode.LIVE:
             if self.mode is Mode.PAUSED:
                 self._held = (frame, self._loop.time())
@@ -184,6 +189,7 @@ class Bridge:
         self._count_checked = False
 
     def _on_idle(self) -> None:
+        self.receiving = False  # _release notifies
         if self.mode is Mode.YIELDED:
             self.mode = Mode.LIVE
         self._count_checked = False

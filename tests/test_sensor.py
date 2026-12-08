@@ -303,14 +303,14 @@ async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_moc
 
 
 async def test_two_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """One interval serves the tick sensors; the five entities sit on one device and the sensors are enabled diagnostics."""
+    """One interval serves the tick sensors; the six entities sit on one device and the sensors are enabled diagnostics."""
     with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
         entry = await load(hass, aioclient_mock)
         track.assert_called_once()
         registry = er.async_get(hass)
         entities = er.async_entries_for_config_entry(registry, entry.entry_id)
         assert len({e.device_id for e in entities}) == 1
-        assert len(entities) == 5
+        assert len(entities) == 6
         sensors = [e for e in entities if e.domain == "sensor"]
         assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count", "led_count")}
         assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)

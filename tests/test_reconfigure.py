@@ -70,7 +70,9 @@ async def test_new_host_keeps_token_unique_id_and_entities(hass: HomeAssistant, 
     assert entry.data[CONF_TOKEN] == TOKEN
     assert entry.unique_id == SERIAL
     assert entry.state is ConfigEntryState.LOADED
-    assert switch_ids == {f"{SERIAL}_{key}" for key in ("paused", "streaming", "frames_per_second", "error_count", "led_count")}
+    assert switch_ids == {
+        f"{SERIAL}_{key}" for key in ("paused", "streaming", "wled", "frames_per_second", "error_count", "led_count")
+    }
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
     assert {e.unique_id for e in entities} == switch_ids
     assert all(hass.states.get(e.entity_id) is not None for e in entities)
