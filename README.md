@@ -202,7 +202,7 @@ actions:
       message: The Nanoleaf controller is not answering.
 ```
 
-**Let the Nanoleaf app's night schedule take over while WLED keeps running.** Turning **Paused** on stops streaming.
+**Stop streaming at 23:00 and leave the lights as they are.** Turning **Paused** on stops streaming.
 
 ```yaml
 alias: Hold Leafstream overnight
@@ -219,7 +219,7 @@ The first example turns **Paused** off again at sunset. While **Paused** is on, 
 
 ## When the controller is unreachable
 
-When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused**, **Errors** and **WLED** stay available the whole time, and streaming resumes on its own once the controller is back.
+When the controller stops answering, **Streaming** and **Frames per second** (when enabled) go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused**, **Errors** and **WLED** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 

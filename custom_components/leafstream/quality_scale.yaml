@@ -71,10 +71,10 @@ rules:
   diagnostics: done
   discovery:
     status: exempt
-    comment: This integration has no discovery step; the controller has not shown up as discovered in Home Assistant, so it is added by host.
+    comment: Leafstream adds a controller by host so it can reuse the core Nanoleaf token. The core integration already discovers these controllers, and a second discovery flow would duplicate its prompts.
   discovery-update-info:
     status: exempt
-    comment: This integration has no discovery step, so there is no discovered address to update; Reconfigure changes the host.
+    comment: Without a discovery step there is no discovered address to update; Reconfigure changes the host.
   # README "What Leafstream does" and "When the controller is unreachable".
   docs-data-update: done
   # README "Automation examples".
