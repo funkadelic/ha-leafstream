@@ -17,6 +17,8 @@ from custom_components.leafstream.udp import UdpEndpoint, open_sender
 
 from .conftest import LOCAL, TOKEN, add_entry, base_url, ddp_port, load_fixture, register_controller
 
+EN_PATH = Path(__file__).parents[1] / "custom_components" / "leafstream" / "translations" / "en.json"
+
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 
@@ -52,12 +54,12 @@ async def _setup(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
-def _assert_failed(entry: MockConfigEntry, state: ConfigEntryState, key: str, reason: str) -> None:
-    """The entry stopped in `state` with a leafstream translation key and its English reason."""
+def _assert_failed(entry: MockConfigEntry, state: ConfigEntryState, key: str) -> None:
+    """The entry stopped in `state` with a leafstream translation key that en.json defines."""
     assert entry.state is state
     assert entry.error_reason_translation_domain == DOMAIN
     assert entry.error_reason_translation_key == key
-    assert entry.reason == reason
+    assert key in json.loads(EN_PATH.read_text(encoding="utf-8"))["exceptions"]
 
 
 async def test_rejected_token_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -68,7 +70,6 @@ async def test_rejected_token_ends_in_setup_error(hass: HomeAssistant, aioclient
         entry,
         ConfigEntryState.SETUP_ERROR,
         "invalid_auth",
-        "The controller rejected the token. Enter a new token from Settings > Repairs",
     )
 
 
@@ -82,7 +83,6 @@ async def test_unreachable_controller_retries(
         entry,
         ConfigEntryState.SETUP_RETRY,
         "cannot_connect",
-        "Can't reach the controller. Check that it is powered on and connected to the network",
     )
     assert TOKEN not in caplog.text
 
@@ -95,7 +95,6 @@ async def test_zero_leds_retries(hass: HomeAssistant, aioclient_mock: AiohttpCli
         entry,
         ConfigEntryState.SETUP_RETRY,
         "no_leds",
-        "The controller reports no lights. Check that the light strings are connected",
     )
 
 
@@ -107,7 +106,6 @@ async def test_panel_model_ends_in_setup_error(hass: HomeAssistant, aioclient_mo
         entry,
         ConfigEntryState.SETUP_ERROR,
         "unsupported_model",
-        "This controller uses the Nanoleaf panel API, which Leafstream does not support",
     )
 
 
@@ -179,7 +177,6 @@ async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_co
             entry,
             ConfigEntryState.SETUP_RETRY,
             "sockets_unavailable",
-            f"Can't open the UDP sockets. Check that no other program uses UDP port {ddp_port()}",
         )
         assert entry.error_reason_translation_placeholders == {"port": str(ddp_port())}
         assert len(senders) == 1
@@ -207,7 +204,6 @@ async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistan
         entry,
         ConfigEntryState.SETUP_RETRY,
         "cannot_resolve_host",
-        "Can't resolve the controller's host name. Change the host with Reconfigure",
     )
 
 

@@ -163,7 +163,7 @@ The Leafstream device page shows the controller's serial number, firmware versio
 
 ## Automation examples
 
-To add one, go to **Settings > Automations & scenes**, select **Create automation**, then **Create new automation**, open the three-dot menu, select **Edit in YAML** and paste the example. Entity IDs start with the device name, so replace `nanoleaf_lights` with the name shown on the device page.
+To add one, go to **Settings > Automations & scenes**, select **Create automation**, then **Create new automation**, open the three-dot menu, select **Edit in YAML** and paste the example. Replace each example entity ID with the real one from **Settings > Devices & services > Entities**: Home Assistant keeps an entity ID when you rename a device, and you can change it yourself.
 
 **Run an evening WLED preset at sunset.** This resumes streaming and picks a preset.
 
@@ -183,9 +183,9 @@ actions:
       option: Evening
 ```
 
-The Preset select comes from the Home Assistant WLED integration, so use one of your own preset names.
+The Preset select comes from the Home Assistant WLED integration. Replace `select.wled_preset` with your WLED device's Preset entity ID and `Evening` with one of your own preset names.
 
-**Get a message when the controller loses power or Wi-Fi.** **Streaming** goes unavailable when the controller stops answering, and this notifies you after 5 minutes.
+**Get a message when the controller loses power or Wi-Fi.** **Streaming** goes unavailable when the controller stops answering, and this notifies you once it has been unavailable for 5 minutes.
 
 ```yaml
 alias: Nanoleaf controller offline

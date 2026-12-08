@@ -157,3 +157,12 @@ def test_paused_icon_flips_to_pause_when_on_and_no_entity_overrides_icons_json()
     assert paused["state"]["on"] == "mdi:pause"
     for path in (REPO_ROOT / "custom_components" / "leafstream").glob("*.py"):
         assert "_attr_icon" not in path.read_text(encoding="utf-8"), path.name
+
+
+def test_icons_json_keys_match_the_translation_keys_the_entities_use() -> None:
+    """A renamed or new entity key without an icons.json entry (or the reverse) fails here."""
+    base = REPO_ROOT / "custom_components" / "leafstream"
+    icons = json.loads(ICONS_PATH.read_text(encoding="utf-8"))["entity"]
+    for platform, module in (("sensor", "sensor.py"), ("switch", "switch.py")):
+        used = set(re.findall(r'super\(\).__init__\(entry, "(\w+)"', (base / module).read_text(encoding="utf-8")))
+        assert used == set(icons[platform]), f"{platform}: entities use {used}, icons.json has {set(icons[platform])}"
