@@ -14,6 +14,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).parent.parent
@@ -166,3 +167,23 @@ def test_icons_json_keys_match_the_translation_keys_the_entities_use() -> None:
     for platform, module in (("sensor", "sensor.py"), ("switch", "switch.py")):
         used = set(re.findall(r'super\(\).__init__\(entry, "(\w+)"', (base / module).read_text(encoding="utf-8")))
         assert used == set(icons[platform]), f"{platform}: entities use {used}, icons.json has {set(icons[platform])}"
+
+
+def _leaves(node: object, prefix: str = "") -> dict[str, str]:
+    if isinstance(node, dict):
+        return {k: v for key, child in node.items() for k, v in _leaves(child, f"{prefix}{key}.").items()}
+    assert isinstance(node, str) and node, f"{prefix} must be a non-empty string"
+    return {prefix: node}
+
+
+@pytest.mark.parametrize("path", sorted(EN_PATH.parent.glob("*.json")), ids=lambda p: p.stem)
+def test_translations_match_english_keys_placeholders_and_markup(path: Path) -> None:
+    """Every translation has en.json's keys, and each string keeps its placeholders, line breaks and bold markers."""
+    en = _leaves(json.loads(EN_PATH.read_text(encoding="utf-8")))
+    translated = _leaves(json.loads(path.read_text(encoding="utf-8")))
+    assert set(translated) == set(en), set(translated) ^ set(en)
+    for key, text in en.items():
+        got = translated[key]
+        assert sorted(re.findall(r"\{\w+\}", got)) == sorted(re.findall(r"\{\w+\}", text)), key
+        assert got.count("\n") == text.count("\n"), key
+        assert got.count("**") == text.count("**"), key

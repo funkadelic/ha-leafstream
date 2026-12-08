@@ -1,0 +1,164 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion au contrôleur Nanoleaf",
+        "data": {
+          "host": "Hôte"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte du contrôleur Nanoleaf."
+        }
+      },
+      "token_source": {
+        "title": "Jeton Nanoleaf",
+        "menu_options": {
+          "core_token": "Utiliser le jeton de l'intégration Nanoleaf",
+          "manual_token": "Saisir un jeton",
+          "reauth_confirm": "Saisir un jeton"
+        }
+      },
+      "manual_token": {
+        "title": "Jeton Nanoleaf",
+        "data": {
+          "token": "Jeton"
+        },
+        "data_description": {
+          "token": "Jeton d'API du contrôleur. Le jeton de l'intégration Nanoleaf native fonctionne aussi."
+        }
+      },
+      "settings": {
+        "title": "Paramètres de diffusion",
+        "data": {
+          "max_fps": "Images par seconde maximum"
+        },
+        "data_description": {
+          "max_fps": "Limite supérieure d'images envoyées au contrôleur chaque seconde, de 1 à 60."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Jeton Nanoleaf refusé",
+        "data": {
+          "token": "Jeton"
+        },
+        "data_description": {
+          "token": "Le contrôleur n'accepte plus le jeton enregistré. Saisissez un nouveau jeton d'API pour lui."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier la connexion au contrôleur Nanoleaf",
+        "data": {
+          "host": "Hôte",
+          "token": "Jeton"
+        },
+        "data_description": {
+          "host": "Adresse IP ou nom d'hôte du contrôleur Nanoleaf.",
+          "token": "Nouveau jeton d'API pour le contrôleur Nanoleaf. Laissez vide pour conserver le jeton actuel."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Ce contrôleur Nanoleaf est déjà configuré.",
+      "already_in_progress": "La configuration de ce contrôleur est déjà en cours.",
+      "unsupported_model": "Le contrôleur {model} utilise l'API des panneaux Nanoleaf, que leafstream ne prend pas encore en charge.",
+      "reauth_successful": "Le jeton a été mis à jour.",
+      "wrong_device": "Ce contrôleur Nanoleaf n'est pas celui pour lequel cette entrée a été configurée.",
+      "reconfigure_successful": "La connexion au contrôleur a été mise à jour."
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre le contrôleur. Vérifiez l'hôte et que le contrôleur est sous tension.",
+      "invalid_auth": "Le contrôleur a refusé ce jeton.",
+      "invalid_host": "Saisissez uniquement l'adresse IP ou le nom d'hôte, sans http://, port ni chemin.",
+      "no_leds": "Le contrôleur ne signale aucune lumière. Vérifiez que les guirlandes sont branchées, puis validez à nouveau.",
+      "port_in_use": "Un autre programme utilise déjà le port UDP 4048, le seul port vers lequel WLED envoie. Libérez le port, puis validez à nouveau."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "streaming": {
+        "name": "Diffusion"
+      },
+      "wled": {
+        "name": "WLED"
+      }
+    },
+    "sensor": {
+      "error_count": {
+        "name": "Erreurs"
+      },
+      "frames_per_second": {
+        "name": "Images par seconde"
+      },
+      "led_count": {
+        "name": "Nombre de LED"
+      }
+    },
+    "switch": {
+      "paused": {
+        "name": "En pause"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Le contrôleur a refusé le jeton. Saisissez un nouveau jeton depuis Paramètres > Réparations."
+    },
+    "cannot_connect": {
+      "message": "Impossible de joindre le contrôleur. Vérifiez qu'il est sous tension et connecté au réseau."
+    },
+    "no_leds": {
+      "message": "Le contrôleur ne signale aucune lumière. Vérifiez que les guirlandes sont branchées."
+    },
+    "unsupported_model": {
+      "message": "Ce contrôleur utilise l'API des panneaux Nanoleaf, que Leafstream ne prend pas en charge."
+    },
+    "cannot_resolve_host": {
+      "message": "Impossible de résoudre le nom d'hôte du contrôleur. Modifiez l'hôte avec Reconfigurer."
+    },
+    "sockets_unavailable": {
+      "message": "Impossible d'ouvrir les sockets UDP. Vérifiez qu'aucun autre programme n'utilise le port UDP {port} et que Home Assistant peut joindre le réseau du contrôleur."
+    }
+  },
+  "issues": {
+    "untested_model": {
+      "title": "Le modèle Nanoleaf {model} n'a pas été testé",
+      "description": "Leafstream n'a pas encore été testé sur le {model}. Nanoleaf documente la même API locale pour ce modèle que pour le modèle testé, il devrait donc fonctionner.\n\nLancez un effet dans WLED et vérifiez que les lumières le suivent dans l'ordre, avec les bonnes couleurs. Sélectionnez **En savoir plus** pour signaler ce que vous observez, afin que le modèle puisse être listé comme testé. Vous pouvez ignorer cet avis une fois la vérification faite."
+    },
+    "unknown_model": {
+      "title": "Le modèle Nanoleaf {model} n'est pas reconnu",
+      "description": "Leafstream ne reconnaît pas le {model}. Il pilote le contrôleur comme les modèles Nanoleaf Essentials, une LED WLED par lumière, ce qui peut ne pas correspondre à cet appareil.\n\nLancez un effet dans WLED et vérifiez que les lumières le suivent dans l'ordre, avec les bonnes couleurs. Sélectionnez **En savoir plus** pour signaler ce que vous observez. Vous pouvez ignorer cet avis une fois la vérification faite."
+    },
+    "no_frames": {
+      "title": "Aucune image reçue de WLED",
+      "description": "leafstream n'a reçu aucune image de WLED depuis son démarrage. Vérifiez dans l'ordre :\n\n1. WLED est allumé, alimenté et connecté à votre réseau.\n2. WLED a une sortie LED DDP RGB (Network) qui envoie vers l'adresse IP de Home Assistant sur le port {port}.\n3. Aucun pare-feu entre WLED et Home Assistant ne bloque le port UDP {port}.\n\nRecharger leafstream relance cette vérification de 15 minutes."
+    },
+    "no_frames_filtered": {
+      "title": "Aucune image reçue de WLED",
+      "description": "leafstream n'a reçu aucune image de {source_ip} depuis son démarrage. Vérifiez dans l'ordre :\n\n1. WLED est allumé, alimenté et connecté à votre réseau.\n2. WLED a une sortie LED DDP RGB (Network) qui envoie vers l'adresse IP de Home Assistant sur le port {port}.\n3. WLED envoie depuis {source_ip}. S'il utilise une autre adresse, corrigez l'IP source WLED dans les options de leafstream ou videz le champ.\n4. Aucun pare-feu entre WLED et Home Assistant ne bloque le port UDP {port}.\n\nRecharger leafstream relance cette vérification de 15 minutes."
+    },
+    "unnamed_model": {
+      "title": "Le contrôleur Nanoleaf ne signale aucun modèle",
+      "description": "Le contrôleur Nanoleaf n'a pas indiqué son modèle, Leafstream ne peut donc pas savoir s'il a été testé. Il le pilote comme les modèles Nanoleaf Essentials, une LED WLED par lumière, ce qui peut ne pas correspondre à cet appareil.\n\nLancez un effet dans WLED et vérifiez que les lumières le suivent dans l'ordre, avec les bonnes couleurs. Sélectionnez **En savoir plus** pour signaler ce que vous observez, avec le nom du produit affiché dans l'application Nanoleaf. Vous pouvez ignorer cet avis une fois la vérification faite."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Paramètres de diffusion",
+        "data": {
+          "max_fps": "Images par seconde maximum",
+          "transition": "Transition (dixièmes de seconde)",
+          "source_ip": "IP source WLED"
+        },
+        "data_description": {
+          "max_fps": "Limite supérieure d'images envoyées au contrôleur chaque seconde, de 1 à 60.",
+          "transition": "Durée du fondu des lumières entre deux images, en dixièmes de seconde, de 0 à 20.",
+          "source_ip": "Seules les images provenant de cette adresse WLED sont acceptées. Laissez vide pour accepter n'importe quel émetteur."
+        }
+      }
+    },
+    "error": {
+      "invalid_source_ip": "Saisissez une adresse IPv4 valide, comme 192.168.1.50, ou laissez le champ vide."
+    }
+  }
+}
