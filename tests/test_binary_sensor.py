@@ -4,7 +4,7 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
-from homeassistant.const import CONF_PORT, STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_report_event
@@ -15,7 +15,7 @@ from custom_components.leafstream import bridge, watcher
 from custom_components.leafstream.bridge import Mode
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, register_controller, state_of
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, ddp_port, register_controller, state_of
 from .test_bridge import load, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -32,7 +32,7 @@ async def start_streaming(hass: HomeAssistant, aioclient_mock: AiohttpClientMock
     entry = await load(hass, aioclient_mock)
     entity_id = streaming_id(hass)
     assert hass.states.get(entity_id).state == STATE_OFF
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await state_of(hass, entity_id, STATE_ON)
     return entry, entity_id
 
@@ -67,7 +67,7 @@ async def test_pause_turns_streaming_off_then_a_frame_back_on(hass: HomeAssistan
     await hass.services.async_call("switch", "turn_on", {"entity_id": paused}, blocking=True)
     assert hass.states.get(entity_id).state == STATE_OFF
     await hass.services.async_call("switch", "turn_off", {"entity_id": paused}, blocking=True)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await state_of(hass, entity_id, STATE_ON)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -87,7 +87,7 @@ async def test_rejected_token_turns_streaming_off_before_the_reload(
     with patch.object(
         hass.config_entries, "async_schedule_reload", side_effect=lambda _id: seen.append(hass.states.get(entity_id).state)
     ) as reload:
-        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        await send_ddp(ddp_port(), GOLDEN_DDP)
         await state_of(hass, entity_id, STATE_ON)
         await state_of(hass, entity_id, STATE_OFF)
     reload.assert_called_once_with(entry.entry_id)
@@ -108,7 +108,7 @@ async def test_frames_write_no_state_and_nothing_polls(hass: HomeAssistant, aioc
     async_track_state_report_event(hass, [entity_id], writes.append)
 
     for _ in range(20):
-        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        await send_ddp(ddp_port(), GOLDEN_DDP)
     await asyncio.sleep(0.3)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert [e for e in writes if e.data["entity_id"] == entity_id] == []
@@ -132,7 +132,7 @@ async def test_wled_connects_on_a_frame_even_while_paused_and_disconnects_on_idl
     assert (entity.original_device_class, entity.entity_category) == ("connectivity", er.EntityCategory.DIAGNOSTIC)
     assert hass.states.get(entity_id).state == STATE_OFF
     entry.runtime_data.bridge.set_paused(True)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await state_of(hass, entity_id, STATE_ON)
     assert hass.states.get(streaming_id(hass)).state == STATE_OFF
     await state_of(hass, entity_id, STATE_OFF)

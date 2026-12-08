@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
-from homeassistant.const import CONF_PORT, STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
@@ -18,7 +18,7 @@ from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.status import MISS_THRESHOLD, PROBE_INTERVAL, Status
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, TOKEN, base_url, calls, register_controller, state_of, until
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, TOKEN, base_url, calls, ddp_port, register_controller, state_of, until
 from .test_bridge import load, receiver, send_ddp
 from .test_pacer import FakeClock
 from .test_watcher import ON, script
@@ -223,7 +223,7 @@ async def test_watcher_polls_drive_the_same_availability(
     aioclient_mock.get(f"{base_url(LOCAL)}/", side_effect=answer)
     aioclient_mock.get(f"{base_url(LOCAL)}/effects/select", json={"select": ""})
     register_controller(aioclient_mock, LOCAL, root=ON)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await state_of(hass, ids["streaming"], STATE_ON)
 
     down[0] = True

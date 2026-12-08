@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -16,7 +15,7 @@ from custom_components.leafstream import LeafstreamRuntime, bridge
 from custom_components.leafstream.const import CONF_LED_COUNT
 from custom_components.leafstream.udp import UdpEndpoint, open_sender
 
-from .conftest import LOCAL, TOKEN, add_entry, base_url, free_udp_port, load_fixture, register_controller
+from .conftest import LOCAL, TOKEN, add_entry, base_url, ddp_port, load_fixture, register_controller
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -132,7 +131,7 @@ async def test_remove_frees_port(hass: HomeAssistant, mock_controller: AiohttpCl
 
     await hass.config_entries.async_remove(entry.entry_id)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("0.0.0.0", entry.data[CONF_PORT]))
+        probe.bind(("0.0.0.0", ddp_port()))
 
 
 async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
@@ -143,17 +142,17 @@ async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_co
         senders.append(await open_sender(host, port))
         return senders[-1]
 
-    entry = add_entry(hass, free_udp_port())
+    entry = add_entry(hass)
     with (
         socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as holder,
         patch.object(bridge, "open_sender", recording_sender),
     ):
-        holder.bind(("0.0.0.0", entry.data[CONF_PORT]))
+        holder.bind(("0.0.0.0", ddp_port()))
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
         assert entry.state is ConfigEntryState.SETUP_RETRY
-        assert entry.reason == f"cannot open the UDP sockets (DDP port {entry.data[CONF_PORT]})"
+        assert entry.reason == f"cannot open the UDP sockets (DDP port {ddp_port()})"
         assert len(senders) == 1
         assert senders[0]._protocol.closed.done()
 
@@ -171,7 +170,7 @@ async def test_async_stop_twice(hass: HomeAssistant, mock_controller: AiohttpCli
 
 async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
     """A host that does not resolve retries, and the reason names the host, not the port."""
-    entry = add_entry(hass, free_udp_port())
+    entry = add_entry(hass)
     with patch.object(bridge, "open_sender", side_effect=socket.gaierror("no such host")):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -181,7 +180,7 @@ async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistan
 
 async def test_failed_forward_closes_sockets_without_unpausing(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
     """Runtime data is set before forwarding; a forward error skips the unpause and frees the DDP port."""
-    entry = add_entry(hass, free_udp_port())
+    entry = add_entry(hass)
     seen: list[object] = []
 
     async def failing_forward(*_: object) -> None:
@@ -199,7 +198,7 @@ async def test_failed_forward_closes_sockets_without_unpausing(hass: HomeAssista
     assert isinstance(seen[0], LeafstreamRuntime)
     set_paused.assert_not_called()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("0.0.0.0", entry.data[CONF_PORT]))
+        probe.bind(("0.0.0.0", ddp_port()))
 
 
 def test_manifest_forces_no_other_integration() -> None:

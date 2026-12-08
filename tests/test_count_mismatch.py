@@ -5,14 +5,13 @@ from unittest.mock import Mock, patch
 
 import aiohttp
 import pytest
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import recovery
 from custom_components.leafstream.bridge import Mode
 
-from .conftest import calls
+from .conftest import calls, ddp_port
 from .test_bridge import BLUE, GREEN, RED, ddp, load, send_ddp
 from .test_switch import settle
 from .test_watcher import script
@@ -40,7 +39,7 @@ async def test_lights_added_since_setup_reload_the_entry(
     script(aioclient_mock, "/length", [{"numLEDs": 3}, {"numLEDs": 6}])
     entry = await load(hass, aioclient_mock)
 
-    await send_ddp(entry.data[CONF_PORT], SIX)
+    await send_ddp(ddp_port(), SIX)
     await settle(hass)
 
     reload.assert_called_once_with(entry.entry_id)
@@ -55,7 +54,7 @@ async def test_a_true_mismatch_reads_once_and_keeps_the_entry(
     entry = await load(hass, aioclient_mock)
 
     for _ in range(2):
-        await send_ddp(entry.data[CONF_PORT], SIX)
+        await send_ddp(ddp_port(), SIX)
         await settle(hass)
 
     reload.assert_not_called()
@@ -70,12 +69,12 @@ async def test_the_count_is_re_read_once_per_wled_session(
     """Mismatched frames re-read once; after WLED idles, the next session re-reads again."""
     entry = await load(hass, aioclient_mock)
     for _ in range(2):
-        await send_ddp(entry.data[CONF_PORT], SIX)
+        await send_ddp(ddp_port(), SIX)
         await settle(hass)
     assert calls(aioclient_mock, "GET", "/length") == 2
 
     entry.runtime_data.bridge._on_idle()
-    await send_ddp(entry.data[CONF_PORT], SIX)
+    await send_ddp(ddp_port(), SIX)
     await settle(hass)
 
     assert calls(aioclient_mock, "GET", "/length") == 3
@@ -90,7 +89,7 @@ async def test_a_failed_re_read_does_not_use_up_the_session(
     script(aioclient_mock, "/length", [{"numLEDs": 3}, aiohttp.ClientError(), {"numLEDs": 6}])
     entry = await load(hass, aioclient_mock)
     for _ in range(2):
-        await send_ddp(entry.data[CONF_PORT], SIX)
+        await send_ddp(ddp_port(), SIX)
         await settle(hass)
 
     reload.assert_called_once_with(entry.entry_id)
@@ -108,7 +107,7 @@ async def test_a_paused_or_handed_off_bridge_leaves_the_controller_alone(
         bridge.set_paused(True)
     else:
         bridge.mode = Mode.YIELDED
-    await send_ddp(entry.data[CONF_PORT], SIX)
+    await send_ddp(ddp_port(), SIX)
     await settle(hass)
 
     assert calls(aioclient_mock, "GET", "/length") == 1

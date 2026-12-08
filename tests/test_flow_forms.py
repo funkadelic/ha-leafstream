@@ -5,7 +5,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
@@ -54,7 +54,7 @@ async def test_host_and_token_forms_are_not_the_last_step(hass: HomeAssistant) -
 
 
 async def test_port_in_use_keeps_what_was_typed(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A refused DDP port re-shows the settings form with the submitted values."""
+    """A refused UDP 4048 re-shows the settings form with the submitted values."""
     register_controller(aioclient_mock)
     result = await _user_flow(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
@@ -62,11 +62,11 @@ async def test_port_in_use_keeps_what_was_typed(hass: HomeAssistant, aioclient_m
 
     taken = AsyncMock(return_value=False)
     with patch("custom_components.leafstream.config_flow.port_free", taken):
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PORT: 4049, CONF_MAX_FPS: 15})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MAX_FPS: 15})
 
-    taken.assert_awaited_once_with(4049)
-    assert result["errors"] == {CONF_PORT: "port_in_use"}
-    assert _suggested(result) == {CONF_PORT: 4049, CONF_MAX_FPS: 15}
+    taken.assert_awaited_once_with(4048)
+    assert result["errors"] == {"base": "port_in_use"}
+    assert _suggested(result) == {CONF_MAX_FPS: 15}
 
 
 async def test_other_domains_never_offer_their_token(hass: HomeAssistant) -> None:
@@ -99,7 +99,7 @@ async def test_a_vanished_core_token_on_reauth_lands_on_invalid_auth(
     core = MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN})
     core.add_to_hass(hass)
     aioclient_mock.get(f"{base_url(LOCAL, '')}/", status=401)
-    result = await add_entry(hass, port=4048).start_reauth_flow(hass)
+    result = await add_entry(hass).start_reauth_flow(hass)
     assert result["step_id"] == "token_source"
 
     hass.config_entries.async_update_entry(core, data={CONF_HOST: LOCAL})
@@ -113,7 +113,7 @@ async def test_a_vanished_core_token_on_reauth_lands_on_invalid_auth(
 async def test_panel_model_abort_names_the_model(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, flow: str) -> None:
     """A controller that turns out to be a panel model aborts with its model in the placeholders."""
     register_controller(aioclient_mock, LOCAL, token=NEW_TOKEN, root={**load_fixture("get_root.json"), "model": "NL22"})
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     start = entry.start_reauth_flow if flow == "reauth" else entry.start_reconfigure_flow
     result = await start(hass)
     user_input = {CONF_TOKEN: NEW_TOKEN} if flow == "reauth" else {CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}

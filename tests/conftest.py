@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.leafstream import const
 from custom_components.leafstream.client import HTTP_PORT
 from custom_components.leafstream.const import CONF_MAX_FPS, DOMAIN
 from custom_components.leafstream.udp import UdpEndpoint
@@ -73,6 +74,19 @@ def free_udp_port() -> int:
         return int(probe.getsockname()[1])
 
 
+@pytest.fixture(autouse=True)
+def _free_ddp_port(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Socket tests listen on a free port, not the real 4048."""
+    if "socket_enabled" in request.fixturenames:
+        request.getfixturevalue("socket_enabled")
+        monkeypatch.setattr(const, "DEFAULT_PORT", free_udp_port())
+
+
+def ddp_port() -> int:
+    """The port bridges listen on in this test."""
+    return const.DEFAULT_PORT
+
+
 def port_of(endpoint: UdpEndpoint) -> int:
     """The local port an endpoint is bound to."""
     return int(endpoint._transport.get_extra_info("sockname")[1])
@@ -83,9 +97,9 @@ def calls(aioclient_mock: AiohttpClientMocker, method: str, path: str = "") -> i
     return len([c for c in aioclient_mock.mock_calls if c[0] == method and str(c[1]).endswith(path)])
 
 
-def add_entry(hass: HomeAssistant, port: int | None = None, host: str = LOCAL) -> MockConfigEntry:
-    """Add an entry for a controller on loopback, listening on a free DDP port."""
-    data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_PORT: port or free_udp_port(), CONF_MAX_FPS: 20}
+def add_entry(hass: HomeAssistant, host: str = LOCAL) -> MockConfigEntry:
+    """Add an entry for a controller on loopback."""
+    data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_MAX_FPS: 20}
     entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=SERIAL)
     entry.add_to_hass(hass)
     return entry

@@ -8,7 +8,7 @@ from typing import Any
 import aiohttp
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
@@ -16,7 +16,7 @@ import custom_components.leafstream as leafstream
 from custom_components.leafstream import config_flow, status, watcher
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, register_controller, until
+from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, ddp_port, register_controller, until
 from .test_bridge import load, receiver, send_ddp
 
 __all__ = ["receiver"]
@@ -108,7 +108,7 @@ async def test_setup_errors(
 ) -> None:
     aioclient_mock.get(f"{base_url(LOCAL)}{path}", **answer)  # registered first, so it wins
     register_controller(aioclient_mock, LOCAL)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is state
@@ -129,7 +129,7 @@ async def test_display_enable_errors(
 ) -> None:
     aioclient_mock.put(f"{base_url(LOCAL)}/effects", **answer)
     entry = await load(hass, aioclient_mock)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await until(lambda: "Could not turn on Nanoleaf streaming" in caplog.text)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -158,7 +158,7 @@ async def test_watcher_and_probe_errors(
     aioclient_mock.get(URL, exc=client_error())
     register_controller(aioclient_mock, LOCAL)
     if streaming:
-        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        await send_ddp(ddp_port(), GOLDEN_DDP)
     await until(lambda: line in caplog.text)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -170,12 +170,12 @@ async def _user(hass: HomeAssistant) -> dict[str, Any]:
 
 
 async def _reauth(hass: HomeAssistant) -> dict[str, Any]:
-    result = await add_entry(hass, port=4048).start_reauth_flow(hass)
+    result = await add_entry(hass).start_reauth_flow(hass)
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN}))
 
 
 async def _reconfigure(hass: HomeAssistant) -> dict[str, Any]:
-    result = await add_entry(hass, port=4048).start_reconfigure_flow(hass)
+    result = await add_entry(hass).start_reconfigure_flow(hass)
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: LOCAL, CONF_TOKEN: TOKEN}))
 
 

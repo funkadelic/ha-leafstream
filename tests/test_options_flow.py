@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -26,16 +25,15 @@ def suggested(result: Any) -> dict[str, Any]:
 async def test_max_fps_change_reloads_and_unchanged_does_not(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A new rate reloads the entry and the new bridge paces at it; the same values reload nothing."""
     entry = await load(hass, aioclient_mock, transition=3)
-    port = entry.data[CONF_PORT]
 
     with patch("homeassistant.data_entry_flow.report_usage") as report:
         result = await hass.config_entries.options.async_init(entry.entry_id)
     report.assert_not_called()
     assert result["type"] is FlowResultType.FORM
-    assert suggested(result) == {"max_fps": 20, "port": port, "transition": 3, "gamma": 1.0}
+    assert suggested(result) == {"max_fps": 20, "transition": 3, "gamma": 1.0}
 
     first = entry.runtime_data.bridge
-    form = {"max_fps": 10, "port": port, "transition": 3, "gamma": 1.0}
+    form = {"max_fps": 10, "transition": 3, "gamma": 1.0}
     result = await hass.config_entries.options.async_configure(result["flow_id"], form)
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -63,45 +61,10 @@ async def test_port_free_reports_a_held_port_and_releases_a_free_one() -> None:
     assert await port_free(port)
 
 
-async def test_taken_port_is_refused_and_unchanged_port_saves(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A changed port another socket holds shows port_in_use and saves nothing; the current port saves."""
-    entry = await load(hass, aioclient_mock)
-    bridge = entry.runtime_data.bridge
-    taken = free_udp_port()
-    holder = await open_listener(taken, lambda data, addr: None)
-
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    form = {"max_fps": 20, "port": taken, "transition": 0, "gamma": 1.0}
-    result = await hass.config_entries.options.async_configure(result["flow_id"], form)
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"port": "port_in_use"}
-    assert entry.options == {}
-    await hass.async_block_till_done()
-    assert entry.runtime_data.bridge is bridge
-
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {**form, "port": entry.data[CONF_PORT]})
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    await holder.close()
-    await hass.async_block_till_done()
-    assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_unchanged_port_of_an_unloaded_entry_is_probed(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """With no bridge holding the port, a port another program took is refused even when unchanged."""
-    entry = await load(hass, aioclient_mock)
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    holder = await open_listener(entry.data[CONF_PORT], lambda data, addr: None)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    form = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 1.0}
-    result = await hass.config_entries.options.async_configure(result["flow_id"], form)
-    assert result["errors"] == {"port": "port_in_use"}
-    await holder.close()
-
-
 async def test_source_ip_is_validated_trimmed_and_clearable(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A bad address shows invalid_source_ip and saves nothing; a padded one is stored trimmed; clearing removes it."""
     entry = await load(hass, aioclient_mock)
-    base = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 1.0}
+    base = {"max_fps": 20, "transition": 0, "gamma": 1.0}
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     for bad in ("not-an-ip", "192.168.1.300", "::1"):
@@ -130,9 +93,21 @@ async def test_gamma_is_stored_rounded_to_one_decimal(hass: HomeAssistant, aiocl
     entry = await load(hass, aioclient_mock)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert suggested(result)["gamma"] == 1.0
-    form = {"max_fps": 20, "port": entry.data[CONF_PORT], "transition": 0, "gamma": 2.26}
+    form = {"max_fps": 20, "transition": 0, "gamma": 2.26}
     result = await hass.config_entries.options.async_configure(result["flow_id"], form)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options["gamma"] == 2.3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_saving_drops_a_legacy_port_option(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A port stored by an older version is not written back when the options are saved."""
+    entry = await load(hass, aioclient_mock, options={"port": 5000, "max_fps": 20, "transition": 0, "gamma": 1.0})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"max_fps": 10, "transition": 0, "gamma": 1.0})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "port" not in entry.options
+    assert entry.options["max_fps"] == 10
     assert await hass.config_entries.async_unload(entry.entry_id)

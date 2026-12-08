@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_PORT
 
+from . import const
 from .const import (
     CONF_GAMMA,
     CONF_MAX_FPS,
@@ -12,7 +12,6 @@ from .const import (
     CONF_TRANSITION,
     DEFAULT_GAMMA,
     DEFAULT_MAX_FPS,
-    DEFAULT_PORT,
     DEFAULT_TRANSITION,
     GAMMA_MAX,
     GAMMA_MIN,
@@ -48,7 +47,7 @@ class Settings:
         merged = {**entry.data, **entry.options}
         gamma = min(max(float(merged.get(CONF_GAMMA, DEFAULT_GAMMA)), GAMMA_MIN), GAMMA_MAX)
         return cls(
-            port=int(merged.get(CONF_PORT, DEFAULT_PORT)),
+            port=const.DEFAULT_PORT,  # WLED always sends DDP to 4048, so a port stored by an older version is ignored
             max_fps=clamp_max_fps(merged.get(CONF_MAX_FPS, DEFAULT_MAX_FPS)),
             source_ip=merged.get(CONF_SOURCE_IP) or None,
             gamma=round(gamma, 1),

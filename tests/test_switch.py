@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.const import CONF_PORT, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -15,7 +15,7 @@ from yarl import URL
 from custom_components.leafstream import bridge
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, base_url, calls, register_controller
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, base_url, calls, ddp_port, register_controller
 from .test_bridge import send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -67,7 +67,7 @@ async def test_restored_on_holds_then_resume_streams_held_frame(hass: HomeAssist
     after_setup = len(aioclient_mock.mock_calls)
     assert hass.states.get(entity_id).state == STATE_ON
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry), len(aioclient_mock.mock_calls)) == (0, 0, after_setup)
 
@@ -85,13 +85,13 @@ async def test_stale_held_frame_is_dropped_on_resume(
     monkeypatch.setattr(bridge, "HELD_MAX_AGE", 0)
     entry, entity_id = await setup(hass, aioclient_mock, STATE_ON)
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     await turn(hass, entity_id, "turn_off")
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (0, 0)
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -103,7 +103,7 @@ async def test_anything_but_on_streams(hass: HomeAssistant, aioclient_mock: Aioh
     entry, entity_id = await setup(hass, aioclient_mock, restored)
     assert hass.states.get(entity_id).state == "off"
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -114,7 +114,7 @@ async def test_switch_disabled_at_setup_streams(hass: HomeAssistant, aioclient_m
     entry, entity_id = await setup(hass, aioclient_mock, STATE_ON, er.RegistryEntryDisabler.USER)
     assert hass.states.get(entity_id) is None
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -123,7 +123,7 @@ async def test_switch_disabled_at_setup_streams(hass: HomeAssistant, aioclient_m
 async def test_switch_disabled_at_runtime_while_paused_streams(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Disabling a paused switch un-pauses without reloading the entry."""
     entry, entity_id = await setup(hass, aioclient_mock, STATE_ON)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (0, 0)
 
@@ -139,7 +139,7 @@ async def test_switch_disabled_at_runtime_while_paused_streams(hass: HomeAssista
 async def test_switch_removed_streams(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, restored: str) -> None:
     """Removing the switch from the registry leaves the bridge streaming, paused or not."""
     entry, entity_id = await setup(hass, aioclient_mock, restored)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
 
     er.async_get(hass).async_remove(entity_id)
@@ -154,13 +154,13 @@ async def test_switch_disabled_at_runtime_while_off_changes_nothing(
 ) -> None:
     """Disabling an off switch does not reset the enabler."""
     entry, entity_id = await setup(hass, aioclient_mock, "off")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert calls(aioclient_mock, "PUT", "/effects") == 1
 
     er.async_get(hass).async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
     await settle(hass)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert calls(aioclient_mock, "PUT", "/effects") == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -171,7 +171,7 @@ async def test_disabling_the_config_entry_while_paused_sends_nothing(
 ) -> None:
     """The entry unloads without un-pausing first."""
     entry, _ = await setup(hass, aioclient_mock, STATE_ON)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     bridge_ = entry.runtime_data.bridge
 
@@ -196,7 +196,7 @@ async def test_pause_survives_reload_and_entity_identity(hass: HomeAssistant, ai
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == STATE_ON
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (0, 0)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -205,13 +205,13 @@ async def test_pause_survives_reload_and_entity_identity(hass: HomeAssistant, ai
 async def test_pausing_a_live_stream_stops_the_frames(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Frames after a pause send nothing; resuming runs the display PUT again before the held frame goes out."""
     entry, entity_id = await setup(hass, aioclient_mock, "off")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 1)
 
     await turn(hass, entity_id, "turn_on")
     after_pause = len(aioclient_mock.mock_calls)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (sent(entry), len(aioclient_mock.mock_calls)) == (1, after_pause)
 
@@ -224,11 +224,11 @@ async def test_pausing_a_live_stream_stops_the_frames(hass: HomeAssistant, aiocl
 async def test_turning_off_an_unpaused_switch_does_not_rearm(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Resuming when nothing was paused leaves the running stream alone."""
     entry, entity_id = await setup(hass, aioclient_mock, "off")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
 
     await turn(hass, entity_id, "turn_off")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 2)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -247,12 +247,12 @@ async def test_pause_cancels_an_inflight_display_put(hass: HomeAssistant, aiocli
 
     aioclient_mock.put(f"{base_url(LOCAL)}/effects", side_effect=gated_put)
     entry, entity_id = await setup(hass, aioclient_mock, "off")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     async with asyncio.timeout(2):
         await started[0].wait()
 
     await turn(hass, entity_id, "turn_on")
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     gates[0].set()
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (1, 0)
