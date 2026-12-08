@@ -6,6 +6,7 @@ from typing import Any
 
 import probatio as vol
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, TextSelector
 
 from .const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, GAMMA_MAX, GAMMA_MIN, TRANSITION_MAX
@@ -39,7 +40,8 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
             except ValueError:
                 errors[CONF_SOURCE_IP] = "invalid_source_ip"
             if not errors:
-                kept = {k: v for k, v in self.config_entry.options.items() if k != CONF_SOURCE_IP}
+                # Drop the source IP (rewritten below) and any port stored by an older version.
+                kept = {k: v for k, v in self.config_entry.options.items() if k not in (CONF_SOURCE_IP, CONF_PORT)}
                 return self.async_create_entry(
                     data={
                         **kept,

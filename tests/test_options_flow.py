@@ -99,3 +99,15 @@ async def test_gamma_is_stored_rounded_to_one_decimal(hass: HomeAssistant, aiocl
     await hass.async_block_till_done()
     assert entry.options["gamma"] == 2.3
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_saving_drops_a_legacy_port_option(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A port stored by an older version is not written back when the options are saved."""
+    entry = await load(hass, aioclient_mock, options={"port": 5000, "max_fps": 20, "transition": 0, "gamma": 1.0})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"max_fps": 10, "transition": 0, "gamma": 1.0})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "port" not in entry.options
+    assert entry.options["max_fps"] == 10
+    assert await hass.config_entries.async_unload(entry.entry_id)
