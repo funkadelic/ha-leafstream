@@ -15,6 +15,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient
 from .const import CONF_LED_COUNT, DOMAIN
+from .entity import controller_id
 from .issues import drop_model_notices, model_notice
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 from .settings import Settings
@@ -92,4 +93,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) 
 
 async def async_remove_config_entry_device(hass: HomeAssistant, entry: LeafstreamConfigEntry, device: DeviceEntry) -> bool:
     """Allow deleting a device left under an older identifier, never the live one."""
-    return (DOMAIN, entry.unique_id or entry.entry_id) not in device.identifiers
+    return (DOMAIN, controller_id(entry)) not in device.identifiers
