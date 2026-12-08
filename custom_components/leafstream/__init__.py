@@ -14,6 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient
 from .const import CONF_LED_COUNT
+from .issues import model_notice
 from .mapping import Mapper, UnsupportedDevice, select_mapper
 from .settings import Settings
 
@@ -56,6 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", info.model)
     elif selection.status == "unknown":
         _LOGGER.warning("Nanoleaf model %s is not a known Essentials model; using the index mapper", info.model)
+    if selection.status != "tested":
+        model_notice(hass, entry, info.model.strip(), selection.status)
     bridge = Bridge(hass, entry, client, selection.mapper)
     # Registered first: HA runs it after a failed setup too, closing a half-opened bridge.
     entry.async_on_unload(bridge.async_stop)

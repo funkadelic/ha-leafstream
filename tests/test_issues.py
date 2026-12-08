@@ -16,8 +16,9 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components import leafstream
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN, NO_FRAMES_TIMEOUT
+from custom_components.leafstream.issues import REPORT_MODEL_URL
 
-from .conftest import GOLDEN_DDP, until
+from .conftest import GOLDEN_DDP, LOCAL, add_entry, load_fixture, register_controller, until
 from .test_bridge import arrives, load, receiver, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -113,7 +114,32 @@ async def test_a_reload_restarts_the_window(
 
 
 def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
-    """NoFramesWatch passes port, plus source_ip when filtering; the texts must name exactly those."""
+    """NoFramesWatch passes port, plus source_ip when filtering; model_notice passes model. The texts name exactly those."""
     issues = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())["issues"]
     names = {key: {f for _, f, _, _ in Formatter().parse(issues[key]["description"]) if f} for key in issues}
-    assert names == {"no_frames": {"port"}, "no_frames_filtered": {"port", "source_ip"}}
+    assert names == {
+        "no_frames": {"port"},
+        "no_frames_filtered": {"port", "source_ip"},
+        "untested_model": {"model"},
+        "unknown_model": {"model"},
+    }
+
+
+@pytest.mark.parametrize(("model", "key"), [("NL73K3", None), ("NL71K1", "untested_model"), ("NX0000", "unknown_model")])
+async def test_untested_or_unknown_model_raises_a_notice_until_unload(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, model: str, key: str | None
+) -> None:
+    """A model outside the tested set gets a Repairs notice naming it, linked to the report form; unload clears it."""
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": model}, length={"numLEDs": 10})
+    entry = add_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    found = ir.async_get(hass).async_get_issue(DOMAIN, f"model_{entry.entry_id}")
+    if key is None:
+        assert found is None
+    else:
+        assert found is not None
+        assert (found.translation_key, found.translation_placeholders) == (key, {"model": model})
+        assert found.learn_more_url == REPORT_MODEL_URL
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"model_{entry.entry_id}") is None

@@ -99,6 +99,14 @@
     }
   },
   "issues": {
+    "untested_model": {
+      "title": "Nanoleaf model {model} is untested",
+      "description": "Leafstream has not been tested on the {model} yet. Nanoleaf documents the same local API for it as for the tested model, so it should work.\n\nRun an effect in WLED and check that each light follows its place along the string. Select **Learn more** to report what you see, so the model can be listed as tested. You can ignore this notice once you have checked."
+    },
+    "unknown_model": {
+      "title": "Nanoleaf model {model} is not recognized",
+      "description": "Leafstream does not recognize the {model}. It drives the controller like the Nanoleaf Essentials models, one WLED LED per light, which may not match this device.\n\nRun an effect in WLED and check that each light follows its place along the string. Select **Learn more** to report what you see. You can ignore this notice once you have checked."
+    },
     "no_frames": {
       "title": "No frames from WLED",
       "description": "leafstream has not received any frames from WLED since it started. Check these in order:\n\n1. WLED is turned on, powered and connected to your network.\n2. WLED has a DDP RGB (Network) LED output that sends to Home Assistant's IP address on port {port}.\n3. No firewall between WLED and Home Assistant blocks UDP port {port}.\n\nReloading leafstream restarts this 15-minute check."

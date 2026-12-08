@@ -1,8 +1,10 @@
-"""The Repairs issue raised when WLED has sent nothing since this load."""
+"""Repairs issues: no frames from WLED since this load, and an untested or unknown controller model."""
 
 from datetime import datetime
+from functools import partial
 from typing import Final
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
@@ -10,6 +12,7 @@ from homeassistant.helpers.event import async_call_later
 from .const import DOMAIN, NO_FRAMES_TIMEOUT
 
 README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup"
+REPORT_MODEL_URL: Final = "https://github.com/funkadelic/ha-leafstream/issues/new?template=model_report.yml"
 
 
 class NoFramesWatch:
@@ -56,3 +59,20 @@ class NoFramesWatch:
             translation_key="no_frames_filtered" if self._source_ip else "no_frames",
             translation_placeholders={"port": str(self._port), "source_ip": self._source_ip or ""},
         )
+
+
+def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: str) -> None:
+    """Ask the user to check and report an untested or unknown model; the notice goes when the entry unloads."""
+    issue_id = f"model_{entry.entry_id}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        is_persistent=False,
+        learn_more_url=REPORT_MODEL_URL,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=f"{status}_model",  # untested or unknown
+        translation_placeholders={"model": model},
+    )
+    entry.async_on_unload(partial(ir.async_delete_issue, hass, DOMAIN, issue_id))
