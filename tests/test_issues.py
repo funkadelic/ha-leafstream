@@ -16,8 +16,9 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components import leafstream
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN, NO_FRAMES_TIMEOUT
+from custom_components.leafstream.issues import REPORT_MODEL_URL
 
-from .conftest import GOLDEN_DDP, until
+from .conftest import GOLDEN_DDP, LOCAL, add_entry, load_fixture, register_controller, until
 from .test_bridge import arrives, load, receiver, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -113,7 +114,110 @@ async def test_a_reload_restarts_the_window(
 
 
 def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
-    """NoFramesWatch passes port, plus source_ip when filtering; the texts must name exactly those."""
+    """NoFramesWatch passes port, plus source_ip when filtering; model_notice passes model when there is one."""
     issues = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())["issues"]
-    names = {key: {f for _, f, _, _ in Formatter().parse(issues[key]["description"]) if f} for key in issues}
-    assert names == {"no_frames": {"port"}, "no_frames_filtered": {"port", "source_ip"}}
+    names = {
+        key: {f for part in ("title", "description") for _, f, _, _ in Formatter().parse(issues[key][part]) if f}
+        for key in issues
+    }
+    assert names == {
+        "no_frames": {"port"},
+        "no_frames_filtered": {"port", "source_ip"},
+        "untested_model": {"model"},
+        "unknown_model": {"model"},
+        "unnamed_model": set(),
+    }
+
+
+async def _setup_model(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, model: str) -> MockConfigEntry:
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": model}, length={"numLEDs": 10})
+    entry = add_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def model_issue(hass: HomeAssistant, entry: MockConfigEntry) -> ir.IssueEntry | None:
+    """The entry's one model notice, if any."""
+    found = [i for (d, key), i in ir.async_get(hass).issues.items() if d == DOMAIN and key.startswith(f"model_{entry.entry_id}_")]
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+def ignore_model_issue(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    found = model_issue(hass, entry)
+    assert found is not None
+    ir.async_ignore_issue(hass, DOMAIN, found.issue_id, True)
+
+
+@pytest.mark.parametrize(
+    ("model", "key", "placeholders"),
+    [
+        ("NL73K3", None, None),
+        ("NL71K1", "untested_model", {"model": "NL71K1"}),
+        (" NL71K1 ", "untested_model", {"model": "NL71K1"}),
+        ("NX0000", "unknown_model", {"model": "NX0000"}),
+        ("  ", "unnamed_model", None),
+    ],
+)
+async def test_untested_or_unknown_model_raises_a_notice_until_unload(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, model: str, key: str | None, placeholders: dict[str, str] | None
+) -> None:
+    """A model outside the tested set gets a Repairs notice, named when the controller reports one; unload clears it."""
+    entry = await _setup_model(hass, aioclient_mock, model)
+    found = model_issue(hass, entry)
+    if key is None:
+        assert found is None
+    else:
+        assert found is not None
+        assert (found.translation_key, found.translation_placeholders) == (key, placeholders)
+        assert found.learn_more_url == REPORT_MODEL_URL
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert model_issue(hass, entry) is None
+
+
+async def test_an_ignored_notice_stays_ignored_across_a_reload_until_the_entry_is_removed(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Unload keeps an ignored notice so the ignore holds; removing the entry drops it."""
+    entry = await _setup_model(hass, aioclient_mock, "NL71K1")
+    ignore_model_issue(hass, entry)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    found = model_issue(hass, entry)
+    assert found is not None
+    assert found.dismissed_version is not None
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert model_issue(hass, entry) is None
+
+
+async def test_a_tested_model_drops_an_ignored_notice_from_an_earlier_model(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """After a swap to a tested controller, no stale notice is left behind."""
+    entry = await _setup_model(hass, aioclient_mock, "NL71K1")
+    ignore_model_issue(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": "NL73K3"}, length={"numLEDs": 10})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert model_issue(hass, entry) is None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_an_ignore_does_not_hide_the_notice_for_a_different_model(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """After the controller reports another untested model, its notice shows and the old one is gone."""
+    entry = await _setup_model(hass, aioclient_mock, "NL71K1")
+    ignore_model_issue(hass, entry)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    aioclient_mock.clear_requests()
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": "NX0000"}, length={"numLEDs": 10})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    found = model_issue(hass, entry)
+    assert found is not None
+    assert (found.translation_placeholders, found.dismissed_version) == ({"model": "NX0000"}, None)
+    assert await hass.config_entries.async_unload(entry.entry_id)

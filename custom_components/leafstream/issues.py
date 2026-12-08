@@ -1,8 +1,10 @@
-"""The Repairs issue raised when WLED has sent nothing since this load."""
+"""Repairs issues: no frames from WLED since this load, and an untested or unknown controller model."""
 
 from datetime import datetime
-from typing import Final
+from functools import partial
+from typing import Final, Literal
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
@@ -10,6 +12,7 @@ from homeassistant.helpers.event import async_call_later
 from .const import DOMAIN, NO_FRAMES_TIMEOUT
 
 README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup"
+REPORT_MODEL_URL: Final = "https://github.com/funkadelic/ha-leafstream/issues/new?template=model_report.yml"
 
 
 class NoFramesWatch:
@@ -56,3 +59,36 @@ class NoFramesWatch:
             translation_key="no_frames_filtered" if self._source_ip else "no_frames",
             translation_placeholders={"port": str(self._port), "source_ip": self._source_ip or ""},
         )
+
+
+def drop_model_notices(hass: HomeAssistant, entry_id: str, keep: str | None = None) -> None:
+    """Delete the entry's model notices, ignored or not, except keep."""
+    prefix = f"model_{entry_id}_"
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN and issue_id.startswith(prefix) and issue_id != keep:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: Literal["untested", "unknown"]) -> None:
+    """Ask the user to check and report the model; one notice per model, so an ignore does not hide a new model."""
+    issue_id = f"model_{entry.entry_id}_{model}"
+    drop_model_notices(hass, entry.entry_id, keep=issue_id)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        is_persistent=False,
+        learn_more_url=REPORT_MODEL_URL,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=f"{status}_model" if model else "unnamed_model",
+        translation_placeholders={"model": model} if model else None,
+    )
+    entry.async_on_unload(partial(_drop_unless_ignored, hass, issue_id))
+
+
+def _drop_unless_ignored(hass: HomeAssistant, issue_id: str) -> None:
+    """Deleting an ignored issue would forget the ignore, so the next setup would show it again."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if issue is not None and issue.dismissed_version is None:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
