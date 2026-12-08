@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
@@ -97,11 +98,13 @@ def calls(aioclient_mock: AiohttpClientMocker, method: str, path: str = "") -> i
     return len([c for c in aioclient_mock.mock_calls if c[0] == method and str(c[1]).endswith(path)])
 
 
-def add_entry(hass: HomeAssistant, host: str = LOCAL) -> MockConfigEntry:
-    """Add an entry for a controller on loopback."""
+def add_entry(hass: HomeAssistant, host: str = LOCAL, *, enable_fps: bool = True) -> MockConfigEntry:
+    """Add an entry for a controller on loopback; Frames per second is pre-enabled unless enable_fps is False."""
     data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_MAX_FPS: 20}
     entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=SERIAL)
     entry.add_to_hass(hass)
+    if enable_fps:
+        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"{SERIAL}_frames_per_second", config_entry=entry)
     return entry
 
 

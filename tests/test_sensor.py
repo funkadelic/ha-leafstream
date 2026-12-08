@@ -119,7 +119,7 @@ async def test_the_tick_is_registered_once_and_cancelled_at_unload(
 async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """With every sensor disabled in the registry, the tick is never registered."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
-    entry = add_entry(hass)
+    entry = add_entry(hass, enable_fps=False)
     for key in ("frames_per_second", "error_count", "led_count"):
         er.async_get(hass).async_get_or_create(
             "sensor", DOMAIN, f"{SERIAL}_{key}", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
@@ -130,6 +130,25 @@ async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, a
         track.assert_not_called()
         assert not [s for s in hass.states.async_all("sensor")]
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_new_install_has_frames_per_second_disabled_and_the_other_sensors_enabled(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Only Frames per second is registered disabled by the integration on a first install."""
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
+    entry = add_entry(hass, enable_fps=False)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    fps = sensor_id(hass, "frames_per_second")
+    assert registry.async_get(fps).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(fps) is None
+    for key in ("error_count", "led_count"):
+        entity_id = sensor_id(hass, key)
+        assert registry.async_get(entity_id).disabled_by is None
+        assert hass.states.get(entity_id) is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_the_interval_outlives_all_but_the_last_sensor(hass: HomeAssistant) -> None:
