@@ -70,7 +70,7 @@
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
       "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
-      "port_in_use": "Another program, or Leafstream for another controller, already uses UDP port 4048, the only port WLED sends to. Free the port, then submit again."
+      "port_in_use": "Another program already uses UDP port 4048, the only port WLED sends to. Free the port, then submit again."
     }
   },
   "entity": {

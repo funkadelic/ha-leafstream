@@ -6,7 +6,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
@@ -250,6 +250,14 @@ async def test_unreachable_controller_returns_to_host_form_and_hides_token(
 async def test_second_flow_is_refused(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
     """With an entry present the flow aborts before showing the form."""
     await _submit(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+
+
+async def test_new_flow_is_refused_while_a_disabled_entry_exists(hass: HomeAssistant) -> None:
+    """One controller per Home Assistant: even a disabled entry blocks a new user flow."""
+    MockConfigEntry(domain=DOMAIN, data={CONF_HOST: HOST}, disabled_by=ConfigEntryDisabler.USER).add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "single_instance_allowed"
