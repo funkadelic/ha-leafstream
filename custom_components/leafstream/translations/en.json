@@ -30,11 +30,9 @@
       "settings": {
         "title": "Streaming settings",
         "data": {
-          "port": "DDP port",
           "max_fps": "Maximum frames per second"
         },
         "data_description": {
-          "port": "UDP port that WLED's DDP output sends to.",
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
         }
       },
@@ -72,7 +70,7 @@
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
       "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
-      "port_in_use": "Another program is already using this UDP port. Pick a different port."
+      "port_in_use": "Another program, or Leafstream for another controller, already uses UDP port 4048, the only port WLED sends to. Free the port, then submit again."
     }
   },
   "entity": {

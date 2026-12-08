@@ -43,7 +43,7 @@ async def _reconfigure(hass: HomeAssistant, entry: MockConfigEntry, user_input: 
 async def test_form_suggests_the_host_and_never_the_token(hass: HomeAssistant) -> None:
     """Only the stored host is pre-filled; the stored token appears nowhere in the form."""
     with patch("homeassistant.data_entry_flow.report_usage") as report:
-        result = await add_entry(hass, port=4048).start_reconfigure_flow(hass)
+        result = await add_entry(hass).start_reconfigure_flow(hass)
     report.assert_not_called()
     assert result["step_id"] == "reconfigure"
     schema = {str(k): k for k in result["data_schema"].schema}
@@ -57,7 +57,7 @@ async def test_new_host_keeps_token_unique_id_and_entities(hass: HomeAssistant, 
     """Moving to a new address of the same controller keeps the token, the unique id and the entities."""
     register(aioclient_mock, LOCAL)
     register(aioclient_mock)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     switch_ids = {e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
@@ -82,7 +82,7 @@ async def test_new_host_keeps_token_unique_id_and_entities(hass: HomeAssistant, 
 async def test_new_token_replaces_the_stored_one(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A typed token is stored."""
     register(aioclient_mock, LOCAL, NEW_TOKEN)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     result = await _reconfigure(hass, entry, {CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN})
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_TOKEN] == NEW_TOKEN
@@ -108,7 +108,7 @@ async def test_the_probed_model_and_led_count_replace_the_stored_ones(
 async def test_other_controller_aborts_and_changes_nothing(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A host whose controller reports another serial aborts with wrong_device."""
     register(aioclient_mock, root={**load_fixture("get_root.json"), "serialNo": "S9999999999"})
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     data_before = dict(entry.data)
     result = await _reconfigure(hass, entry, {CONF_HOST: HOST})
     assert result["type"] is FlowResultType.ABORT
@@ -162,7 +162,7 @@ async def test_bad_input_reshows_the_form(
     """A bad host, a refused token or a dead controller re-shows the form with the typed host and no token."""
     register(aioclient_mock, token=NEW_TOKEN, root_status=401)
     aioclient_mock.get(f"{base_url('192.0.2.30')}/", exc=TimeoutError)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     result = await _reconfigure(hass, entry, user_input)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}

@@ -3,7 +3,7 @@
 from typing import Final
 
 import probatio as vol
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
-from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS, DEFAULT_PORT
+from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS
 from .mapping import UnsupportedDevice, select_mapper
 from .udp import open_listener
 
@@ -32,9 +32,6 @@ RECONFIGURE_SCHEMA = vol.Schema(
 )
 SETTINGS_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(
-            NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)
-        ),
         # No min or max here: a selector range would reject out-of-range values instead of clamping them.
         vol.Required(CONF_MAX_FPS, default=DEFAULT_MAX_FPS): NumberSelector(
             NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX)

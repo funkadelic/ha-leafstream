@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import callback
 
 from .const import (
@@ -16,6 +16,7 @@ from .const import (
     CONF_MODEL,
     CONF_TRANSITION,
     DEFAULT_GAMMA,
+    DEFAULT_PORT,
     DEFAULT_TRANSITION,
     DOMAIN,
 )
@@ -85,22 +86,20 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._check_token(token)
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Collect the port and max FPS, refusing a DDP port another program holds."""
+        """Collect max FPS, refusing setup while another program holds UDP 4048."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            port = int(user_input[CONF_PORT])
-            if await port_free(port):
+            if await port_free(DEFAULT_PORT):
                 return self.async_create_entry(
                     title=self._title,
                     data=self._data,
                     options={
-                        CONF_PORT: port,
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: DEFAULT_TRANSITION,
                         CONF_GAMMA: DEFAULT_GAMMA,
                     },
                 )
-            errors[CONF_PORT] = "port_in_use"
+            errors["base"] = "port_in_use"
         schema = self.add_suggested_values_to_schema(SETTINGS_SCHEMA, user_input)
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 

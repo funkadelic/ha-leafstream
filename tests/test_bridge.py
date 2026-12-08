@@ -7,7 +7,6 @@ from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
@@ -18,7 +17,7 @@ from custom_components.leafstream.const import CONF_GAMMA, CONF_MAX_FPS, CONF_SO
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
 
-from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, port_of, register_controller
+from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, ddp_port, port_of, register_controller
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -73,7 +72,7 @@ async def test_ddp_frame_reaches_controller(
     entry = await load(hass, aioclient_mock)
 
     first, second = GOLDEN_DDP[:10] + b"\x01" * 9, GOLDEN_DDP[:10] + b"\x02" * 9
-    await send_ddp(entry.data[CONF_PORT], first, first, second)
+    await send_ddp(ddp_port(), first, first, second)
 
     def ext(value: int) -> bytes:
         return b"\x00\x03" + b"".join(i.to_bytes(2) + bytes([value] * 3) + b"\x00\x00\x00" for i in range(3))
@@ -108,7 +107,7 @@ async def test_stored_transition_is_in_every_record(
 ) -> None:
     """The entry's transition goes out in each record."""
     entry = await load(hass, aioclient_mock, **{CONF_TRANSITION: 2})
-    await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))
+    await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
     assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE), transition=2)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -120,7 +119,7 @@ async def test_entry_without_transition_uses_the_default(
     monkeypatch.setattr(settings, "DEFAULT_TRANSITION", 3)
     entry = await load(hass, aioclient_mock)
     assert CONF_TRANSITION not in entry.data
-    await send_ddp(entry.data[CONF_PORT], ddp(RED, GREEN, BLUE))
+    await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
     assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE), transition=3)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -138,7 +137,7 @@ async def test_changed_puck_goes_out_alone_between_keyframes(
     """After a full frame only the changed puck is sent, and an identical frame sends nothing."""
     monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock)
-    port = entry.data[CONF_PORT]
+    port = ddp_port()
 
     await send_ddp(port, ddp(RED, GREEN, BLUE))
     assert await arrives(receiver) == ext((0, RED), (1, GREEN), (2, BLUE))
@@ -156,7 +155,7 @@ async def test_zero_keyframe_interval_sends_every_frame_in_full(
     """With the keyframe interval at 0 each send is the whole frame."""
     monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 0)
     entry = await load(hass, aioclient_mock)
-    port = entry.data[CONF_PORT]
+    port = ddp_port()
 
     full = ext((0, RED), (1, GREEN), (2, BLUE))
     await send_ddp(port, ddp(RED, GREEN, BLUE))
@@ -173,7 +172,7 @@ async def test_idle_release_restarts_with_a_full_frame(
     monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.1)
     entry = await load(hass, aioclient_mock)
-    port = entry.data[CONF_PORT]
+    port = ddp_port()
 
     full = ext((0, RED), (1, GREEN), (2, BLUE))
     await send_ddp(port, ddp(RED, GREEN, BLUE))
@@ -190,7 +189,7 @@ async def test_resume_restarts_with_a_full_frame(
     """The first frame after pause then resume is whole, even when it equals the last one sent."""
     monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock)
-    port = entry.data[CONF_PORT]
+    port = ddp_port()
 
     full = ext((0, RED), (1, GREEN), (2, BLUE))
     await send_ddp(port, ddp(RED, GREEN, BLUE))
@@ -208,7 +207,7 @@ async def test_dropped_frame_never_becomes_the_diff_base(
     """A frame the pacer replaces is never sent, so the next delta is measured against the last one sent."""
     monkeypatch.setattr(egress, "KEYFRAME_INTERVAL", 60)
     entry = await load(hass, aioclient_mock, max_fps=5)
-    port = entry.data[CONF_PORT]
+    port = ddp_port()
 
     black = (0, 0, 0)
     await send_ddp(port, ddp(RED, black, black))
@@ -224,13 +223,13 @@ async def test_non_push_datagram_sends_nothing(
     """Without the push flag no frame is complete, so nothing is sent and streaming stays off."""
     entry = await load(hass, aioclient_mock)
 
-    await send_ddp(entry.data[CONF_PORT], NO_PUSH)
+    await send_ddp(ddp_port(), NO_PUSH)
     with pytest.raises(TimeoutError):
         await arrives(receiver, 0.2)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert calls(aioclient_mock, "PUT") == 0
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -264,7 +263,7 @@ async def test_display_put_401_reloads_once_into_auth_failed(
         schedule(entry_id)
 
     with patch.object(hass.config_entries, "async_schedule_reload", side_effect=spy) as reload_spy:
-        await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+        await send_ddp(ddp_port(), GOLDEN_DDP)
         async with asyncio.timeout(2):
             await reloading.wait()
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -321,7 +320,7 @@ async def test_unload_during_inflight_put_sends_nothing(
     aioclient_mock.put(f"{base_url(LOCAL)}/effects", side_effect=slow_put)
     entry = await load(hass, aioclient_mock)
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     async with asyncio.timeout(2):
         await started.wait()
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -338,7 +337,7 @@ async def test_foreign_sender_is_dropped_and_counted(
 ) -> None:
     """With a source IP set, another sender makes no PUT and no datagram, and only foreign_dropped moves."""
     entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: "192.0.2.1"})
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     with pytest.raises(TimeoutError):
         await arrives(receiver, 0.2)
     assert entry.runtime_data.bridge.foreign_dropped == 1
@@ -351,7 +350,7 @@ async def test_matching_sender_is_accepted(
 ) -> None:
     """A frame from the configured source address goes out unchanged."""
     entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: LOCAL})
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert entry.runtime_data.bridge.foreign_dropped == 0
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -362,16 +361,16 @@ async def test_gamma_corrects_the_wire_and_one_leaves_it_alone(
 ) -> None:
     """Gamma 2.2 sends mid-grey 0x80 as 0x38 while the held frame stays raw; 1.0 is byte-identical."""
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 2.2})
-    await send_ddp(entry.data[CONF_PORT], ddp((0x80, 0, 0), GREEN, BLUE))
+    await send_ddp(ddp_port(), ddp((0x80, 0, 0), GREEN, BLUE))
     assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, GREEN), (2, BLUE))
     bridge = entry.runtime_data.bridge
     bridge.set_paused(True)
-    await send_ddp(entry.data[CONF_PORT], ddp((0x80, 0, 0), BLUE, GREEN))
+    await send_ddp(ddp_port(), ddp((0x80, 0, 0), BLUE, GREEN))
     bridge.set_paused(False)  # a held frame corrected twice would read far darker than 0x38
     assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, BLUE), (2, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)
 
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 1.0})
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert await hass.config_entries.async_unload(entry.entry_id)

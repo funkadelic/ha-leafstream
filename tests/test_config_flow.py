@@ -1,9 +1,7 @@
 """Tests for the config flow."""
 
-import json
 import logging
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -11,11 +9,10 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType, InvalidData, UnknownFlow
+from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components import leafstream
 from custom_components.leafstream.const import (
     CONF_GAMMA,
     CONF_HOST_KEYED,
@@ -33,7 +30,7 @@ from custom_components.leafstream.const import (
 
 from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
 
-SETTINGS = {CONF_PORT: 4048, CONF_MAX_FPS: 20}
+SETTINGS = {CONF_MAX_FPS: 20}
 
 
 @pytest.fixture(autouse=True)
@@ -94,7 +91,6 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
         CONF_HOST_KEYED: False,
     }
     assert result["options"] == {
-        CONF_PORT: 4048,
         CONF_MAX_FPS: 20,
         CONF_TRANSITION: DEFAULT_TRANSITION,
         CONF_GAMMA: DEFAULT_GAMMA,
@@ -158,15 +154,16 @@ async def test_host_with_scheme_port_or_path_is_rejected(
     assert aioclient_mock.call_count == 0
 
 
-async def test_taken_port_is_refused_on_the_port_field(
+async def test_taken_port_4048_refuses_setup_with_a_form_error(
     hass: HomeAssistant, mock_controller: AiohttpClientMocker, port_free: AsyncMock
 ) -> None:
-    """A DDP port another program holds keeps the settings step open with port_in_use."""
+    """UDP 4048 held by another program keeps the settings step open with a port_in_use form error."""
     port_free.return_value = False
     result = await _submit(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "settings"
-    assert result["errors"] == {"port": "port_in_use"}
+    assert result["errors"] == {"base": "port_in_use"}
+    port_free.assert_awaited_with(4048)
     assert hass.config_entries.async_entries(DOMAIN) == []
 
     port_free.return_value = True
@@ -300,38 +297,22 @@ async def test_concurrent_flows_create_one_entry(hass: HomeAssistant, mock_contr
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
-@pytest.mark.parametrize("port", [0, 65536])
-async def test_port_out_of_range_is_rejected(hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int) -> None:
-    """Ports outside 1 to 65535 fail schema validation."""
-    result = await _host_step(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
-    with pytest.raises(InvalidData):
-        await hass.config_entries.flow.async_configure(result["flow_id"], {**SETTINGS, CONF_PORT: port})
-
-
 @pytest.mark.parametrize(
-    ("port", "fps", "stored_fps"),
-    [(1, 1, 1), (65535, MAX_FPS_MAX, MAX_FPS_MAX), (4048, 0, 1), (4048, MAX_FPS_MAX + 1, MAX_FPS_MAX)],
+    ("fps", "stored_fps"),
+    [(1, 1), (MAX_FPS_MAX, MAX_FPS_MAX), (0, 1), (MAX_FPS_MAX + 1, MAX_FPS_MAX)],
 )
 async def test_limits_are_applied_and_stored_as_int(
-    hass: HomeAssistant, mock_controller: AiohttpClientMocker, port: int, fps: int, stored_fps: int
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, fps: int, stored_fps: int
 ) -> None:
-    """Ports are accepted at the edges and FPS is clamped to 1 up to the measured ceiling."""
-    result = await _submit(hass, settings={CONF_PORT: port, CONF_MAX_FPS: fps})
+    """FPS is clamped to 1 up to the measured ceiling."""
+    result = await _submit(hass, settings={CONF_MAX_FPS: fps})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["options"][CONF_PORT] == port
-    assert type(result["options"][CONF_PORT]) is int
+    assert CONF_PORT not in result["options"]
     assert result["options"][CONF_MAX_FPS] == stored_fps
     assert type(result["options"][CONF_MAX_FPS]) is int
 
 
 async def test_default_fps_is_stored(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
     """Leaving max FPS at the form default stores the measured default."""
-    result = await _submit(hass, settings={CONF_PORT: 4048})
+    result = await _submit(hass, settings={})
     assert result["options"][CONF_MAX_FPS] == DEFAULT_MAX_FPS
-
-
-def test_port_in_use_text_is_the_same_in_both_flows() -> None:
-    """Home Assistant resolves no cross-section references, so the two texts must be kept equal."""
-    strings = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())
-    assert strings["config"]["error"]["port_in_use"] == strings["options"]["error"]["port_in_use"]

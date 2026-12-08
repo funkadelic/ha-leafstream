@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import aiohttp
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
@@ -21,7 +20,7 @@ from custom_components.leafstream.const import DOMAIN
 from custom_components.leafstream.idle import IDLE_TIMEOUT
 from custom_components.leafstream.watcher import POLL_INTERVAL, StreamWatcher, Verdict, classify
 
-from .conftest import LOCAL, SERIAL, base_url, calls, register_controller
+from .conftest import LOCAL, SERIAL, base_url, calls, ddp_port, register_controller
 from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
 from .test_idle import fake_idle
 from .test_pacer import FakeClock
@@ -233,13 +232,13 @@ async def test_reboot_reenables_with_a_fresh_put_and_full_frame(
     script(aioclient_mock, "/", [ON])
     played = script(aioclient_mock, "/effects/select", [{"select": ""}, aiohttp.ClientError(), {"select": SCENE}, {"select": ""}])
     entry = await load(hass, aioclient_mock)
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     assert await arrives(receiver) == FULL
 
     await played_out(hass, played)
     assert calls(aioclient_mock, "PUT", "/effects") == 1
 
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     assert await arrives(receiver) == FULL
     assert calls(aioclient_mock, "PUT", "/effects") == 2
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -250,7 +249,7 @@ async def yielded(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, powe
     played = script(aioclient_mock, "/", list(power))  # copy: mutmut reruns parametrized cases in one process
     script(aioclient_mock, "/effects/select", [{"select": select}])
     entry = await load(hass, aioclient_mock)
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     await played_out(hass, played)
     return entry
 
@@ -258,7 +257,7 @@ async def yielded(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, powe
 async def assert_latched(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, entry: MockConfigEntry) -> None:
     """Frames after a yield send nothing, start no display PUT and no poll."""
     before = polls(aioclient_mock)
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry), polls(aioclient_mock)) == (1, 1, before)
 
@@ -278,7 +277,7 @@ async def test_yield_holds_until_wled_idles(
     await assert_latched(hass, aioclient_mock, entry)
 
     clock.advance_to(IDLE_TIMEOUT)
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     await settle(hass)
     assert (calls(aioclient_mock, "PUT", "/effects"), sent(entry)) == (2, 2)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -299,7 +298,7 @@ async def test_pause_toggle_clears_a_yield(
     assert entity_id is not None
     for service in services:
         await turn(hass, entity_id, service)
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     await settle(hass)
     assert after == (calls(aioclient_mock, "PUT", "/effects"), sent(entry))
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -319,7 +318,7 @@ async def test_no_polls_before_streaming_or_once_idle_or_paused(
     await asyncio.sleep(0.1)
     assert calls(aioclient_mock, "GET", "/effects/select") == 0
 
-    await send_ddp(entry.data[CONF_PORT], FRAME)
+    await send_ddp(ddp_port(), FRAME)
     await played_out(hass, played)
     if stop == "pause":
         entity_id = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{SERIAL}_paused")
@@ -349,7 +348,7 @@ async def test_poll_401_stops_and_reloads_once(
         schedule(entry_id)
 
     with patch.object(hass.config_entries, "async_schedule_reload", side_effect=spy) as reload_spy:
-        await send_ddp(entry.data[CONF_PORT], FRAME)
+        await send_ddp(ddp_port(), FRAME)
         assert await arrives(receiver) == FULL
         async with asyncio.timeout(2):
             await reloading.wait()

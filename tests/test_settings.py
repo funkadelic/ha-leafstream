@@ -26,18 +26,18 @@ def test_defaults_when_nothing_is_stored() -> None:
 
 def test_data_only_entry_keeps_working() -> None:
     result = settings({CONF_PORT: 5000, CONF_MAX_FPS: 20, CONF_TRANSITION: 3})
-    assert (result.port, result.max_fps, result.transition) == (5000, 20, 3)
+    assert (result.port, result.max_fps, result.transition) == (4048, 20, 3)
 
 
 def test_options_only_entry() -> None:
     assert settings(options={CONF_PORT: 5001, CONF_SOURCE_IP: "192.0.2.5", CONF_GAMMA: 2.2}) == Settings(
-        5001, 45, "192.0.2.5", 2.2, 0
+        4048, 45, "192.0.2.5", 2.2, 0
     )
 
 
 def test_options_win_over_data() -> None:
     result = settings({CONF_PORT: 5000, CONF_MAX_FPS: 20}, {CONF_MAX_FPS: 10})
-    assert (result.port, result.max_fps) == (5000, 10)
+    assert (result.port, result.max_fps) == (4048, 10)
 
 
 @pytest.mark.parametrize(("raw", "expected"), [(0, 1), (100, 60), (30.0, 30)])

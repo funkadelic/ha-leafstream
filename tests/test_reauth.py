@@ -36,7 +36,7 @@ def register(aioclient_mock: AiohttpClientMocker, token: str = NEW_TOKEN, **kwar
 async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A 401 at setup opens core's reauth issue and flow; an accepted token reloads the entry and clears the issue."""
     register_controller(aioclient_mock, LOCAL, root_status=401)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     data_before = dict(entry.data)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -82,7 +82,7 @@ async def test_no_menu_unless_the_core_token_differs(hass: HomeAssistant, core_t
     """Without a different core token the form comes straight up, empty."""
     if core_token:
         MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: core_token}).add_to_hass(hass)
-    result = await _start(hass, add_entry(hass, port=4048))
+    result = await _start(hass, add_entry(hass))
     assert _suggested(result) is None
     assert TOKEN not in str(result)
 
@@ -94,7 +94,7 @@ async def test_different_core_token_is_offered_but_never_sent(
     """A different core token is offered as a menu choice; it is used server side and never shown."""
     MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
     register(aioclient_mock, root_status=status)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     result = await entry.start_reauth_flow(hass)
     assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "token_source"
@@ -114,7 +114,7 @@ async def test_different_core_token_is_offered_but_never_sent(
 
 async def test_blank_token_is_refused_without_a_probe(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """Whitespace is not a token."""
-    result = await _start(hass, add_entry(hass, port=4048))
+    result = await _start(hass, add_entry(hass))
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: "  "})
     assert result["errors"] == {"base": "invalid_auth"}
     assert aioclient_mock.call_count == 0
@@ -129,7 +129,7 @@ async def test_bad_token_or_unreachable_keeps_the_entry(
         aioclient_mock.get(f"{base_url(LOCAL, NEW_TOKEN)}/", exc=kwargs["exc"])
     else:
         register(aioclient_mock, **kwargs)
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     result = await _start(hass, entry)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: NEW_TOKEN})
     assert result["type"] is FlowResultType.FORM
@@ -146,7 +146,7 @@ async def test_other_controller_aborts_and_keeps_the_token(
 ) -> None:
     """A token answering for another serial, or a panel model, aborts without touching the entry."""
     register(aioclient_mock, root={**load_fixture("get_root.json"), **root})
-    entry = add_entry(hass, port=4048)
+    entry = add_entry(hass)
     result = await _start(hass, entry)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: NEW_TOKEN})
     assert result["type"] is FlowResultType.ABORT

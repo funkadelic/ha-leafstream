@@ -7,7 +7,6 @@ from datetime import datetime
 from unittest.mock import Mock, patch
 
 import pytest
-from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
@@ -20,7 +19,7 @@ from custom_components.leafstream.ddp import BENIGN_DROPS, DropReason
 from custom_components.leafstream.sensor import FramesPerSecondSensor, _Tick
 from custom_components.leafstream.status import fault_counts
 
-from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, register_controller, until
+from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, ddp_port, register_controller, until
 from .test_bridge import load, receiver, send_ddp
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -63,7 +62,7 @@ def tick(hass: HomeAssistant, seconds: float = 1.0) -> None:
 
 async def one_frame(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Send a frame and wait until the pacer has sent it."""
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     for _ in range(200):
         if entry.runtime_data.bridge.frames_sent:
             return
@@ -224,9 +223,9 @@ async def test_errors_count_faults_but_not_benign_drops(
     bridge = entry.runtime_data.bridge
     assert hass.states.get(entity_id).state == "0"
 
-    await send_ddp(entry.data[CONF_PORT], with_flags(0x43), with_flags(0x49), with_flags(0x41, offset=0x100))
+    await send_ddp(ddp_port(), with_flags(0x43), with_flags(0x49), with_flags(0x41, offset=0x100))
     await until(lambda: sum(bridge._assembler.drops.values()) == 3)
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP[:5])
+    await send_ddp(ddp_port(), GOLDEN_DDP[:5])
     await until(lambda: bridge._assembler.drops[DropReason.SHORT])
     tick(hass)
     assert hass.states.get(entity_id).state == "1"
@@ -242,7 +241,7 @@ async def test_a_failed_display_put_counts_as_an_error(
     aioclient_mock.clear_requests()
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, effects_status=500)
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP)
+    await send_ddp(ddp_port(), GOLDEN_DDP)
     await until(lambda: entry.runtime_data.bridge.error_counts()["enable_failures"])
     tick(hass)
     assert hass.states.get(sensor_id(hass, "error_count")).state == "1"
@@ -256,7 +255,7 @@ async def test_a_filtered_source_adds_no_errors(
     entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: "192.0.2.77"})
     bridge = entry.runtime_data.bridge
 
-    await send_ddp(entry.data[CONF_PORT], GOLDEN_DDP[:5], with_flags(0x43))
+    await send_ddp(ddp_port(), GOLDEN_DDP[:5], with_flags(0x43))
     await until(lambda: bridge.foreign_dropped == 2)
     tick(hass)
     assert hass.states.get(sensor_id(hass, "error_count")).state == "0"
