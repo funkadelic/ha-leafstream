@@ -15,8 +15,8 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 ## Contents
 
 - [Terms](#terms)
-- [What it does](#what-it-does)
-- [Verified devices](#verified-devices)
+- [What Leafstream does](#what-leafstream-does)
+- [Supported Nanoleaf devices](#supported-nanoleaf-devices)
 - [Install](#install)
 - [Set up](#set-up)
   - [Get a Nanoleaf token](#get-a-nanoleaf-token)
@@ -43,7 +43,7 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 - **Streaming**: Nanoleaf's mode for taking colors live from another device. Leafstream turns it on when WLED frames arrive, unless Leafstream is paused or has handed the lights back to the Nanoleaf app (see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)).
 - **Token**: the password-like key that lets Leafstream send commands to the controller. See [Get a Nanoleaf token](#get-a-nanoleaf-token).
 
-## What it does
+## What Leafstream does
 
 Leafstream runs inside Home Assistant, between WLED and the Nanoleaf controller:
 
@@ -58,7 +58,7 @@ You pick effects, segments and presets in WLED or the Home Assistant WLED integr
   <img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-light.svg" alt="WLED on an ESP32 sends DDP frames over UDP port 4048 to Leafstream in Home Assistant, which streams them to the Nanoleaf controller over UDP port 60222 and uses HTTP port 16021 for setup and status checks">
 </picture>
 
-## Verified devices
+## Supported Nanoleaf devices
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
@@ -96,7 +96,7 @@ To add Leafstream by hand instead:
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
-2. Enter the controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
+2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
 4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, so it must be free on the Home Assistant host; setup refuses a port another program there already holds. WLED sends to this same port (see [WLED setup](#wled-setup)).
 
@@ -120,6 +120,8 @@ The reply holds the token as `{"auth_token": "..."}`.
 2. Point it at Home Assistant's IP address and the DDP port from setup.
 3. Set its LED count to the number of pucks on the Nanoleaf controller.
 4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
+
+<picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/wled-ddp-output.png" alt="WLED LED outputs settings with a DDP RGB (network) output, length 30, sending to IP address 192.168.1.228"></picture>
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above. If the **WLED source IP** option is set, correct it or clear it, since frames from any other address are ignored.
 
