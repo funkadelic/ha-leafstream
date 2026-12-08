@@ -100,7 +100,7 @@ To add Leafstream by hand instead:
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error while another program already uses that port on the Home Assistant host.
+4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error if another program on the Home Assistant host already uses that port.
 
 ### Get a Nanoleaf token
 
