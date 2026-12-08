@@ -359,8 +359,13 @@ async def test_matching_sender_is_accepted(
 async def test_stored_gamma_leaves_the_wire_unchanged(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
 ) -> None:
-    """A gamma stored by an older version no longer changes the colors sent."""
+    """A gamma stored by an older version no longer changes the colors sent, live or held while paused."""
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 2.2})
     await send_ddp(ddp_port(), ddp((0x80, 0, 0), GREEN, BLUE))
     assert await arrives(receiver) == ext((0, (0x80, 0, 0)), (1, GREEN), (2, BLUE))
+    bridge = entry.runtime_data.bridge
+    bridge.set_paused(True)
+    await send_ddp(ddp_port(), ddp((0x80, 0, 0), BLUE, GREEN))
+    bridge.set_paused(False)
+    assert await arrives(receiver) == ext((0, (0x80, 0, 0)), (1, BLUE), (2, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)
