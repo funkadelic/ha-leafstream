@@ -86,7 +86,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 3. Set its LED count to the number of pucks on the Nanoleaf controller.
 4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
 
-Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above, and clear the **WLED source IP** option if it is set, since frames from any other address are ignored.
+Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above. If the **WLED source IP** option is set, correct it or clear it, since frames from any other address are ignored.
 
 After you add or remove strings, turn the Nanoleaf controller off and on again (unplug it or switch off its power). The controller counts its LEDs only when it starts up, so until then it keeps reporting the old count. Then set WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
 
@@ -118,7 +118,7 @@ Saving a change reloads the integration.
 
 ## When the controller is unreachable
 
-When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused** and **Errors** stay available the whole time, and streaming resumes on its own once the controller is back.
+When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused**, **Errors** and **WLED** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 

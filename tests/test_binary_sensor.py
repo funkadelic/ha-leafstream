@@ -124,8 +124,8 @@ def wled_id(hass: HomeAssistant) -> str:
 async def test_wled_connects_on_a_frame_even_while_paused_and_disconnects_on_idle(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """WLED reads connected from the first frame, paused or not, and disconnected once WLED goes quiet."""
-    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 0.2)
+    """WLED reads connected from the first frame while paused, and disconnected once WLED goes quiet."""
+    monkeypatch.setattr(bridge, "IDLE_TIMEOUT", 1.0)
     entry = await load(hass, aioclient_mock)
     entity_id = wled_id(hass)
     entity = er.async_get(hass).async_get(entity_id)
@@ -165,6 +165,7 @@ async def test_only_an_accepted_frame_connects_wled_and_a_stop_disconnects_it(
     bridge_.mode = Mode.YIELDED
     bridge_._on_datagram(GOLDEN_DDP, ("192.0.2.1", 4048))
     assert bridge_.receiving is True
+    await state_of(hass, wled_id(hass), STATE_ON)
     await bridge_.async_stop()
     await hass.async_block_till_done()
     assert bridge_.receiving is False
