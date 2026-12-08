@@ -12,6 +12,27 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
+## Contents
+
+- [Terms](#terms)
+- [What it does](#what-it-does)
+- [Verified devices](#verified-devices)
+- [Install](#install)
+- [Set up](#set-up)
+  - [Get a Nanoleaf token](#get-a-nanoleaf-token)
+- [WLED setup](#wled-setup)
+- [Network security](#network-security)
+- [Options](#options)
+- [Entities](#entities)
+- [When the controller is unreachable](#when-the-controller-is-unreachable)
+- [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)
+- [With the core Nanoleaf integration](#with-the-core-nanoleaf-integration)
+- [Token problems](#token-problems)
+- [Repairs](#repairs)
+- [Diagnostics](#diagnostics)
+- [Remove](#remove)
+- [Contributing](#contributing)
+
 ## Terms
 
 - **WLED**: free, open-source software that runs on ESP32 and ESP8266 Wi-Fi microcontrollers to control LED strips, matrices, and panels from a phone app or web browser. [WLED on Github](https://github.com/wled/WLED)
@@ -24,9 +45,13 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 
 ## What it does
 
-[WLED](https://kno.wled.ge/) is free lighting firmware with over 100 effects. Install it on an ESP32, a small Wi-Fi board that costs a few dollars, using the [WLED web installer](https://install.wled.me). No LEDs need to be attached: WLED sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
+Leafstream runs inside Home Assistant, between WLED and the Nanoleaf controller:
 
-DDP (Distributed Display Protocol) is a simple way to send pixel colors to another device on your network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what Leafstream listens for.
+1. WLED runs an effect and sends each frame over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. WLED needs no LEDs of its own: an ESP32 set up with the [WLED web installer](https://install.wled.me) is enough.
+2. Leafstream receives each frame, converts it into Nanoleaf's streaming format and sends it to the controller, one WLED LED per puck.
+3. The controller shows the colors on the pucks.
+
+You pick effects, segments and presets in WLED or the WLED integration. Leafstream adds no effects of its own. It carries the frames, turns on streaming on the controller when they arrive, and stops when WLED goes quiet or Leafstream is paused, so the Nanoleaf app and the core Nanoleaf integration can control the lights again.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-dark.svg">
@@ -150,7 +175,7 @@ To change the host or token without losing the device, open the integration's me
 
 ## Repairs
 
-If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to the WLED setup section above. With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
+If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to [WLED setup](#wled-setup). With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
 
 ## Diagnostics
 
