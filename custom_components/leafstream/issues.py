@@ -61,14 +61,18 @@ class NoFramesWatch:
         )
 
 
-def model_issue_id(entry_id: str) -> str:
-    """The model notice's issue ID for an entry."""
-    return f"model_{entry_id}"
+def drop_model_notices(hass: HomeAssistant, entry_id: str, keep: str | None = None) -> None:
+    """Delete the entry's model notices, ignored or not, except keep."""
+    prefix = f"model_{entry_id}_"
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN and issue_id.startswith(prefix) and issue_id != keep:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 def model_notice(hass: HomeAssistant, entry: ConfigEntry, model: str, status: Literal["untested", "unknown"]) -> None:
-    """Ask the user to check and report an untested or unknown model; an ignored notice stays ignored across reloads."""
-    issue_id = model_issue_id(entry.entry_id)
+    """Ask the user to check and report the model; one notice per model, so an ignore does not hide a new model."""
+    issue_id = f"model_{entry.entry_id}_{model}"
+    drop_model_notices(hass, entry.entry_id, keep=issue_id)
     ir.async_create_issue(
         hass,
         DOMAIN,

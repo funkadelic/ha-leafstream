@@ -29,15 +29,23 @@ body:
     id: leafstream-version
     attributes:
       label: Leafstream version
-      placeholder: "0.4.0"
+      description: "**Settings > Devices & services > Leafstream** shows it under the name."
     validations:
       required: true
 
   - type: input
     id: led-count
     attributes:
-      label: Number of lights
-      description: "The **LED count** sensor in Home Assistant, and how many lights you count."
+      label: LED count sensor
+      description: "The value of the **LED count** sensor in Home Assistant."
+    validations:
+      required: true
+
+  - type: input
+    id: lights-counted
+    attributes:
+      label: Lights you count
+      description: "How many lights you count on the device."
     validations:
       required: true
 
