@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/funkadelic/ha-leafstream/compare/v0.3.2...v0.4.0) (2026-12-08)
+
+
+### Added
+
+* add a WLED sensor that shows when frames arrive ([#27](https://github.com/funkadelic/ha-leafstream/issues/27)) ([e8cbae3](https://github.com/funkadelic/ha-leafstream/commit/e8cbae30288ed2aed022e4e54eb97734e00437f1))
+* show a Repairs notice for untested and unknown Nanoleaf models ([#28](https://github.com/funkadelic/ha-leafstream/issues/28)) ([228a875](https://github.com/funkadelic/ha-leafstream/commit/228a8756178a4f04693854b3b90c8e3dc4e4d66f))
+
+
+### Changed
+
+* fold the bridge pause state into one mode and split out frame sending ([#25](https://github.com/funkadelic/ha-leafstream/issues/25)) ([eddc661](https://github.com/funkadelic/ha-leafstream/commit/eddc661fd9bb66c86b421fe8a73a42fc3e62c614))
+
+
+### Other Changes
+
+* add a Terms section to the README ([#29](https://github.com/funkadelic/ha-leafstream/issues/29)) ([5ef8d22](https://github.com/funkadelic/ha-leafstream/commit/5ef8d2283ded013913deffca5cf0a06fb03b3f8e))
+* check the whole error chain for the token ([#24](https://github.com/funkadelic/ha-leafstream/issues/24)) ([007dc4c](https://github.com/funkadelic/ha-leafstream/commit/007dc4c69aac0a8744a29d1b8a587daed7dfe775))
+* say why untested Essentials models work and panels do not ([#23](https://github.com/funkadelic/ha-leafstream/issues/23)) ([a2cb13b](https://github.com/funkadelic/ha-leafstream/commit/a2cb13bacd994a3728c4133997d48c69f32e09cf))
+
 ## [0.3.2](https://github.com/funkadelic/ha-leafstream/compare/v0.3.1...v0.3.2) (2026-12-07)
 
 
