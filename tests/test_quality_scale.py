@@ -19,6 +19,8 @@ REPO_ROOT = Path(__file__).parent.parent
 QS_PATH = REPO_ROOT / "custom_components" / "leafstream" / "quality_scale.yaml"
 MANIFEST_PATH = REPO_ROOT / "custom_components" / "leafstream" / "manifest.json"
 README_PATH = REPO_ROOT / "README.md"
+ICONS_PATH = REPO_ROOT / "custom_components" / "leafstream" / "icons.json"
+EN_PATH = REPO_ROOT / "custom_components" / "leafstream" / "translations" / "en.json"
 
 BRONZE_RULES = frozenset(
     {
@@ -90,3 +92,15 @@ def test_the_readme_still_carries_the_removal_heading_docs_removal_instructions_
     """The README keeps the Remove heading that docs-removal-instructions points at."""
     lines = README_PATH.read_text(encoding="utf-8").splitlines()
     assert "## Remove" in lines
+
+
+def test_icons_cover_the_sensors_and_paused_by_their_translation_keys() -> None:
+    """icons.json names exactly the sensors and Paused, each under a key en.json translates."""
+    icons = json.loads(ICONS_PATH.read_text(encoding="utf-8"))["entity"]
+    en = json.loads(EN_PATH.read_text(encoding="utf-8"))["entity"]
+    assert {platform: set(keys) for platform, keys in icons.items()} == {
+        "sensor": {"frames_per_second", "error_count", "led_count"},
+        "switch": {"paused"},
+    }
+    for platform, keys in icons.items():
+        assert set(keys) <= set(en[platform])
