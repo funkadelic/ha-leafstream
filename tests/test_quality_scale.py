@@ -11,6 +11,7 @@ what would surface that drift.
 """
 
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -134,3 +135,25 @@ def test_the_readme_keeps_the_automation_examples_heading_docs_examples_relies_o
     """The README keeps the Automation examples heading that docs-examples points at."""
     lines = README_PATH.read_text(encoding="utf-8").splitlines()
     assert "## Automation examples" in lines
+
+
+def test_every_readme_section_cited_in_quality_scale_yaml_exists() -> None:
+    """Each quoted README section in a quality_scale.yaml comment is still a README heading."""
+    cited = {
+        name
+        for line in QS_PATH.read_text(encoding="utf-8").splitlines()
+        if "README" in line
+        for name in re.findall(r'"([^"]+)"', line)
+    }
+    headings = {m.group(1) for m in re.finditer(r"^#+ (.+)$", README_PATH.read_text(encoding="utf-8"), re.M)}
+    assert cited, "no README sections cited; the pattern drifted"
+    assert cited <= headings, f"cited README sections missing: {cited - headings}"
+
+
+def test_paused_icon_flips_to_pause_when_on_and_no_entity_overrides_icons_json() -> None:
+    """Paused shows pause when on, and no entity hard-codes an icon that would shadow icons.json."""
+    paused = json.loads(ICONS_PATH.read_text(encoding="utf-8"))["entity"]["switch"]["paused"]
+    assert paused["default"] == "mdi:play"
+    assert paused["state"]["on"] == "mdi:pause"
+    for path in (REPO_ROOT / "custom_components" / "leafstream").glob("*.py"):
+        assert "_attr_icon" not in path.read_text(encoding="utf-8"), path.name
