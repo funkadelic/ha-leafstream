@@ -116,10 +116,11 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 ## WLED setup
 
-1. In WLED, add an LED output of type **DDP RGB (Network)**. Leafstream does not accept the RGBW type.
-2. Point it at Home Assistant's IP address and the DDP port from setup.
-3. Set its LED count to the number of pucks on the Nanoleaf controller.
-4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
+1. Connect WLED to your Wi-Fi network.
+2. In WLED's **WiFi Setup**, check **Disable WiFi sleep**.
+3. Add an LED output of type **DDP RGB (Network)** and set its **Length** to the number of pucks on your strings (30 in the screenshot below). Leafstream does not accept the RGBW type.
+4. Point it at Home Assistant's IP address and the DDP port from setup.
+5. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
 
 <picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/wled-ddp-output.png" alt="WLED LED outputs settings with a DDP RGB (network) output, length 30, sending to IP address 192.168.1.228"></picture>
 
