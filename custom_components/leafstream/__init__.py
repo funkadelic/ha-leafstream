@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .bridge import Bridge
-from .client import AuthError, ConnectError, NanoleafClient
+from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
 from .issues import drop_model_notices, model_notice
@@ -32,6 +32,7 @@ class LeafstreamRuntime:
     client: NanoleafClient
     mapper: Mapper
     bridge: Bridge
+    info: NanoleafInfo
 
 
 type LeafstreamConfigEntry = ConfigEntry[LeafstreamRuntime]
@@ -69,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         raise ConfigEntryNotReady("cannot resolve the controller host") from None
     except OSError as err:
         raise ConfigEntryNotReady(f"cannot open the UDP sockets (DDP port {Settings.from_entry(entry).port})") from err
-    entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge)
+    entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge, info)
     # The restore lands inside this await, so the bridge stays paused until then.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if not bridge.pause_set:
