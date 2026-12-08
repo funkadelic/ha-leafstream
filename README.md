@@ -14,8 +14,8 @@ Leafstream is a software bridge between WLED and Nanoleaf Essentials lights. It 
 
 ## Terms
 
-- **WLED**: free lighting firmware for small Wi-Fi boards such as the ESP32. It makes the effects.
-- **DDP**: the simple network protocol WLED uses to send pixel colors to another device.
+- **WLED**: free, open-source software that runs on ESP32 and ESP8266 Wi-Fi microcontrollers to control LED strips, matrices, and panels from a phone app or web browser. [WLED on Github](https://github.com/wled/WLED)
+- **DDP**: Distributed Display Protocol, a network protocol WLED uses to send pixel colors to another device.
 - **Frame**: one snapshot of every light's color. WLED sends many per second, and an effect is a run of frames.
 - **Controller**: the part of a Nanoleaf product that is on your network and drives its lights, such as the box the outdoor lights plug into.
 - **Puck**: one light on the Nanoleaf Permanent Outdoor Lights. On other models, read it as one separately controlled light. Each one can show its own color.
