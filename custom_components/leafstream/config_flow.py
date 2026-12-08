@@ -7,6 +7,7 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow,
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import callback
 
+from . import const
 from .const import (
     CONF_GAMMA,
     CONF_HOST_KEYED,
@@ -16,7 +17,6 @@ from .const import (
     CONF_MODEL,
     CONF_TRANSITION,
     DEFAULT_GAMMA,
-    DEFAULT_PORT,
     DEFAULT_TRANSITION,
     DOMAIN,
 )
@@ -89,7 +89,7 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         """Collect max FPS, refusing setup while another program holds UDP 4048."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            if await port_free(DEFAULT_PORT):
+            if await port_free(const.DEFAULT_PORT):
                 return self.async_create_entry(
                     title=self._title,
                     data=self._data,

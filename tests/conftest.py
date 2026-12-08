@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream import settings
+from custom_components.leafstream import const
 from custom_components.leafstream.client import HTTP_PORT
 from custom_components.leafstream.const import CONF_MAX_FPS, DOMAIN
 from custom_components.leafstream.udp import UdpEndpoint
@@ -79,12 +79,12 @@ def _free_ddp_port(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPat
     """Socket tests listen on a free port, not the real 4048."""
     if "socket_enabled" in request.fixturenames:
         request.getfixturevalue("socket_enabled")
-        monkeypatch.setattr(settings, "DEFAULT_PORT", free_udp_port())
+        monkeypatch.setattr(const, "DEFAULT_PORT", free_udp_port())
 
 
 def ddp_port() -> int:
     """The port bridges listen on in this test."""
-    return settings.DEFAULT_PORT
+    return const.DEFAULT_PORT
 
 
 def port_of(endpoint: UdpEndpoint) -> int:
