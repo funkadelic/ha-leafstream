@@ -23,6 +23,16 @@ DDP (Distributed Display Protocol) is a simple way to send pixel colors to anoth
   <img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-light.svg" alt="WLED on an ESP32 sends DDP frames over UDP port 4048 to Leafstream in Home Assistant, which streams them to the Nanoleaf controller over UDP port 60222 and uses HTTP port 16021 for setup and status checks">
 </picture>
 
+## Terms
+
+- **WLED**: free lighting firmware for ESP32 boards. It makes the effects.
+- **DDP**: the simple network protocol WLED uses to send pixel colors to another device.
+- **Frame**: one snapshot of every light's color. WLED sends many per second, and an effect is a run of frames.
+- **Controller**: the Nanoleaf box the lights plug into. Leafstream talks to it over your network.
+- **Puck**: one light on a Nanoleaf string. Each one can show its own color.
+- **Streaming**: Nanoleaf's mode for taking colors live from another device. Leafstream switches it on while WLED sends.
+- **Token**: the password-like key that lets Leafstream control the controller.
+
 ## Verified devices
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
