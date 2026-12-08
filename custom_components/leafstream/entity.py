@@ -27,12 +27,16 @@ class LeafstreamEntity(Entity):
         self._attr_translation_key = key
         # The controller's serial (or host) survives removing and re-adding the entry.
         device_id = controller_id(entry)
+        info = entry.runtime_data.info
         self._attr_unique_id = f"{device_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             manufacturer="Nanoleaf",
             model=entry.data.get(CONF_MODEL),
             name=entry.title,
+            serial_number=info.serial,
+            sw_version=info.firmware,
+            hw_version=info.hardware,
         )
 
     async def async_added_to_hass(self) -> None:

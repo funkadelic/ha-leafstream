@@ -12,10 +12,12 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import LeafstreamRuntime, bridge
-from custom_components.leafstream.const import CONF_LED_COUNT
+from custom_components.leafstream.const import CONF_LED_COUNT, DOMAIN
 from custom_components.leafstream.udp import UdpEndpoint, open_sender
 
 from .conftest import LOCAL, TOKEN, add_entry, base_url, ddp_port, load_fixture, register_controller
+
+EN_PATH = Path(__file__).parents[1] / "custom_components" / "leafstream" / "translations" / "en.json"
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -52,12 +54,23 @@ async def _setup(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
+def _assert_failed(entry: MockConfigEntry, state: ConfigEntryState, key: str) -> None:
+    """The entry stopped in `state` with a leafstream translation key that en.json defines."""
+    assert entry.state is state
+    assert entry.error_reason_translation_domain == DOMAIN
+    assert entry.error_reason_translation_key == key
+    assert key in json.loads(EN_PATH.read_text(encoding="utf-8"))["exceptions"]
+
+
 async def test_rejected_token_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A 401 from the controller is an auth failure."""
     register_controller(aioclient_mock, LOCAL, root_status=401)
     entry = await _setup(hass)
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    assert entry.reason == "controller rejected the token"
+    _assert_failed(
+        entry,
+        ConfigEntryState.SETUP_ERROR,
+        "invalid_auth",
+    )
 
 
 async def test_unreachable_controller_retries(
@@ -66,8 +79,11 @@ async def test_unreachable_controller_retries(
     """A timeout retries, and the token stays out of the log."""
     aioclient_mock.get(f"{base_url(LOCAL)}/", exc=TimeoutError)
     entry = await _setup(hass)
-    assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert entry.reason == "controller unreachable"
+    _assert_failed(
+        entry,
+        ConfigEntryState.SETUP_RETRY,
+        "cannot_connect",
+    )
     assert TOKEN not in caplog.text
 
 
@@ -75,16 +91,22 @@ async def test_zero_leds_retries(hass: HomeAssistant, aioclient_mock: AiohttpCli
     """A controller with no lights is retried, not failed."""
     register_controller(aioclient_mock, LOCAL, root=load_fixture("get_root.json"), length={"numLEDs": 0})
     entry = await _setup(hass)
-    assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert entry.reason == "controller reports no lights"
+    _assert_failed(
+        entry,
+        ConfigEntryState.SETUP_RETRY,
+        "no_leds",
+    )
 
 
 async def test_panel_model_ends_in_setup_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A panel-API controller cannot be driven."""
     register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": "NL22"})
     entry = await _setup(hass)
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    assert entry.reason == "controller model is not supported"
+    _assert_failed(
+        entry,
+        ConfigEntryState.SETUP_ERROR,
+        "unsupported_model",
+    )
 
 
 @pytest.mark.parametrize(
@@ -151,8 +173,12 @@ async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_co
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert entry.state is ConfigEntryState.SETUP_RETRY
-        assert entry.reason == f"cannot open the UDP sockets (DDP port {ddp_port()})"
+        _assert_failed(
+            entry,
+            ConfigEntryState.SETUP_RETRY,
+            "sockets_unavailable",
+        )
+        assert entry.error_reason_translation_placeholders == {"port": str(ddp_port())}
         assert len(senders) == 1
         assert senders[0]._protocol.closed.done()
 
@@ -169,13 +195,16 @@ async def test_async_stop_twice(hass: HomeAssistant, mock_controller: AiohttpCli
 
 
 async def test_unresolvable_host_retries_with_its_own_message(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """A host that does not resolve retries, and the reason names the host, not the port."""
+    """A host that does not resolve retries with a message about the host name, not the port."""
     entry = add_entry(hass)
     with patch.object(bridge, "open_sender", side_effect=socket.gaierror("no such host")):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-    assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert entry.reason == "cannot resolve the controller host"
+    _assert_failed(
+        entry,
+        ConfigEntryState.SETUP_RETRY,
+        "cannot_resolve_host",
+    )
 
 
 async def test_failed_forward_closes_sockets_without_unpausing(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:

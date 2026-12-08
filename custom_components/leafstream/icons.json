@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "sensor": {
+      "frames_per_second": {
+        "default": "mdi:speedometer"
+      },
+      "error_count": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "led_count": {
+        "default": "mdi:led-strip-variant"
+      }
+    },
+    "switch": {
+      "paused": {
+        "default": "mdi:play",
+        "state": {
+          "on": "mdi:pause"
+        }
+      }
+    }
+  }
+}

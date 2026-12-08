@@ -62,3 +62,51 @@ rules:
   parallel-updates: done
   reauthentication-flow: done
   test-coverage: done
+  # Gold
+  # entity.py gives the device the controller's serial, firmware and hardware
+  # version from the setup read.
+  devices: done
+  # diagnostics.py returns entry settings and bridge state with the token, host,
+  # source IP and serial removed.
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: Leafstream adds a controller by host so it can reuse the core Nanoleaf token. The core integration already discovers these controllers, and a second discovery flow would duplicate its prompts.
+  discovery-update-info:
+    status: exempt
+    comment: Without a discovery step there is no discovered address to update; Reconfigure changes the host.
+  # README "What Leafstream does" and "When the controller is unreachable".
+  docs-data-update: done
+  # README "Automation examples".
+  docs-examples: done
+  # README "Supported Nanoleaf devices": one controller, no panel products, RGB LEDs only.
+  docs-known-limitations: done
+  # README "Supported Nanoleaf devices".
+  docs-supported-devices: done
+  # README "Options" and "Entities".
+  docs-supported-functions: done
+  # README "When the controller is unreachable", "Token problems" and "Repairs".
+  docs-troubleshooting: done
+  # Each README automation example names the use case it serves.
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: Each config entry has exactly one fixed device, the Nanoleaf controller.
+  # The sensors and the WLED binary sensor are diagnostic entities.
+  entity-category: done
+  # Streaming is a running and WLED a connectivity binary sensor.
+  entity-device-class: done
+  # Frames per second is disabled by default; Errors and LED count stay enabled.
+  entity-disabled-by-default: done
+  # Every entity name comes from translations/en.json.
+  entity-translations: done
+  # Setup failures in __init__.py raise keys from the exceptions section of translations/en.json.
+  exception-translations: done
+  # icons.json sets the sensor and Paused icons; Streaming and WLED use their device-class icons.
+  icon-translations: done
+  # config_flow.py has async_step_reconfigure for the host and token.
+  reconfiguration-flow: done
+  # issues.py raises the model notices and the no-frames warning.
+  repair-issues: done
+  # async_remove_config_entry_device in __init__.py lets an old device be deleted, never the live one.
+  stale-devices: done

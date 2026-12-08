@@ -89,6 +89,7 @@ class _TickSensor(LeafstreamEntity, SensorEntity):
 class FramesPerSecondSensor(_TickSensor):
     """Frames sent to the controller since the previous tick."""
 
+    _attr_entity_registry_enabled_default = False  # off on new installs: it writes state every second while streaming
     _attr_native_unit_of_measurement = "fps"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_value = 0.0

@@ -24,6 +24,7 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 - [Network security](#network-security)
 - [Options](#options)
 - [Entities](#entities)
+- [Automation examples](#automation-examples)
 - [When the controller is unreachable](#when-the-controller-is-unreachable)
 - [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)
 - [With the core Nanoleaf integration](#with-the-core-nanoleaf-integration)
@@ -152,15 +153,73 @@ Saving a change reloads the integration.
 
 ## Entities
 
+The Leafstream device page shows the controller's serial number, firmware version and hardware version, read each time the integration loads.
+
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
 - **Streaming** (binary sensor): on while Leafstream is sending frames to the controller.
 - **WLED** (diagnostic binary sensor): **Connected** while frames arrive from WLED, even while Leafstream is paused or has handed the lights back to the Nanoleaf app. It changes to **Disconnected** about 3 seconds after WLED goes quiet.
-- **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Errors counts messages from WLED that Leafstream could not read, network errors, and failed attempts to start streaming on the controller. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
+- **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Frames per second is disabled by default on a new install: to turn it on, open the sensor from the device page and switch on **Enabled** in its settings. An install that already had it keeps its setting. Errors counts messages from WLED that Leafstream could not read, network errors, and failed attempts to start streaming on the controller. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads.
 - **LED count** (diagnostic sensor): the number of LEDs the controller reported when the integration loaded.
+
+## Automation examples
+
+To add one, go to **Settings > Automations & scenes**, select **Create automation**, then **Create new automation**, open the three-dot menu, select **Edit in YAML** and paste the example. Replace each example entity ID with the real one from **Settings > Devices & services > Entities**: Home Assistant keeps an entity ID when you rename a device, and you can change it yourself.
+
+**Run an evening WLED preset at sunset.** This resumes streaming and picks a preset.
+
+```yaml
+alias: Nanoleaf effects at sunset
+triggers:
+  - trigger: sun
+    event: sunset
+actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.nanoleaf_lights_paused
+  - action: select.select_option
+    target:
+      entity_id: select.wled_preset
+    data:
+      option: Evening
+```
+
+The Preset select comes from the Home Assistant WLED integration. Replace `select.wled_preset` with your WLED device's Preset entity ID and `Evening` with one of your own preset names.
+
+**Get a message when the controller loses power or Wi-Fi.** **Streaming** goes unavailable when the controller stops answering, and this notifies you once it has been unavailable for 5 minutes.
+
+```yaml
+alias: Nanoleaf controller offline
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.nanoleaf_lights_streaming
+    to: "unavailable"
+    for:
+      minutes: 5
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Leafstream
+      message: The Nanoleaf controller is not answering.
+```
+
+**Stop streaming at 23:00 and leave the lights as they are.** Turning **Paused** on stops streaming.
+
+```yaml
+alias: Hold Leafstream overnight
+triggers:
+  - trigger: time
+    at: "23:00:00"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.nanoleaf_lights_paused
+```
+
+The first example turns **Paused** off again at sunset. While **Paused** is on, nothing restarts streaming (see [With the core Nanoleaf integration](#with-the-core-nanoleaf-integration)).
 
 ## When the controller is unreachable
 
-When the controller stops answering, **Streaming** and **Frames per second** go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused**, **Errors** and **WLED** stay available the whole time, and streaming resumes on its own once the controller is back.
+When the controller stops answering, **Streaming** and **Frames per second** (when enabled) go unavailable after a few missed checks: about 15 to 20 seconds while streaming, up to about 2 minutes while idle. Leafstream logs one line when the controller drops and one when it returns. **Paused**, **Errors** and **WLED** stay available the whole time, and streaming resumes on its own once the controller is back.
 
 ## Hands-off after a Nanoleaf app change
 

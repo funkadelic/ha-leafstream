@@ -34,6 +34,7 @@ class NanoleafInfo:
     serial: str | None
     name: str | None
     firmware: str | None
+    hardware: str | None
     has_panel_layout: bool
 
 
@@ -56,13 +57,14 @@ class NanoleafClient:
         self._base = f"http://{host}:{HTTP_PORT}/api/v1/{token}"
 
     async def get_info(self) -> NanoleafInfo:
-        """Read model, serial, name and firmware."""
+        """Read model, serial, name, firmware and hardware version."""
         body = await self._get("/")
         return NanoleafInfo(
             model=_text(body.get("model")) or "",
             serial=_text(body.get("serialNo")),
             name=_text(body.get("name")),
             firmware=_text(body.get("firmwareVersion")),
+            hardware=_text(body.get("hardwareVersion")),
             has_panel_layout="panelLayout" in body,
         )
 

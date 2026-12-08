@@ -19,7 +19,9 @@ async def test_client_reads_info_length_and_enables(hass: HomeAssistant, aioclie
     client = NanoleafClient(async_get_clientsession(hass), HOST, TOKEN)
 
     info = await client.get_info()
-    assert info == NanoleafInfo(model="NL73K3", serial="S0000000000", name="Test", firmware="1.0.0", has_panel_layout=False)
+    assert info == NanoleafInfo(
+        model="NL73K3", serial="S0000000000", name="Test", firmware="1.0.0", hardware=None, has_panel_layout=False
+    )
     assert await client.get_length() == 3
     await client.enable_streaming()
 
@@ -48,7 +50,7 @@ async def test_get_info_maps_optional_fields(hass: HomeAssistant, aioclient_mock
 
     info = await _client(hass).get_info()
 
-    assert info == NanoleafInfo(model="", serial=None, name=None, firmware=None, has_panel_layout=True)
+    assert info == NanoleafInfo(model="", serial=None, name=None, firmware=None, hardware=None, has_panel_layout=True)
 
 
 @pytest.mark.parametrize(
