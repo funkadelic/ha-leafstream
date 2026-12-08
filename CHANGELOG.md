@@ -7,7 +7,7 @@
 
 * Leafstream is now available in French and Spanish.
 * The device page shows the controller's serial number, firmware version and hardware version.
-* **Frames per second** is turned off by default on new installs. Open the sensor from the device page and switch on **Enabled** to see it. Existing installs keep their setting.
+* **Frames per second** is turned off by default on new installs because its value updates every second while streaming. Open the sensor from the device page and switch on **Enabled** to see it. Existing installs keep their setting.
 * The README now has three automation examples, such as running a WLED preset at sunset and getting a message when the controller goes offline.
 * Leafstream now meets Home Assistant's Gold quality scale. Setup errors show translated messages, and the sensors and the Paused switch have their own icons.
 
