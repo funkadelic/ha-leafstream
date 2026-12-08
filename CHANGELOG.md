@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.1](https://github.com/funkadelic/ha-leafstream/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### What's new
+
+* Setup and the Configure screen no longer ask for a DDP port. Leafstream always listens on UDP port 4048, the only port WLED sends to.
+* Leafstream sends colors exactly as WLED outputs them and no longer has a Gamma setting. Set gamma in WLED with **Use Gamma correction for color** under **LED Preferences**, which is on by default.
+* You can now delete a leftover Leafstream device from its device page.
+
+
+### Fixed
+
+* always listen for WLED frames on UDP port 4048 ([#33](https://github.com/funkadelic/ha-leafstream/issues/33)) ([009394b](https://github.com/funkadelic/ha-leafstream/commit/009394bc19f55cef50fd264ffdae1f86e22b2b56))
+* let an old Leafstream device be deleted from its device page ([#30](https://github.com/funkadelic/ha-leafstream/issues/30)) ([936efba](https://github.com/funkadelic/ha-leafstream/commit/936efba604d0b4b01abbb0387a7e335f02372139))
+* send WLED colors to the lights without a second gamma correction ([#34](https://github.com/funkadelic/ha-leafstream/issues/34)) ([4d65891](https://github.com/funkadelic/ha-leafstream/commit/4d65891a2854f4cdc1e250d1be163e60222fdb24))
+
+
+### Other Changes
+
+* clarify the README and expand WLED setup ([#32](https://github.com/funkadelic/ha-leafstream/issues/32)) ([43841cf](https://github.com/funkadelic/ha-leafstream/commit/43841cfe89083d71ee0a63cc3b9de3cc6f7b99b3))
+
 ## [0.4.0](https://github.com/funkadelic/ha-leafstream/compare/v0.3.2...v0.4.0) (2026-12-08)
 
 
