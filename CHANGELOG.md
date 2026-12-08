@@ -3,6 +3,15 @@
 ## [0.5.0](https://github.com/funkadelic/ha-leafstream/compare/v0.4.1...v0.5.0) (2026-12-08)
 
 
+### What's new
+
+* Leafstream is now available in French and Spanish.
+* The device page shows the controller's serial number, firmware version and hardware version.
+* **Frames per second** is turned off by default on new installs. Open the sensor from the device page and switch on **Enabled** to see it. Existing installs keep their setting.
+* The README now has three automation examples, such as running a WLED preset at sunset and getting a message when the controller goes offline.
+* Leafstream now meets Home Assistant's Gold quality scale. Setup errors show translated messages, and the sensors and the Paused switch have their own icons.
+
+
 ### Added
 
 * add French and Spanish translations ([#38](https://github.com/funkadelic/ha-leafstream/issues/38)) ([4437529](https://github.com/funkadelic/ha-leafstream/commit/4437529f4120113200e5c26fa63a06537d17a075))
