@@ -34,7 +34,7 @@ async def test_the_device_carries_the_vendor_model_and_title(hass: HomeAssistant
 
 
 async def test_only_a_stale_device_can_be_deleted(hass: HomeAssistant) -> None:
-    """A device keyed by the entry id from before the serial was stored is deletable; the live one is not."""
+    """A device keyed by the entry id from before the entry had a unique id is deletable; the live one is not."""
     entry = add_entry(hass)
     registry = dr.async_get(hass)
     live = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, SERIAL)})
