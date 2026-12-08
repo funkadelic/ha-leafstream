@@ -46,14 +46,14 @@
         }
       },
       "reconfigure": {
-        "title": "Change the controller connection",
+        "title": "Change the Nanoleaf controller connection",
         "data": {
           "host": "Host",
           "token": "Token"
         },
         "data_description": {
           "host": "IP address or hostname of the Nanoleaf controller.",
-          "token": "New API token for the controller. Leave empty to keep the current token."
+          "token": "New API token for the Nanoleaf controller. Leave empty to keep the current token."
         }
       }
     },
