@@ -8,7 +8,7 @@
 [![Release](https://img.shields.io/github/release/funkadelic/ha-leafstream.svg)](https://github.com/funkadelic/ha-leafstream/releases)
 [![License](https://img.shields.io/github/license/funkadelic/ha-leafstream.svg)](LICENSE)
 
-Leafstream is a software bridge between WLED and Nanoleaf Essentials lights. It translates WLED's output into Nanoleaf's streaming format, so WLED effects play on the lights with every puck (each individual light) lit on its own, and nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
+Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essentials lights. Unlike many WLED setups, it works entirely in software, without requiring you to physically connect WLED to the LEDs. It translates WLED's output into Nanoleaf's streaming format, so WLED effects play on the lights with every puck (each individual light) lit on its own, and nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
