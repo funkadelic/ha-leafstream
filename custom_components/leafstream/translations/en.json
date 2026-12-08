@@ -79,6 +79,9 @@
     "binary_sensor": {
       "streaming": {
         "name": "Streaming"
+      },
+      "wled": {
+        "name": "WLED"
       }
     },
     "sensor": {
