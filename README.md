@@ -98,7 +98,7 @@ To add Leafstream by hand instead:
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, so it must be free on the Home Assistant host; setup refuses a port another program there already holds. WLED sends to this same port (see [WLED setup](#wled-setup)).
+4. Leave the **DDP port** at 4048 and set **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, and WLED always sends to port 4048 with no setting to change it. Setup refuses a port another program on the Home Assistant host already holds.
 
 ### Get a Nanoleaf token
 
@@ -120,7 +120,7 @@ The reply holds the token as `{"auth_token": "..."}`.
 2. Go to **Config > WiFi & Network > WiFi Power** and check **Disable WiFi sleep**.
 3. Go to **Config > LED & Hardware** and under **LED outputs** add an output of type **DDP RGB (Network)** and set its **Length** to the number of pucks on your strings (30 in the screenshot below). Leafstream does not accept the RGBW type.
 4. For **IP address**, enter the IP address of your Home Assistant instance running Leafstream.
-5. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
+5. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 from WLED to Home Assistant.
 
 <picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/wled-ddp-output.png" alt="WLED LED outputs settings with a DDP RGB (network) output, length 30, sending to IP address 192.168.1.228"></picture>
 
