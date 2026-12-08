@@ -1,4 +1,4 @@
-"""Every HTTP error path, fed errors whose text carries the token URL, logs no token and chains none."""
+"""Every HTTP error path, fed errors whose text carries the token URL, logs no token; setup and flow errors chain none."""
 
 import asyncio
 import logging
