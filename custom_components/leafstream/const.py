@@ -10,7 +10,7 @@ CONF_MODEL: Final = "model"
 CONF_MAPPER: Final = "mapper"
 CONF_TRANSITION: Final = "transition"
 CONF_SOURCE_IP: Final = "source_ip"
-CONF_GAMMA: Final = "gamma"
+CONF_GAMMA: Final = "gamma"  # only the key older versions stored
 CONF_HOST_KEYED: Final = "host_keyed"  # unique id is the first host, not a serial
 
 DEFAULT_PORT: Final = 4048
@@ -19,8 +19,5 @@ MAX_FPS_MIN: Final = 1
 MAX_FPS_MAX: Final = 60
 KEYFRAME_INTERVAL: Final = 1.0
 DEFAULT_TRANSITION: Final = 0  # in 100 ms units
-DEFAULT_GAMMA: Final = 1.0
-GAMMA_MIN: Final = 1.0
-GAMMA_MAX: Final = 3.0
 TRANSITION_MAX: Final = 20  # in 100 ms units, so 2 s
 NO_FRAMES_TIMEOUT: Final = 900.0  # 15 minutes without a WLED frame raises the Repairs issue

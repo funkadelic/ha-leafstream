@@ -17,7 +17,18 @@ from custom_components.leafstream.const import CONF_GAMMA, CONF_MAX_FPS, CONF_SO
 from custom_components.leafstream.udp import open_listener, open_sender
 from custom_components.leafstream.watcher import Verdict
 
-from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, LOCAL, add_entry, base_url, calls, ddp_port, port_of, register_controller
+from .conftest import (
+    GOLDEN_DDP,
+    GOLDEN_EXTCONTROL,
+    LOCAL,
+    add_entry,
+    base_url,
+    calls,
+    ddp_port,
+    port_of,
+    register_controller,
+    until,
+)
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -356,21 +367,17 @@ async def test_matching_sender_is_accepted(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_gamma_corrects_the_wire_and_one_leaves_it_alone(
+async def test_stored_gamma_leaves_the_wire_unchanged(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: asyncio.Queue[bytes]
 ) -> None:
-    """Gamma 2.2 sends mid-grey 0x80 as 0x38 while the held frame stays raw; 1.0 is byte-identical."""
+    """A gamma stored by an older version no longer changes the colors sent, live or held while paused."""
     entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 2.2})
     await send_ddp(ddp_port(), ddp((0x80, 0, 0), GREEN, BLUE))
-    assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, GREEN), (2, BLUE))
+    assert await arrives(receiver) == ext((0, (0x80, 0, 0)), (1, GREEN), (2, BLUE))
     bridge = entry.runtime_data.bridge
     bridge.set_paused(True)
     await send_ddp(ddp_port(), ddp((0x80, 0, 0), BLUE, GREEN))
-    bridge.set_paused(False)  # a held frame corrected twice would read far darker than 0x38
-    assert await arrives(receiver) == ext((0, (0x38, 0, 0)), (1, BLUE), (2, GREEN))
-    assert await hass.config_entries.async_unload(entry.entry_id)
-
-    entry = await load(hass, aioclient_mock, options={CONF_GAMMA: 1.0})
-    await send_ddp(ddp_port(), GOLDEN_DDP)
-    assert await arrives(receiver) == GOLDEN_EXTCONTROL
+    await until(lambda: bridge._held is not None)  # resume must replay the held frame, not a late live one
+    bridge.set_paused(False)
+    assert await arrives(receiver) == ext((0, (0x80, 0, 0)), (1, BLUE), (2, GREEN))
     assert await hass.config_entries.async_unload(entry.entry_id)

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from custom_components.leafstream.frame import MAX_LEDS_PER_DATAGRAM, build_datagrams, gamma_lut
+from custom_components.leafstream.frame import MAX_LEDS_PER_DATAGRAM, build_datagrams
 from custom_components.leafstream.mapping import IndexMapper
 
 RGB = bytes.fromhex("FF0000 00FF00 0000FF")
@@ -110,21 +110,3 @@ def test_rejects_rgb_length_mismatch(rgb: bytes) -> None:
 
 def test_empty_ids_return_no_datagrams() -> None:
     assert build_datagrams([], b"") == []
-
-
-def test_gamma_lut_is_off_at_one_and_a_monotonic_curve_otherwise() -> None:
-    """Gamma 1.0 builds no table; 2.2 keeps the ends, darkens the middle and never decreases."""
-    assert gamma_lut(1.0) is None
-    lut = gamma_lut(2.2)
-    assert lut is not None
-    assert len(lut) == 256
-    assert (lut[0], lut[128], lut[255]) == (0, 56, 255)
-    assert list(lut) == sorted(lut)
-
-
-def test_gamma_above_one_always_builds_a_table() -> None:
-    """Even a mild or 2.0 gamma darkens the midpoint instead of being treated as off."""
-    for gamma, mid in ((1.5, 91), (2.0, 64)):
-        lut = gamma_lut(gamma)
-        assert lut is not None
-        assert lut[128] == mid

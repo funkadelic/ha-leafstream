@@ -31,10 +31,3 @@ def build_datagrams(
             parts.append(RECORD.pack(light, r, g, b, 0, transition))
         datagrams.append(b"".join(parts))
     return datagrams
-
-
-def gamma_lut(gamma: float) -> bytes | None:
-    """A 256-entry channel table for the gamma, or None at 1.0 (off)."""
-    if gamma <= 1.0:  # the reader clamps to 1.0..3.0, so this means off
-        return None
-    return bytes(round(255 * (i / 255) ** gamma) for i in range(256))

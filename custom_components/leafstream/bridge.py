@@ -67,7 +67,7 @@ class Bridge:
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
         self._assembler = DdpAssembler(mapper.led_count, self._on_count_mismatch)
-        self._egress = FrameSender(mapper.ids(), settings.gamma, settings.transition, hass.loop.time)
+        self._egress = FrameSender(mapper.ids(), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
             hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss

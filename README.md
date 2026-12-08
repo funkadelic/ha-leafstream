@@ -144,8 +144,9 @@ Open the integration's **Configure** screen to change:
 
 - **Maximum frames per second**: upper limit on frames sent to the controller each second, from 1 to 60.
 - **WLED source IP**: only frames from this address are accepted. It stops stray senders, but another device on the same network can pretend to have WLED's address, so keep the firewall rule.
-- **Gamma**: adjusts how brightness levels map to the lights, from 1.0 to 3.0. Higher values make dim colors darker and colors look richer. Leave it at 1.0 while **Use Gamma correction for color** is on in WLED's **LED Preferences**, which is the default.
 - **Transition**: how long the lights fade between frames, in tenths of a second, from 0 to 20.
+
+Leafstream sends colors as WLED outputs them, so set gamma in WLED with **Use Gamma correction for color** under **LED Preferences**, which is on by default.
 
 Saving a change reloads the integration.
 

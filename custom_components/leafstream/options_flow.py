@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, TextSelector
 
-from .const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, GAMMA_MAX, GAMMA_MIN, TRANSITION_MAX
+from .const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, TRANSITION_MAX
 from .settings import Settings, clamp_max_fps, clamp_transition
 
 OPTIONS_SCHEMA = vol.Schema(
@@ -19,16 +19,13 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required(CONF_TRANSITION): NumberSelector(
             NumberSelectorConfig(min=0, max=TRANSITION_MAX, step=1, mode=NumberSelectorMode.BOX)
         ),
-        vol.Required(CONF_GAMMA): NumberSelector(
-            NumberSelectorConfig(min=GAMMA_MIN, max=GAMMA_MAX, step=0.1, mode=NumberSelectorMode.BOX)
-        ),
         vol.Optional(CONF_SOURCE_IP): TextSelector(),
     }
 )
 
 
 class LeafstreamOptionsFlow(OptionsFlowWithReload):
-    """Max FPS, transition, WLED source IP and gamma; a change reloads the entry."""
+    """Max FPS, transition and WLED source IP; a change reloads the entry."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the form seeded from the merged settings, then store the clamped values."""
@@ -40,15 +37,14 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
             except ValueError:
                 errors[CONF_SOURCE_IP] = "invalid_source_ip"
             if not errors:
-                # Drop the source IP (rewritten below) and any port stored by an older version.
-                kept = {k: v for k, v in self.config_entry.options.items() if k not in (CONF_SOURCE_IP, CONF_PORT)}
+                # Drop the source IP (rewritten below) and any port or gamma stored by an older version.
+                kept = {k: v for k, v in self.config_entry.options.items() if k not in (CONF_SOURCE_IP, CONF_PORT, CONF_GAMMA)}
                 return self.async_create_entry(
                     data={
                         **kept,
                         **({CONF_SOURCE_IP: source_ip} if source_ip else {}),
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: clamp_transition(user_input[CONF_TRANSITION]),
-                        CONF_GAMMA: round(float(user_input[CONF_GAMMA]), 1),
                     }
                 )
         suggested = user_input or {k: v for k, v in asdict(Settings.from_entry(self.config_entry)).items() if v is not None}
