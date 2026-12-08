@@ -8,32 +8,57 @@
 [![Release](https://img.shields.io/github/release/funkadelic/ha-leafstream.svg)](https://github.com/funkadelic/ha-leafstream/releases)
 [![License](https://img.shields.io/github/license/funkadelic/ha-leafstream.svg)](LICENSE)
 
-Leafstream is a software bridge between WLED and Nanoleaf Essentials lights. It translates WLED's output into Nanoleaf's streaming format, so WLED effects play on the lights with every puck (each individual light) lit on its own, and nothing gets wired into the lights. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
+Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essentials lights. Unlike many WLED setups, it works entirely in software, without requiring you to physically connect WLED to the LEDs. It translates WLED's output into Nanoleaf's streaming format, so WLED can take the place of the Nanoleaf app for lighting effects. The Nanoleaf app keeps working too. Pause Leafstream or let WLED go quiet, and the app takes over again. Removing the integration leaves the lights and controller untouched.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=funkadelic&repository=ha-leafstream&category=integration)
 
+## Contents
+
+- [Terms](#terms)
+- [What Leafstream does](#what-leafstream-does)
+- [Supported Nanoleaf devices](#supported-nanoleaf-devices)
+- [Install](#install)
+- [Set up](#set-up)
+  - [Get a Nanoleaf token](#get-a-nanoleaf-token)
+- [WLED setup](#wled-setup)
+- [Network security](#network-security)
+- [Options](#options)
+- [Entities](#entities)
+- [When the controller is unreachable](#when-the-controller-is-unreachable)
+- [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)
+- [With the core Nanoleaf integration](#with-the-core-nanoleaf-integration)
+- [Token problems](#token-problems)
+- [Repairs](#repairs)
+- [Diagnostics](#diagnostics)
+- [Remove](#remove)
+- [Contributing](#contributing)
+
 ## Terms
 
-- **WLED**: free lighting firmware for small Wi-Fi boards such as the ESP32. It makes the effects.
-- **DDP**: the simple network protocol WLED uses to send pixel colors to another device.
+- **WLED**: free, open-source software that runs on ESP32 and ESP8266 Wi-Fi microcontrollers to control LED strips, matrices, and panels from a phone app or web browser. [WLED on Github](https://github.com/wled/WLED)
+- **DDP**: Distributed Display Protocol, a network protocol WLED uses to send pixel colors to another device.
 - **Frame**: one snapshot of every light's color. WLED sends many per second, and an effect is a run of frames.
 - **Controller**: the part of a Nanoleaf product that is on your network and drives its lights, such as the box the outdoor lights plug into.
 - **Puck**: one light on the Nanoleaf Permanent Outdoor Lights. On other models, read it as one separately controlled light. Each one can show its own color.
 - **Streaming**: Nanoleaf's mode for taking colors live from another device. Leafstream turns it on when WLED frames arrive, unless Leafstream is paused or has handed the lights back to the Nanoleaf app (see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change)).
 - **Token**: the password-like key that lets Leafstream send commands to the controller. See [Get a Nanoleaf token](#get-a-nanoleaf-token).
 
-## What it does
+## What Leafstream does
 
-[WLED](https://kno.wled.ge/) is free lighting firmware with over 100 effects. Install it on an ESP32, a small Wi-Fi board that costs a few dollars, using the [WLED web installer](https://install.wled.me). No LEDs need to be attached: WLED sends its output over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. Leafstream turns each frame into Nanoleaf's streaming format and drives every puck on the controller, so WLED effects, segments and presets play on the Nanoleaf lights. WLED stays the control surface; Leafstream only carries the frames.
+Leafstream runs inside Home Assistant, between WLED and the Nanoleaf controller:
 
-DDP (Distributed Display Protocol) is a simple way to send pixel colors to another device on your network. WLED can send its output as DDP to an IP address instead of driving LEDs wired to the board, and that output is what Leafstream listens for.
+1. WLED runs an effect and sends each frame over [DDP](https://kno.wled.ge/interfaces/ddp/) to Home Assistant. WLED runs on a bare ESP32 set up with the [WLED web installer](https://install.wled.me), with no LEDs attached.
+2. Leafstream receives each frame, converts it into Nanoleaf's streaming format and sends it to the Nanoleaf controller, one WLED LED per puck.
+3. The Nanoleaf controller shows the colors on the pucks.
+
+You pick effects, segments and presets in WLED or the Home Assistant WLED integration. Leafstream adds no effects of its own. It carries the frames, starts streaming on the controller when they arrive, and stops when WLED goes quiet or Leafstream is paused, so the Nanoleaf app and the core Nanoleaf integration can control the lights again.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-dark.svg">
   <img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/architecture-light.svg" alt="WLED on an ESP32 sends DDP frames over UDP port 4048 to Leafstream in Home Assistant, which streams them to the Nanoleaf controller over UDP port 60222 and uses HTTP port 16021 for setup and status checks">
 </picture>
 
-## Verified devices
+## Supported Nanoleaf devices
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
@@ -71,9 +96,9 @@ To add Leafstream by hand instead:
 ## Set up
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
-2. Enter the controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
+2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Set the **DDP port** (default 4048) and **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, so it must be free on the Home Assistant host; setup refuses a port another program there already holds. WLED sends to this same port (see [WLED setup](#wled-setup)).
+4. Leave the **DDP port** at 4048 and set **Maximum frames per second** (default 45, from 1 to 60). The DDP port is the UDP port Home Assistant listens on for WLED's frames, and WLED always sends to port 4048 with no setting to change it. Setup refuses a port another program on the Home Assistant host already holds.
 
 ### Get a Nanoleaf token
 
@@ -91,10 +116,13 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 ## WLED setup
 
-1. In WLED, add an LED output of type **DDP RGB (Network)**. Leafstream does not accept the RGBW type.
-2. Point it at Home Assistant's IP address and the DDP port from setup.
-3. Set its LED count to the number of pucks on the Nanoleaf controller.
-4. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 (or the DDP port you chose) from WLED to Home Assistant.
+1. Connect WLED to your Wi-Fi network.
+2. Go to **Config > WiFi & Network > WiFi Power** and check **Disable WiFi sleep**.
+3. Go to **Config > LED & Hardware** and under **LED outputs** add an output of type **DDP RGB (Network)** and set its **Length** to the number of pucks on your strings (30 in the screenshot below). Leafstream does not accept the RGBW type.
+4. For **IP address**, enter the IP address of your Home Assistant instance running Leafstream.
+5. Most home networks need nothing here. If you put smart-home devices on a separate network or VLAN, or run a firewall on the Home Assistant host, allow UDP port 4048 from WLED to Home Assistant.
+
+<picture><img src="https://raw.githubusercontent.com/funkadelic/ha-leafstream/main/docs/images/wled-ddp-output.png" alt="WLED LED outputs settings with a DDP RGB (network) output, length 30, sending to IP address 192.168.1.228"></picture>
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above. If the **WLED source IP** option is set, correct it or clear it, since frames from any other address are ignored.
 
@@ -150,7 +178,7 @@ To change the host or token without losing the device, open the integration's me
 
 ## Repairs
 
-If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to the WLED setup section above. With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
+If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to [WLED setup](#wled-setup). With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
 
 ## Diagnostics
 
