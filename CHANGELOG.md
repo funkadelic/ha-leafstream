@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/funkadelic/ha-leafstream/compare/v0.4.1...v0.5.0) (2026-12-08)
+
+
+### Added
+
+* add French and Spanish translations ([#38](https://github.com/funkadelic/ha-leafstream/issues/38)) ([4437529](https://github.com/funkadelic/ha-leafstream/commit/4437529f4120113200e5c26fa63a06537d17a075))
+* meet the home assistant gold quality scale ([#35](https://github.com/funkadelic/ha-leafstream/issues/35)) ([154310c](https://github.com/funkadelic/ha-leafstream/commit/154310cac3d4fae265b307507ef9219e29c9bcc2))
+
+
+### Fixed
+
+* name the Nanoleaf controller in the reconfigure dialog ([#37](https://github.com/funkadelic/ha-leafstream/issues/37)) ([d98eee4](https://github.com/funkadelic/ha-leafstream/commit/d98eee4a8dbe8a28f749fc569ce86f80acdb8b86))
+
 ## [0.4.1](https://github.com/funkadelic/ha-leafstream/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
