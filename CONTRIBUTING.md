@@ -89,6 +89,18 @@ stateDiagram-v2
 
 Turning Paused on always takes over. Turning it off while yielded changes nothing, and WLED going quiet never ends a pause.
 
+## Capturing a controller
+
+`scripts/probe_controller.py` records what a Nanoleaf controller answers. Use it to refresh `tests/fixtures/` or to check a model or firmware version Leafstream hasn't seen. It needs Python 3.14 but not the integration or the venv, and a token from [Get a Nanoleaf token](README.md#get-a-nanoleaf-token).
+
+```bash
+export LEAFSTREAM_HOST=<controller IP>
+read -rsp 'Token: ' LEAFSTREAM_TOKEN && export LEAFSTREAM_TOKEN  # kept out of shell history
+python3.14 scripts/probe_controller.py --steps info,badtoken
+```
+
+The capture goes to `~/.leafstream-probe/capture.json` (or `--out`), with the token, serial number, names, MAC and IPv4 addresses replaced by placeholders. Scene names are kept, so read it before sharing. The raw log in `~/.leafstream-probe/` masks only the token, so don't share it. `--steps info --fixtures-dir tests/fixtures` rewrites `get_root.json` and `get_length.json`. `info` and `badtoken` leave the lights alone. `display`, `off` and `reboot` change them, and those three and `scene` ask you to do something or report what you saw. `--help` lists every step.
+
 ## Writing tests
 
 - Use the `pytest-homeassistant` fixtures and real `homeassistant` imports. Don't hand-mock Home Assistant classes.
