@@ -145,10 +145,11 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         except ProbeError as err:
             errors["base"] = err.key
             return None
-        # The unique id never changes (entities key on it); a host-keyed one has no serial to compare.
+        # The unique id never changes (entities key on it); a host-keyed one has no serial to compare,
+        # and a serial-keyed one is refused when the controller reports no serial.
         host_keyed = entry.data.get(CONF_HOST_KEYED, entry.unique_id == entry.data[CONF_HOST])
         await self.async_set_unique_id(info.serial or host)
-        if info.serial and not host_keyed:
+        if not host_keyed:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
         return self.async_update_reload_and_abort(
             entry,
