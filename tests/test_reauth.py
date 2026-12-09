@@ -141,7 +141,7 @@ async def test_bad_token_or_unreachable_keeps_the_entry(
     ("root", "reason"),
     [
         ({"serialNo": "S9999999999"}, "wrong_device"),
-        ({"serialNo": None}, "wrong_device"),
+        ({"serialNo": None}, "no_serial"),
         ({"model": "NL22"}, "unsupported_model"),
     ],
 )

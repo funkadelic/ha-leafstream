@@ -62,6 +62,7 @@
       "already_in_progress": "La configuration de ce contrôleur est déjà en cours.",
       "unsupported_model": "Le contrôleur {model} utilise l'API des panneaux Nanoleaf, que leafstream ne prend pas encore en charge.",
       "reauth_successful": "Le jeton a été mis à jour.",
+      "no_serial": "Ce contrôleur n'a pas indiqué de numéro de série, donc Leafstream ne peut pas confirmer que c'est celui pour lequel cette entrée a été configurée. Pour l'utiliser, supprimez cette entrée et ajoutez à nouveau le contrôleur.",
       "wrong_device": "Ce contrôleur Nanoleaf n'est pas celui pour lequel cette entrée a été configurée.",
       "reconfigure_successful": "La connexion au contrôleur a été mise à jour."
     },
