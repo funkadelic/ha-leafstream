@@ -51,15 +51,16 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 
 ```mermaid
 flowchart LR
-    WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py listener<br>source IP filter"]
-    L --> A["ddp.py<br>assemble frame"]
+    WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py listener"]
+    L --> F["bridge.py<br>source IP filter"]
+    F --> A["ddp.py<br>assemble frame"]
     A --> M{"bridge mode"}
     M -- "LIVE" --> P["pacer.py<br>max FPS, newest wins"]
     M -- "PAUSED" --> H["hold newest frame"]
     M -- "YIELDED" --> D["drop"]
     P --> E["egress.py<br>delta encode, pack"]
     E -- "extControl, UDP 60222" --> N["Nanoleaf controller"]
-    A -. "first frame" .-> EN["enabler.py<br>display PUT, HTTP 16021"]
+    M -. "LIVE frame" .-> EN["enabler.py<br>display PUT, HTTP 16021"]
     EN -. "enabled" .-> P
     EN -. "enabled" .-> W["watcher.py<br>poll every 5 s"]
     W -. "YIELD or REENABLE" .-> M
@@ -70,7 +71,7 @@ Nothing is sent until the enabler's display PUT succeeds. Then the watcher polls
 - `YIELD`: someone picked a scene or color in the Nanoleaf app, or turned the lights off.
 - `REENABLE`: the controller came back after a failed poll, for example after a reboot.
 
-Either verdict releases the stream, and the next frame starts again with a fresh display PUT.
+Either verdict releases the stream. After `REENABLE` the next frame starts again with a fresh display PUT. After `YIELD` the bridge drops frames until WLED is quiet for 3 s, then the next frame starts again the same way.
 
 The bridge mode decides who has the lights:
 
