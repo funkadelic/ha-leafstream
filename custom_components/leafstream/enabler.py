@@ -1,6 +1,5 @@
 """Lazy display enable: the first frame turns extControl streaming on."""
 
-import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Final
@@ -9,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .client import AuthError, ConnectError, NanoleafClient
+from .task_slot import TaskSlot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,8 +29,6 @@ class StreamEnabler:
         *,
         clock: Callable[[], float] | None = None,
     ) -> None:
-        self._hass = hass
-        self._entry = entry
         self._client = client
         self._on_enabled = on_enabled
         self._on_rejected = on_rejected
@@ -41,7 +39,7 @@ class StreamEnabler:
         self._next_at = 0.0
         self._failing = False
         self._delay = BACKOFF_BASE
-        self._task: asyncio.Task[None] | None = None
+        self._slot = TaskSlot(hass, entry, "leafstream enable streaming")
 
     def reset(self, *, forget_backoff: bool = False) -> None:
         """Forget the enabled state and cancel any in-flight PUT; a failure backoff holds unless forgotten."""
@@ -49,9 +47,7 @@ class StreamEnabler:
         if forget_backoff:
             self._next_at = 0.0
             self._delay = BACKOFF_BASE
-        if self._task is not None:
-            self._task.cancel()
-            self._task = None
+        self._slot.cancel()
 
     def stop(self) -> None:
         """Cancel any in-flight PUT and start no more."""
@@ -60,14 +56,9 @@ class StreamEnabler:
 
     def on_frame(self) -> None:
         """Called per emitted frame; starts an enable attempt when one is due."""
-        if self._stopped or self.enabled or self._running or self._clock() < self._next_at:
+        if self._stopped or self.enabled or self._slot.running or self._clock() < self._next_at:
             return
-        self._task = self._entry.async_create_background_task(self._hass, self._run(), "leafstream enable streaming")
-
-    @property
-    def _running(self) -> bool:
-        """Whether an attempt is in flight (tasks may start eagerly, so no reset inside the task)."""
-        return self._task is not None and not self._task.done()
+        self._slot.spawn(self._run())
 
     def _next_attempt(self, now: float) -> float:
         """When the next attempt may start after a failure; the delay doubles up to the cap."""
@@ -81,7 +72,7 @@ class StreamEnabler:
         except AuthError:
             self.failures += 1
             self._stopped = True
-            self._task = None  # a reset() during the hand-off would otherwise cancel it
+            self._slot.release()
             await self._on_rejected()
         except ConnectError:
             self.failures += 1
