@@ -139,10 +139,16 @@ async def test_unload_then_setup_rebinds_same_port(hass: HomeAssistant, mock_con
     assert entry.state is ConfigEntryState.LOADED
 
 
-async def test_a_port_stored_by_an_older_version_is_ignored(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """An entry that still holds a custom port listens on the DDP port WLED sends to."""
+@pytest.mark.parametrize("where", ["data", "options"])
+async def test_a_port_stored_by_an_older_version_is_ignored(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, where: str
+) -> None:
+    """An entry that still holds a custom port, in data or options, listens on the DDP port WLED sends to."""
     entry = add_entry(hass)
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PORT: 5000})
+    if where == "data":
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PORT: 5000})
+    else:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_PORT: 5000})
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     listener = entry.runtime_data.bridge._listener
