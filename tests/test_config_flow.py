@@ -16,7 +16,6 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.leafstream.const import (
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
-    CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
@@ -85,7 +84,6 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
         CONF_TOKEN: TOKEN,
         CONF_LED_COUNT: load_fixture("get_length.json")["numLEDs"],
         CONF_MODEL: load_fixture("get_root.json")["model"],
-        CONF_MAPPER: "index",
         CONF_HOST_KEYED: False,
     }
     assert result["options"] == {
@@ -94,7 +92,7 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.runtime_data.mapper.led_count == load_fixture("get_length.json")["numLEDs"]
+    assert entry.runtime_data.led_count == load_fixture("get_length.json")["numLEDs"]
 
 
 async def test_core_token_rejected_lands_on_token_form(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
