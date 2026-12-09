@@ -52,7 +52,7 @@ class Bridge:
     | _count_checked | WLED count mismatch while live           | WLED idle, unanswered re-read |
     | _rejected      | token rejected; terminal, entry reloads  | never                         |
 
-    Until _rejected: _held implies PAUSED, streaming implies LIVE, _recovering implies not
+    Until _rejected: _held implies PAUSED and receiving, streaming implies LIVE, _recovering implies not
     streaming, and not pause_set implies PAUSED.
     """
 
