@@ -3,6 +3,13 @@
 ## [0.5.1](https://github.com/funkadelic/ha-leafstream/compare/v0.5.0...v0.5.1) (2026-12-09)
 
 
+### What's new
+
+* If you change the controller's address or enter a new token, and the controller doesn't report a serial number, Leafstream now stops and asks you to delete the entry and add the controller again. It used to accept the change without confirming it was the same controller.
+* The controller's own brightness, set in the Nanoleaf app or the built-in Nanoleaf integration, also dims WLED effects. Set brightness in WLED and leave the controller at full. The README now says this.
+* The diagram in the README now fits a phone screen.
+
+
 ### Fixed
 
 * refuse moving an entry to a controller that reports no serial ([#43](https://github.com/funkadelic/ha-leafstream/issues/43)) ([b8041ad](https://github.com/funkadelic/ha-leafstream/commit/b8041ad2b73914d7eaba08ffa4de018285462603))
