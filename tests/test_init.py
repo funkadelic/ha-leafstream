@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
@@ -15,7 +16,7 @@ from custom_components.leafstream import LeafstreamRuntime, bridge
 from custom_components.leafstream.const import CONF_LED_COUNT, DOMAIN
 from custom_components.leafstream.udp import UdpEndpoint, open_sender
 
-from .conftest import LOCAL, TOKEN, add_entry, base_url, ddp_port, load_fixture, register_controller
+from .conftest import LOCAL, TOKEN, add_entry, base_url, ddp_port, load_fixture, port_of, register_controller
 
 EN_PATH = Path(__file__).parents[1] / "custom_components" / "leafstream" / "translations" / "en.json"
 
@@ -136,6 +137,24 @@ async def test_unload_then_setup_rebinds_same_port(hass: HomeAssistant, mock_con
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize("where", ["data", "options"])
+async def test_a_port_stored_by_an_older_version_is_ignored(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker, where: str
+) -> None:
+    """An entry that still holds a custom port, in data or options, listens on the DDP port WLED sends to."""
+    entry = add_entry(hass)
+    if where == "data":
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PORT: 5000})
+    else:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_PORT: 5000})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    listener = entry.runtime_data.bridge._listener
+    assert listener is not None
+    assert port_of(listener) == ddp_port()
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_reload_keeps_port(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:

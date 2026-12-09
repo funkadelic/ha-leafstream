@@ -12,13 +12,13 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, Co
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntry
 
+from . import const  # module access: tests patch const.DEFAULT_PORT
 from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
 from .issues import drop_model_notices, model_notice
 from .models import UnsupportedDevice, model_status
-from .settings import Settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
             translation_key="sockets_unavailable",
-            translation_placeholders={"port": str(Settings.from_entry(entry).port)},
+            translation_placeholders={"port": str(const.DEFAULT_PORT)},
         ) from err
     entry.runtime_data = LeafstreamRuntime(client, led_count, bridge, info)
     # The restore lands inside this await, so the bridge stays paused until then.
