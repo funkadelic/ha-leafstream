@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         print("warning: --token leaves the token in shell history and the process list; use --token-env instead", file=sys.stderr)
     token = args.token or os.environ.get(args.token_env)
     if not args.host or not token:
-        print(f"need --host (or LEAFSTREAM_HOST) and a token in --token or ${args.token_env}", file=sys.stderr)
+        print(f"need --host (or LEAFSTREAM_HOST) and a token in ${args.token_env} (or --token)", file=sys.stderr)
         return 2
     rec = Recorder(args.host, token)
     failed = False

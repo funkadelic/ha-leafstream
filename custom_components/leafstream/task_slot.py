@@ -23,7 +23,8 @@ class TaskSlot:
         return self._task is not None and not self._task.done()
 
     def spawn(self, coro: Coroutine[Any, Any, None]) -> None:
-        """Start the coroutine as the slot's task."""
+        """Start the coroutine as the slot's task, cancelling any task still in it."""
+        self.cancel()
         self._task = self._entry.async_create_background_task(self._hass, coro, self._name)
 
     def cancel(self) -> None:
@@ -33,5 +34,8 @@ class TaskSlot:
             self._task = None
 
     def release(self) -> None:
-        """Forget the task without cancelling it; called by the task before a hand-off that may stop its owner."""
+        """Forget the task without cancelling it; called by the task before a hand-off that may stop its owner.
+
+        Only after the task's first await: an eager start stores the task after that point.
+        """
         self._task = None

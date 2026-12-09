@@ -70,10 +70,11 @@ class FramePacer:
             self._handle = self._clock.call_later(max(0.0, self._next_at - self._clock.time()), self._fire)
 
     def _fire(self) -> None:
-        self._handle = None
-        frame, self._latest = self._latest, None
-        if frame is None:  # a fire that outlived its cancel has nothing to send
+        frame = self._latest
+        if frame is None:  # only a stale fire; checked first so it leaves a re-armed handle alone
             return
+        self._handle = None
+        self._latest = None
         self._next_at = self._clock.time() + self._interval
         self.sent += 1
         self._send(frame)

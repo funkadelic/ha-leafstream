@@ -86,4 +86,5 @@ class StreamEnabler:
             self._failing = False
             self._delay = BACKOFF_BASE
             self.enabled = True
+            self._slot.release()
             self._on_enabled()
