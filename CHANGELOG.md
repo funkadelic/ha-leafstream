@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.1](https://github.com/funkadelic/ha-leafstream/compare/v0.5.0...v0.5.1) (2026-12-09)
+
+
+### Fixed
+
+* refuse moving an entry to a controller that reports no serial ([#43](https://github.com/funkadelic/ha-leafstream/issues/43)) ([b8041ad](https://github.com/funkadelic/ha-leafstream/commit/b8041ad2b73914d7eaba08ffa4de018285462603))
+
+
+### Changed
+
+* tidy controller background tasks and probe token handling ([#39](https://github.com/funkadelic/ha-leafstream/issues/39)) ([5c1eccb](https://github.com/funkadelic/ha-leafstream/commit/5c1eccbc6c048ba4ca2f7b25024cef2e607932ff))
+
+
+### Other Changes
+
+* add architecture diagrams to the contributing guide ([#41](https://github.com/funkadelic/ha-leafstream/issues/41)) ([73d49e1](https://github.com/funkadelic/ha-leafstream/commit/73d49e17d5abad6a6962814f09bc45be99affbd6))
+* redraw the diagram for phones and note controller brightness ([#42](https://github.com/funkadelic/ha-leafstream/issues/42)) ([926ec2d](https://github.com/funkadelic/ha-leafstream/commit/926ec2d2c802f40b81bde683b5d9d52942f5eedf))
+
 ## [0.5.0](https://github.com/funkadelic/ha-leafstream/compare/v0.4.1...v0.5.0) (2026-12-08)
 
 
