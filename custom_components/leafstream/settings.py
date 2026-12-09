@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 
-from . import const
 from .const import (
     CONF_MAX_FPS,
     CONF_SOURCE_IP,
@@ -31,7 +30,6 @@ def clamp_transition(value: float) -> int:
 class Settings:
     """Tuning for one entry: entry options win over entry data, then defaults."""
 
-    port: int
     max_fps: int
     source_ip: str | None
     transition: int
@@ -41,7 +39,6 @@ class Settings:
         """Read the merged data and options of an entry."""
         merged = {**entry.data, **entry.options}
         return cls(
-            port=const.DEFAULT_PORT,  # WLED always sends DDP to 4048, so a port stored by an older version is ignored
             max_fps=clamp_max_fps(merged.get(CONF_MAX_FPS, DEFAULT_MAX_FPS)),
             source_ip=merged.get(CONF_SOURCE_IP) or None,
             transition=clamp_transition(merged.get(CONF_TRANSITION, DEFAULT_TRANSITION)),

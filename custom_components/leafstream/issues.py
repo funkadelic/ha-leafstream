@@ -9,6 +9,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 
+from . import const
 from .const import DOMAIN, NO_FRAMES_TIMEOUT
 
 README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup"
@@ -18,10 +19,9 @@ REPORT_MODEL_URL: Final = "https://github.com/funkadelic/ha-leafstream/issues/ne
 class NoFramesWatch:
     """One-shot per load: silence past the timeout raises the issue, the first frame clears it."""
 
-    def __init__(self, hass: HomeAssistant, entry_id: str, port: int, source_ip: str | None) -> None:
+    def __init__(self, hass: HomeAssistant, entry_id: str, source_ip: str | None) -> None:
         self._hass = hass
         self._issue_id = f"no_frames_{entry_id}"
-        self._port = port
         self._source_ip = source_ip
         self._cancel: CALLBACK_TYPE | None = None
         self._seen = False
@@ -57,7 +57,7 @@ class NoFramesWatch:
             learn_more_url=README_WLED_URL,
             severity=ir.IssueSeverity.WARNING,
             translation_key="no_frames_filtered" if self._source_ip else "no_frames",
-            translation_placeholders={"port": str(self._port), "source_ip": self._source_ip or ""},
+            translation_placeholders={"port": str(const.DEFAULT_PORT), "source_ip": self._source_ip or ""},
         )
 
 

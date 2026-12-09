@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
+from . import const
 from .client import NanoleafClient
 from .ddp import DdpAssembler
 from .egress import FrameSender
@@ -60,11 +61,10 @@ class Bridge:
         self._entry_id = entry.entry_id
         self._host: str = entry.data[CONF_HOST]
         settings = Settings.from_entry(entry)
-        self._port = settings.port
         self._source_ip = settings.source_ip
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
-        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
+        self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.source_ip)
         self._assembler = DdpAssembler(led_count, self._on_count_mismatch)
         self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
@@ -102,7 +102,7 @@ class Bridge:
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
         self._egress.endpoint = await open_sender(self._host, NANOLEAF_UDP_PORT)
-        self._listener = await open_listener(self._port, self._on_datagram)
+        self._listener = await open_listener(const.DEFAULT_PORT, self._on_datagram)  # WLED always sends DDP to 4048
         self.status.start()
         self._no_frames.start()
 

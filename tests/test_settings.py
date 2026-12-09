@@ -21,21 +21,21 @@ def settings(data: dict[str, Any] | None = None, options: dict[str, Any] | None 
 
 
 def test_defaults_when_nothing_is_stored() -> None:
-    assert settings() == Settings(4048, 45, None, 0)
+    assert settings() == Settings(45, None, 0)
 
 
 def test_data_only_entry_keeps_working() -> None:
     result = settings({CONF_PORT: 5000, CONF_MAX_FPS: 20, CONF_TRANSITION: 3})
-    assert (result.port, result.max_fps, result.transition) == (4048, 20, 3)
+    assert (result.max_fps, result.transition) == (20, 3)
 
 
 def test_options_only_entry() -> None:
-    assert settings(options={CONF_PORT: 5001, CONF_SOURCE_IP: "192.0.2.5", CONF_GAMMA: 2.2}) == Settings(4048, 45, "192.0.2.5", 0)
+    assert settings(options={CONF_PORT: 5001, CONF_SOURCE_IP: "192.0.2.5", CONF_GAMMA: 2.2}) == Settings(45, "192.0.2.5", 0)
 
 
 def test_options_win_over_data() -> None:
     result = settings({CONF_PORT: 5000, CONF_MAX_FPS: 20}, {CONF_MAX_FPS: 10})
-    assert (result.port, result.max_fps) == (4048, 10)
+    assert result.max_fps == 10
 
 
 @pytest.mark.parametrize(("raw", "expected"), [(0, 1), (100, 60), (30.0, 30)])
