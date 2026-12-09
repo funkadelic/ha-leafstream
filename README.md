@@ -149,6 +149,8 @@ Open the integration's **Configure** screen to change:
 
 Leafstream sends colors as WLED outputs them, so set gamma in WLED with **Use Gamma correction for color** under **LED Preferences**, which is on by default.
 
+The controller's own brightness, set in the Nanoleaf app or the built-in Nanoleaf integration, also scales Leafstream's output. Use WLED's brightness for effects and leave the controller at full.
+
 Saving a change reloads the integration.
 
 ## Entities
