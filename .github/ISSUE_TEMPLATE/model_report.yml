@@ -61,6 +61,13 @@ body:
         - label: The Nanoleaf app takes over again after WLED stops
 
   - type: textarea
+    id: capture
+    attributes:
+      label: Controller capture
+      description: "Optional. If you can run Python, `scripts/probe_controller.py` in this repo records what the controller answers, with the token, serial number and names removed. See \"Capturing a controller\" in CONTRIBUTING.md, then paste `~/.leafstream-probe/capture.json` here."
+      render: json
+
+  - type: textarea
     id: notes
     attributes:
       label: Anything else
