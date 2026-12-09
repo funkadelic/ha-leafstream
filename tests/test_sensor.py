@@ -1,4 +1,4 @@
-"""Tests for the diagnostic sensors and their shared tick."""
+"""Tests for the diagnostic sensors and their 1 s refresh."""
 
 import asyncio
 from collections import Counter
@@ -16,7 +16,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_SOURCE_IP, DOMAIN
 from custom_components.leafstream.ddp import BENIGN_DROPS, DropReason
-from custom_components.leafstream.sensor import FramesPerSecondSensor, _Tick
+from custom_components.leafstream.sensor import FramesPerSecondSensor, _TickSensor
 from custom_components.leafstream.status import fault_counts
 
 from .conftest import GOLDEN_DDP, LOCAL, SERIAL, add_entry, ddp_port, register_controller, until
@@ -36,25 +36,25 @@ _ACTIONS: list[Callable[[datetime], None]] = []
 _CLOCK = [0.0]  # the tick clock, in loop seconds
 
 
-def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Mock:
+def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Callable[[], None]:
     _ACTIONS.append(action)
-    return Mock()
+    return lambda: _ACTIONS.remove(action)  # cancelling stops the callback, as the real tracker does
 
 
 @pytest.fixture(autouse=True)
 def manual_tick() -> Iterator[None]:
-    """Keep the real 1 s interval from firing mid-test; tick() runs the shared callback by hand on a fake clock."""
+    """Keep the real 1 s interval from firing mid-test; tick() runs each sensor's callback by hand on a fake clock."""
     _ACTIONS.clear()
     _CLOCK[0] = 0.0
     with (
         patch("custom_components.leafstream.sensor.async_track_time_interval", _track),
-        patch.object(_Tick, "time", lambda _self: _CLOCK[0]),
+        patch.object(_TickSensor, "time", lambda _self: _CLOCK[0]),
     ):
         yield
 
 
 def tick(hass: HomeAssistant, seconds: float = 1.0) -> None:
-    """Advance the tick clock and run the shared callback once."""
+    """Advance the tick clock and run each sensor's callback once."""
     _CLOCK[0] += seconds
     for action in tuple(_ACTIONS):
         action(dt_util.utcnow())
@@ -103,17 +103,17 @@ async def test_a_steady_value_writes_no_state(hass: HomeAssistant, aioclient_moc
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_the_tick_is_registered_once_and_cancelled_at_unload(
+async def test_each_tick_sensor_registers_an_interval_cancelled_at_unload(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """One interval serves the sensors; unloading removes the last sensor and cancels it."""
+    """The fps and error sensors each register a 1 s interval; unloading cancels both."""
     cancel = Mock()
     with patch("custom_components.leafstream.sensor.async_track_time_interval", return_value=cancel) as track:
         entry = await load(hass, aioclient_mock)
-        track.assert_called_once()
+        assert track.call_count == 2
         cancel.assert_not_called()
         assert await hass.config_entries.async_unload(entry.entry_id)
-    cancel.assert_called_once_with()
+    assert cancel.call_count == 2
 
 
 async def test_a_disabled_sensor_is_never_added_or_ticked(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -149,23 +149,6 @@ async def test_a_new_install_has_frames_per_second_disabled_and_the_other_sensor
         assert registry.async_get(entity_id).disabled_by is None
         assert hass.states.get(entity_id) is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_the_interval_outlives_all_but_the_last_sensor(hass: HomeAssistant) -> None:
-    """A second sensor reuses the running interval; only removing the last one cancels it."""
-    cancel = Mock()
-    first, second = Mock(), Mock()
-    with patch("custom_components.leafstream.sensor.async_track_time_interval", return_value=cancel) as track:
-        shared = _Tick(hass)
-        remove_first, remove_second = shared.add(first), shared.add(second)
-        track.assert_called_once()
-        shared._fire(dt_util.utcnow())
-        first.refresh.assert_called_once_with()
-        second.refresh.assert_called_once_with()
-        remove_first()
-        cancel.assert_not_called()
-        remove_second()
-        cancel.assert_called_once_with()
 
 
 def with_flags(flags: int, offset: int = 0) -> bytes:
@@ -210,11 +193,11 @@ async def test_frames_sent_before_the_sensor_joined_are_not_counted(
     bridge = entry.runtime_data.bridge
     bridge._egress.frames_sent = 7
     _CLOCK[0] = 5.0
-    shared = _Tick(hass)
-    sensor = FramesPerSecondSensor(entry, shared)
+    sensor = FramesPerSecondSensor(entry)
+    sensor.hass = hass
     await sensor.async_added_to_hass()
     bridge._egress.frames_sent += 10
-    shared.now = 7.0
+    _CLOCK[0] = 7.0
     assert sensor.read() == 5.0
     sensor._call_on_remove_callbacks()
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -320,19 +303,17 @@ async def test_error_counts_answer_after_stop(hass: HomeAssistant, aioclient_moc
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_two_sensors_share_one_tick_and_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """One interval serves the tick sensors; the six entities sit on one device and the sensors are enabled diagnostics."""
-    with patch("custom_components.leafstream.sensor.async_track_time_interval", wraps=async_track_time_interval) as track:
-        entry = await load(hass, aioclient_mock)
-        track.assert_called_once()
-        registry = er.async_get(hass)
-        entities = er.async_entries_for_config_entry(registry, entry.entry_id)
-        assert len({e.device_id for e in entities}) == 1
-        assert len(entities) == 6
-        sensors = [e for e in entities if e.domain == "sensor"]
-        assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count", "led_count")}
-        assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)
-        assert await hass.config_entries.async_unload(entry.entry_id)
+async def test_the_entities_share_one_device(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """The six entities sit on one device and the sensors are enabled diagnostics."""
+    entry = await load(hass, aioclient_mock)
+    registry = er.async_get(hass)
+    entities = er.async_entries_for_config_entry(registry, entry.entry_id)
+    assert len({e.device_id for e in entities}) == 1
+    assert len(entities) == 6
+    sensors = [e for e in entities if e.domain == "sensor"]
+    assert {e.unique_id for e in sensors} == {f"{SERIAL}_{k}" for k in ("frames_per_second", "error_count", "led_count")}
+    assert all(e.entity_category is er.EntityCategory.DIAGNOSTIC and not e.disabled for e in sensors)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_led_count_shows_the_controllers_count(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
