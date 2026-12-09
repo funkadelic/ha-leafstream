@@ -72,7 +72,8 @@ class FramePacer:
     def _fire(self) -> None:
         self._handle = None
         frame, self._latest = self._latest, None
-        assert frame is not None  # only armed while a frame waits
+        if frame is None:  # a fire that outlived its cancel has nothing to send
+            return
         self._next_at = self._clock.time() + self._interval
         self.sent += 1
         self._send(frame)
