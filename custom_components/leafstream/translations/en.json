@@ -62,6 +62,7 @@
       "already_in_progress": "Setup for this controller is already in progress.",
       "unsupported_model": "The {model} controller uses the Nanoleaf panel API, which leafstream does not support yet.",
       "reauth_successful": "The token was updated.",
+      "no_serial": "This controller did not report a serial number, so Leafstream cannot confirm it is the one this entry was set up for. To use it, delete this entry and add the controller again.",
       "wrong_device": "That is a different Nanoleaf controller from the one this entry was set up for.",
       "reconfigure_successful": "The controller connection was updated."
     },

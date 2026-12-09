@@ -62,6 +62,7 @@
       "already_in_progress": "La configuración de este controlador ya está en curso.",
       "unsupported_model": "El controlador {model} usa la API de paneles de Nanoleaf, que leafstream todavía no admite.",
       "reauth_successful": "El token se ha actualizado.",
+      "no_serial": "Este controlador no informó un número de serie, así que Leafstream no puede confirmar que sea el que se configuró para esta entrada. Para usarlo, elimina esta entrada y vuelve a añadir el controlador.",
       "wrong_device": "Ese controlador Nanoleaf no es el que se configuró para esta entrada.",
       "reconfigure_successful": "La conexión con el controlador se ha actualizado."
     },

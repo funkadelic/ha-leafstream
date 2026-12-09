@@ -147,8 +147,10 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             return None
         # The unique id never changes (entities key on it); a host-keyed one has no serial to compare.
         host_keyed = entry.data.get(CONF_HOST_KEYED, entry.unique_id == entry.data[CONF_HOST])
+        if not host_keyed and not info.serial:
+            return self.async_abort(reason="no_serial")
         await self.async_set_unique_id(info.serial or host)
-        if info.serial and not host_keyed:
+        if not host_keyed:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
         return self.async_update_reload_and_abort(
             entry,

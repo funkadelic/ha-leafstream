@@ -105,14 +105,17 @@ async def test_the_probed_model_and_led_count_replace_the_stored_ones(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_other_controller_aborts_and_changes_nothing(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A host whose controller reports another serial aborts with wrong_device."""
-    register(aioclient_mock, root={**load_fixture("get_root.json"), "serialNo": "S9999999999"})
+@pytest.mark.parametrize(("serial", "reason"), [("S9999999999", "wrong_device"), (None, "no_serial")])
+async def test_other_controller_aborts_and_changes_nothing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, serial: str | None, reason: str
+) -> None:
+    """A host whose controller reports another serial, or none, aborts without changing the entry."""
+    register(aioclient_mock, root={**load_fixture("get_root.json"), "serialNo": serial})
     entry = add_entry(hass)
     data_before = dict(entry.data)
     result = await _reconfigure(hass, entry, {CONF_HOST: HOST})
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "wrong_device"
+    assert result["reason"] == reason
     assert dict(entry.data) == data_before
 
 

@@ -139,12 +139,16 @@ async def test_bad_token_or_unreachable_keeps_the_entry(
 
 @pytest.mark.parametrize(
     ("root", "reason"),
-    [({"serialNo": "S9999999999"}, "wrong_device"), ({"model": "NL22"}, "unsupported_model")],
+    [
+        ({"serialNo": "S9999999999"}, "wrong_device"),
+        ({"serialNo": None}, "no_serial"),
+        ({"model": "NL22"}, "unsupported_model"),
+    ],
 )
 async def test_other_controller_aborts_and_keeps_the_token(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, root: dict[str, Any], reason: str
 ) -> None:
-    """A token answering for another serial, or a panel model, aborts without touching the entry."""
+    """A token answering for another serial, no serial, or a panel model, aborts without touching the entry."""
     register(aioclient_mock, root={**load_fixture("get_root.json"), **root})
     entry = add_entry(hass)
     result = await _start(hass, entry)
