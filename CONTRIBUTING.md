@@ -85,7 +85,7 @@ stateDiagram-v2
     YIELDED --> LIVE: WLED quiet for 3 s
 ```
 
-Pause always wins: turning Paused off while yielded changes nothing, and WLED going quiet never ends a pause.
+Turning Paused on always takes over. Turning it off while yielded changes nothing, and WLED going quiet never ends a pause.
 
 ## Writing tests
 
