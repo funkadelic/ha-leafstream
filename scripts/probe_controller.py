@@ -139,10 +139,10 @@ def _selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
-    if args.selftest:
-        return _selftest()
     if args.token:
         print("warning: --token leaves the token in shell history and the process list; use --token-env instead", file=sys.stderr)
+    if args.selftest:
+        return _selftest()
     token = args.token or os.environ.get(args.token_env)
     if not args.host or not token:
         print(f"need --host (or LEAFSTREAM_HOST) and a token in ${args.token_env} (or --token)", file=sys.stderr)

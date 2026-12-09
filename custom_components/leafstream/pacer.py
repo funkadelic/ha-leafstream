@@ -71,7 +71,7 @@ class FramePacer:
 
     def _fire(self) -> None:
         frame = self._latest
-        if frame is None:  # only a stale fire; checked first so it leaves a re-armed handle alone
+        if frame is None:  # only a fire run after its cancel, which asyncio never does
             return
         self._handle = None
         self._latest = None
