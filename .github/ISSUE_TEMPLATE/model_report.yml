@@ -64,7 +64,7 @@ body:
     id: capture
     attributes:
       label: Controller capture
-      description: "Optional. If you can run Python, `scripts/probe_controller.py` in this repo records what the controller answers, with the token, serial number and names removed. See \"Capturing a controller\" in CONTRIBUTING.md, then paste `~/.leafstream-probe/capture.json` here."
+      description: "Optional. If you can run Python 3.14, download this repo and run `scripts/probe_controller.py --steps info,badtoken`, which leaves the lights alone. It records what the controller answers, with the token, serial number, names and addresses redacted. See \"Capturing a controller\" in CONTRIBUTING.md for the token and the steps, then paste the capture file (`~/.leafstream-probe/capture.json` by default) here."
       render: json
 
   - type: textarea

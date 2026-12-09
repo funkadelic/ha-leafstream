@@ -50,13 +50,11 @@ def _steps(value: str) -> list[str]:
     return names
 
 
-def _bounded(minimum: int, maximum: int | None = None) -> Callable[[str], int]:
+def _bounded(minimum: int) -> Callable[[str], int]:
     def parse(value: str) -> int:
         number = int(value)
         if number < minimum:
             raise argparse.ArgumentTypeError(f"must be >= {minimum}")
-        if maximum is not None and number > maximum:
-            raise argparse.ArgumentTypeError(f"must be <= {maximum}")
         return number
 
     return parse
