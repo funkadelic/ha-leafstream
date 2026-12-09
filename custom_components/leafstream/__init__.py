@@ -17,7 +17,7 @@ from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
 from .issues import drop_model_notices, model_notice
-from .mapping import UnsupportedDevice, model_status
+from .models import UnsupportedDevice, model_status
 from .settings import Settings
 
 _LOGGER = logging.getLogger(__name__)

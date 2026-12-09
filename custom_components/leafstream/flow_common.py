@@ -17,7 +17,7 @@ from homeassistant.helpers.selector import (
 
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS
-from .mapping import UnsupportedDevice, model_status
+from .models import UnsupportedDevice, model_status
 from .udp import open_listener
 
 CORE_DOMAIN: Final = "nanoleaf"

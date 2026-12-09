@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.leafstream.mapping import UnsupportedDevice, model_status
+from custom_components.leafstream.models import UnsupportedDevice, model_status
 
 
 @pytest.mark.parametrize(

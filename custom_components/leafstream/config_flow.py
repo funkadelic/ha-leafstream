@@ -28,7 +28,7 @@ from .flow_common import (
     port_free,
     probe,
 )
-from .mapping import UnsupportedDevice
+from .models import UnsupportedDevice
 from .options_flow import LeafstreamOptionsFlow
 from .settings import clamp_max_fps
 
