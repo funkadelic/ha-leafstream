@@ -9,7 +9,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 
-from . import const
+from . import const  # module access: tests patch const.DEFAULT_PORT
 from .const import DOMAIN, NO_FRAMES_TIMEOUT
 
 README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup"

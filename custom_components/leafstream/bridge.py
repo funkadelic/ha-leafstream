@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
-from . import const
+from . import const  # module access: tests patch const.DEFAULT_PORT
 from .client import NanoleafClient
 from .ddp import DdpAssembler
 from .egress import FrameSender
@@ -102,7 +102,7 @@ class Bridge:
     async def async_start(self) -> None:
         """Open the sender, then the listener, so no frame arrives without a way out."""
         self._egress.endpoint = await open_sender(self._host, NANOLEAF_UDP_PORT)
-        self._listener = await open_listener(const.DEFAULT_PORT, self._on_datagram)  # WLED always sends DDP to 4048
+        self._listener = await open_listener(const.DEFAULT_PORT, self._on_datagram)  # WLED's fixed DDP port
         self.status.start()
         self._no_frames.start()
 
