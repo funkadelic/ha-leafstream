@@ -58,18 +58,20 @@ flowchart LR
     M -- "LIVE" --> P["pacer.py<br>max FPS, newest wins"]
     M -- "PAUSED" --> H["hold newest frame"]
     M -- "YIELDED" --> D["drop"]
-    P --> E["egress.py<br>delta encode, pack"]
+    P --> E["egress.py<br>delta.py: changed LEDs only<br>frame.py: pack datagrams"]
     E -- "extControl, UDP 60222" --> N["Nanoleaf controller"]
     M -. "LIVE frame" .-> EN["enabler.py<br>display PUT, HTTP 16021"]
     EN -. "enabled" .-> P
     EN -. "enabled" .-> W["watcher.py<br>poll every 5 s"]
-    W -. "YIELD or REENABLE" .-> M
+    W -. "YIELD: hand off" .-> M
+    W -. "REENABLE: re-arm" .-> EN
 ```
 
 Nothing is sent until the enabler's display PUT succeeds. Then the watcher polls the controller and returns a verdict:
 
 - `YIELD`: someone picked a scene, a color or white in the Nanoleaf app, or the lights read off on two polls in a row.
 - `REENABLE`: the controller came back after a failed poll, for example after a reboot.
+- `OK`: nothing changed, so the watcher polls again in 5 s.
 
 Either verdict releases the stream. After `REENABLE` the next frame starts again with a fresh display PUT. After `YIELD` the bridge drops frames until WLED is quiet for 3 s, then the next frame starts again the same way.
 
