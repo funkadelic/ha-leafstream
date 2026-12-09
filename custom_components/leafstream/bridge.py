@@ -44,7 +44,7 @@ class Bridge:
     | Field          | Set by                                   | Cleared by                    |
     |----------------|------------------------------------------|-------------------------------|
     | mode PAUSED    | construction, Paused switch on           | resume (to LIVE)              |
-    | mode YIELDED   | watcher YIELD verdict while not PAUSED   | idle, REENABLE verdict, pause |
+    | mode YIELDED   | watcher YIELD verdict while not PAUSED   | idle, pause                   |
     | pause_set      | first set_paused (the switch's restore)  | never                         |
     | _held          | a frame while PAUSED                     | resume, WLED idle             |
     | receiving      | an accepted WLED frame, in any mode      | WLED idle, stop               |

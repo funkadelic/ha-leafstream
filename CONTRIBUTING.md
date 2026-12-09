@@ -52,7 +52,7 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 ```mermaid
 flowchart LR
     WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py listener"]
-    L --> F["bridge.py<br>source IP filter"]
+    L --> F["bridge.py<br>source IP filter, if set"]
     F --> A["ddp.py<br>assemble frame"]
     A --> M{"bridge mode"}
     M -- "LIVE" --> P["pacer.py<br>max FPS, newest wins"]
@@ -68,7 +68,7 @@ flowchart LR
 
 Nothing is sent until the enabler's display PUT succeeds. Then the watcher polls the controller and returns a verdict:
 
-- `YIELD`: someone picked a scene or color in the Nanoleaf app, or turned the lights off.
+- `YIELD`: someone picked a scene, a color or white in the Nanoleaf app, or the lights read off on two polls in a row.
 - `REENABLE`: the controller came back after a failed poll, for example after a reboot.
 
 Either verdict releases the stream. After `REENABLE` the next frame starts again with a fresh display PUT. After `YIELD` the bridge drops frames until WLED is quiet for 3 s, then the next frame starts again the same way.
@@ -78,12 +78,14 @@ The bridge mode decides who has the lights:
 ```mermaid
 stateDiagram-v2
     [*] --> PAUSED: setup, until the Paused switch restores
-    PAUSED --> LIVE: Paused off (sends the held frame if under 2 s old)
+    PAUSED --> LIVE: Paused off (queues the held frame if under 2 s old)
     LIVE --> PAUSED: Paused on
     YIELDED --> PAUSED: Paused on
     LIVE --> YIELDED: watcher YIELD
     YIELDED --> LIVE: WLED quiet for 3 s
 ```
+
+Pause always wins: turning Paused off while yielded changes nothing, and WLED going quiet never ends a pause.
 
 ## Writing tests
 
