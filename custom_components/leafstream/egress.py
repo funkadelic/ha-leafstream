@@ -23,7 +23,8 @@ class FrameSender:
 
     def send(self, rgb: bytes) -> None:
         """Encode one frame and send its datagrams."""
-        assert self.endpoint is not None
+        if self.endpoint is None:  # not reached today; drop before encoding so the frame never becomes the diff base
+            return
         if (encoded := self._delta.encode(rgb)) is None:
             return
         failed = sum(not self.endpoint.send(d) for d in build_datagrams(*encoded, transition=self._transition))

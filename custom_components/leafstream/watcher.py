@@ -1,6 +1,5 @@
 """Polls the controller while streaming to notice a reboot, a scene or color pick, or the lights switched off."""
 
-import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from enum import StrEnum
@@ -11,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .client import AuthError, ConnectError, NanoleafClient
 from .pacer import Clock, Handle
+from .task_slot import TaskSlot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,8 +52,6 @@ class StreamWatcher:
         on_miss: Callable[[], None] = lambda: None,
         clock: Clock | None = None,
     ) -> None:
-        self._hass = hass
-        self._entry = entry
         self._client = client
         self._on_verdict = on_verdict
         self._on_rejected = on_rejected
@@ -61,13 +59,13 @@ class StreamWatcher:
         self._on_miss = on_miss
         self._clock: Clock = clock or hass.loop
         self._handle: Handle | None = None
-        self._task: asyncio.Task[None] | None = None
+        self._slot = TaskSlot(hass, entry, "leafstream poll")
         self._gap_seen = False
         self._off_reads = 0
 
     def start(self) -> None:
         """Begin polling, unless already polling."""
-        if self._handle is not None or (self._task is not None and not self._task.done()):
+        if self._handle is not None or self._slot.running:
             return
         self._gap_seen = False
         self._off_reads = 0
@@ -78,16 +76,14 @@ class StreamWatcher:
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
-        if self._task is not None:
-            self._task.cancel()
-            self._task = None
+        self._slot.cancel()
 
     def _schedule(self) -> None:
         self._handle = self._clock.call_later(POLL_INTERVAL, self._tick)
 
     def _tick(self) -> None:
         self._handle = None
-        self._task = self._entry.async_create_background_task(self._hass, self._poll(), "leafstream poll")
+        self._slot.spawn(self._poll())
 
     async def _poll(self) -> None:
         try:
@@ -95,7 +91,7 @@ class StreamWatcher:
             # Off yields whatever the select says, so it is read only while lit.
             select = await self._client.get_effect_select() if on else ""
         except AuthError:
-            self._task = None  # the bridge's stop would otherwise cancel this poll mid-handoff
+            self._slot.release()
             await self._on_rejected()
             return
         except ConnectError:
@@ -113,5 +109,5 @@ class StreamWatcher:
         if verdict is Verdict.OK:
             self._schedule()
             return
-        self._task = None  # so a stop() from the verdict does not cancel this poll
+        self._slot.release()
         self._on_verdict(verdict)

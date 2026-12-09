@@ -70,9 +70,11 @@ class FramePacer:
             self._handle = self._clock.call_later(max(0.0, self._next_at - self._clock.time()), self._fire)
 
     def _fire(self) -> None:
+        frame = self._latest
+        if frame is None:  # only a fire run after its cancel, which asyncio never does
+            return
         self._handle = None
-        frame, self._latest = self._latest, None
-        assert frame is not None  # only armed while a frame waits
+        self._latest = None
         self._next_at = self._clock.time() + self._interval
         self.sent += 1
         self._send(frame)

@@ -1,6 +1,5 @@
 """Listener hub the bridge pushes state changes through, and the controller's availability."""
 
-import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Final
@@ -11,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from .client import AuthError, ConnectError, NanoleafClient
 from .ddp import BENIGN_DROPS, DropReason
 from .pacer import Clock, Handle
+from .task_slot import TaskSlot
 
 if TYPE_CHECKING:
     from .udp import UdpEndpoint
@@ -33,8 +33,6 @@ class Status:
         *,
         clock: Clock | None = None,
     ) -> None:
-        self._hass = hass
-        self._entry = entry
         self._client = client
         self._on_rejected = on_rejected
         self._clock: Clock = clock or hass.loop
@@ -43,7 +41,7 @@ class Status:
         self._misses = 0
         self._last_ok = self._clock.time()  # setup just read the controller
         self._handle: Handle | None = None
-        self._task: asyncio.Task[None] | None = None
+        self._slot = TaskSlot(hass, entry, "leafstream probe")
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Register a callback; returns its remover."""
@@ -77,7 +75,7 @@ class Status:
 
     def start(self) -> None:
         """Begin the idle liveness probe, unless already running."""
-        if self._handle is not None or (self._task is not None and not self._task.done()):
+        if self._handle is not None or self._slot.running:
             return
         self._schedule()
 
@@ -86,9 +84,7 @@ class Status:
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
-        if self._task is not None:
-            self._task.cancel()
-            self._task = None
+        self._slot.cancel()
 
     def _schedule(self) -> None:
         self._handle = self._clock.call_later(PROBE_INTERVAL, self._tick)
@@ -98,13 +94,13 @@ class Status:
         if self._clock.time() - self._last_ok < PROBE_INTERVAL:
             self._schedule()  # a recent read already proves liveness
             return
-        self._task = self._entry.async_create_background_task(self._hass, self._probe(), "leafstream probe")
+        self._slot.spawn(self._probe())
 
     async def _probe(self) -> None:
         try:
             await self._client.get_state()
         except AuthError:
-            self._task = None  # the bridge's stop would otherwise cancel this probe mid-handoff
+            self._slot.release()
             await self._on_rejected()
             return
         except ConnectError:

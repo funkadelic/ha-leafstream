@@ -176,3 +176,15 @@ def test_stop_after_hold_stays_terminal() -> None:
     pacer.submit(b"a")
     clock.advance_to(10.0)
     assert (out, clock.calls) == ([], [])
+
+
+def test_a_fire_that_outlived_its_cancel_sends_nothing() -> None:
+    """A stale tick with no frame waiting sends nothing and counts nothing."""
+    clock, out, pacer = make()
+    pacer.enable()
+    pacer.submit(b"a")
+    stale = clock.calls[0]
+    pacer.hold()
+    stale.callback()
+    assert out == []
+    assert pacer.sent == 0

@@ -10,7 +10,7 @@ Usage:
 
     # Recommended order: state_shape, signal, delta_hold, fps, chunk, silence, state_off_live,
     # poll_disturb, wled_count, dscp, transition. The fps step sets the rate later steps use unless --fps is given.
-    # Flags: --host (env LEAFSTREAM_HOST), --token-env (default LEAFSTREAM_TOKEN) or --token, --steps,
+    # Flags: --host (env LEAFSTREAM_HOST), --token-env (default LEAFSTREAM_TOKEN; --token works but warns), --steps,
     # --leds (expected /length, default 10), --fps, --seconds (per stream, default 10), --out.
 
     # Check the packer, streamer and ordering without touching a controller.
@@ -139,11 +139,13 @@ def _selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    if args.token:
+        print("warning: --token leaves the token in shell history and the process list; use --token-env instead", file=sys.stderr)
     if args.selftest:
         return _selftest()
     token = args.token or os.environ.get(args.token_env)
     if not args.host or not token:
-        print(f"need --host (or LEAFSTREAM_HOST) and a token in --token or env {args.token_env!a}", file=sys.stderr)
+        print(f"need --host (or LEAFSTREAM_HOST) and a token in env {args.token_env!a} (or --token)", file=sys.stderr)
         return 2
     rec = Recorder(args.host, token)
     failed = False
