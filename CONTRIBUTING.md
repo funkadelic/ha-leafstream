@@ -45,6 +45,45 @@ hassfest and HACS validation also run once a day against `main`, so a new rule i
 
 Merging to `main` runs release-please, which keeps a release pull request open with the next version and changelog. Merging that pull request publishes the release and attaches `leafstream.zip`, the file HACS installs. To try a build on real lights first, run the **Pre-release (beta)** workflow with your branch selected.
 
+## How it fits together
+
+`Bridge` in `bridge.py` owns every piece below, one bridge per config entry. Frames take this path:
+
+```mermaid
+flowchart LR
+    WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py listener<br>source IP filter"]
+    L --> A["ddp.py<br>assemble frame"]
+    A --> M{"bridge mode"}
+    M -- "LIVE" --> P["pacer.py<br>max FPS, newest wins"]
+    M -- "PAUSED" --> H["hold newest frame"]
+    M -- "YIELDED" --> D["drop"]
+    P --> E["egress.py<br>delta encode, pack"]
+    E -- "extControl, UDP 60222" --> N["Nanoleaf controller"]
+    A -. "first frame" .-> EN["enabler.py<br>display PUT, HTTP 16021"]
+    EN -. "enabled" .-> P
+    EN -. "enabled" .-> W["watcher.py<br>poll every 5 s"]
+    W -. "YIELD or REENABLE" .-> M
+```
+
+Nothing is sent until the enabler's display PUT succeeds. Then the watcher polls the controller and returns a verdict:
+
+- `YIELD`: someone picked a scene or color in the Nanoleaf app, or turned the lights off.
+- `REENABLE`: the controller came back after a failed poll, for example after a reboot.
+
+Either verdict releases the stream, and the next frame starts again with a fresh display PUT.
+
+The bridge mode decides who has the lights:
+
+```mermaid
+stateDiagram-v2
+    [*] --> PAUSED: setup, until the Paused switch restores
+    PAUSED --> LIVE: Paused off (sends the held frame if under 2 s old)
+    LIVE --> PAUSED: Paused on
+    YIELDED --> PAUSED: Paused on
+    LIVE --> YIELDED: watcher YIELD
+    YIELDED --> LIVE: WLED quiet for 3 s
+```
+
 ## Writing tests
 
 - Use the `pytest-homeassistant` fixtures and real `homeassistant` imports. Don't hand-mock Home Assistant classes.
