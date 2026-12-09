@@ -1,4 +1,4 @@
-"""Tests for the shared sensor tick with a single sensor."""
+"""Tests for the 1 s sensor refresh with a single sensor."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -11,7 +11,7 @@ from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import DOMAIN
-from custom_components.leafstream.sensor import _Tick
+from custom_components.leafstream.sensor import _TickSensor
 
 from .conftest import LOCAL, SERIAL, add_entry, register_controller
 from .test_sensor import sensor_id
@@ -27,7 +27,7 @@ async def test_a_lone_sensor_refreshes_on_the_one_second_tick(hass: HomeAssistan
         "sensor", DOMAIN, f"{SERIAL}_error_count", config_entry=entry, disabled_by=er.RegistryEntryDisabler.USER
     )
     clock = [0.0]
-    with patch.object(_Tick, "time", lambda _self: clock[0]):
+    with patch.object(_TickSensor, "time", lambda _self: clock[0]):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         entity_id = sensor_id(hass, "frames_per_second")
