@@ -151,6 +151,8 @@ Leafstream sends colors as WLED outputs them, so set gamma in WLED with **Use Ga
 
 Saving a change reloads the integration.
 
+The controller's own brightness, set in the Nanoleaf app or the built-in Nanoleaf integration, also scales Leafstream's output. Use WLED's brightness for effects and leave the controller at full.
+
 ## Entities
 
 The Leafstream device page shows the controller's serial number, firmware version and hardware version, read each time the integration loads.
