@@ -35,7 +35,7 @@ rules:
     status: exempt
     comment: This integration does not provide any triggers.
   # entity.py subscribes to bridge status in async_added_to_hass and releases it
-  # through async_on_remove; sensor.py does the same for its shared tick.
+  # through async_on_remove; sensor.py does the same for each sensor's 1 s interval.
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done

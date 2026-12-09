@@ -36,9 +36,9 @@ _ACTIONS: list[Callable[[datetime], None]] = []
 _CLOCK = [0.0]  # the tick clock, in loop seconds
 
 
-def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Mock:
+def _track(_hass: HomeAssistant, action: Callable[[datetime], None], *_args: object, **_kwargs: object) -> Callable[[], None]:
     _ACTIONS.append(action)
-    return Mock()
+    return lambda: _ACTIONS.remove(action)  # cancelling stops the callback, as the real tracker does
 
 
 @pytest.fixture(autouse=True)
