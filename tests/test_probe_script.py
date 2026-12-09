@@ -35,3 +35,15 @@ def test_length_abort_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(probe_stream, "_write_outputs", lambda rec, args: 0)
     code = probe_stream.main(["--host", "192.0.2.1", "--token", "t", "--steps", "delta_hold,fps"])
     assert (code, paths) == (1, ["/length"])
+
+
+def test_token_on_the_command_line_warns(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Passing the token on the command line warns and points at --token-env."""
+    monkeypatch.syspath_prepend(str(PROBE.parent))
+    monkeypatch.delenv("LEAFSTREAM_HOST", raising=False)
+    import probe_controller
+
+    assert probe_controller.main(["--token", "t"]) == 2
+    assert "--token-env" in capsys.readouterr().err
+    assert probe_controller.main([]) == 2
+    assert "--token-env" not in capsys.readouterr().err

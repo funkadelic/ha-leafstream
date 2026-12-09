@@ -8,7 +8,7 @@ Usage:
     python scripts/probe_controller.py --steps info --fixtures-dir tests/fixtures
 
     # Steps: info, badtoken, display, off, scene, reboot. display, off, scene and reboot touch the lights.
-    # Flags: --host (default env LEAFSTREAM_HOST), --token-env (default LEAFSTREAM_TOKEN) or --token,
+    # Flags: --host (default env LEAFSTREAM_HOST), --token-env (default LEAFSTREAM_TOKEN; --token works but warns),
     # --steps (comma list), --chunk (LEDs per datagram), --out (redacted capture path),
     # --fixtures-dir (write get_root.json and get_length.json from the info step).
     python scripts/probe_controller.py --host 192.0.2.1 --steps info,badtoken --out capture.json
@@ -141,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     if args.selftest:
         return _selftest()
+    if args.token:
+        print("warning: --token leaves the token in shell history and the process list; use --token-env instead", file=sys.stderr)
     token = args.token or os.environ.get(args.token_env)
     if not args.host or not token:
         print(f"need --host (or LEAFSTREAM_HOST) and a token in --token or ${args.token_env}", file=sys.stderr)
