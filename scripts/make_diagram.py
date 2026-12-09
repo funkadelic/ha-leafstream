@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ICON = ROOT / "custom_components/leafstream/brand/icon.png"
 OUT_DIR = ROOT / "docs/images"
 
-W, H = 640, 622
 FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 BRAND = ["#19E3D6", "#1E9BFF", "#5B5BF5", "#B23CF0", "#FF2E88", "#FF7A1A", "#FFC61A"]
 
@@ -37,7 +36,8 @@ THEMES = {
 CARD_W, CARD_H = 250, 250
 # Triangle: Leafstream on top, WLED lower left, Nanoleaf lower right.
 TOP_Y, BOT_Y = 36, 336
-POS = [(30, BOT_Y), (195, TOP_Y), (360, BOT_Y)]
+POS = [(30, BOT_Y), (215, TOP_Y), (400, BOT_Y)]
+W, H = POS[2][0] + CARD_W + 30, BOT_Y + CARD_H + 36
 
 
 def text(x: float, y: float, s: str, size: float, color: str, weight: int = 400, anchor: str = "start") -> str:
@@ -89,18 +89,21 @@ def grad(gid: str, a: str, b: str, span: str = 'x1="0" x2="1"') -> str:
 def build(theme: str, icon_b64: str) -> str:
     t = THEMES[theme]
     (c1, y1), (c2, y2), (c3, y3) = POS
+    lx, ly = c1 + 60, y2 + 165  # WLED top up, then right into Leafstream's left side
+    sx, sy = c3 + 215, y2 + 140  # solid: Leafstream's right side, then down into Nanoleaf
+    dx, dy = c3 + 170, y2 + 210  # dashed, nested inside the solid one
     stops = "".join(f'<stop offset="{i / (len(BRAND) - 1):.2f}" stop-color="{c}"/>' for i, c in enumerate(BRAND))
     defs = (
         f'<defs><linearGradient id="g-all" x1="0" x2="1">{stops}</linearGradient>'
         + grad("g1", BRAND[0], BRAND[1])
         + grad("g2", BRAND[2], BRAND[3])
         + grad("g3", BRAND[4], BRAND[6])
-        + grad("ga1", BRAND[1], BRAND[2], f'gradientUnits="userSpaceOnUse" x1="{c1 + 60}" y1="{y1}" x2="{c2}" y2="{y2 + 165}"')
+        + grad("ga1", BRAND[1], BRAND[2], f'gradientUnits="userSpaceOnUse" x1="{lx}" y1="{y1}" x2="{c2}" y2="{ly}"')
         + grad(
             "ga2",
             BRAND[3],
             BRAND[4],
-            f'gradientUnits="userSpaceOnUse" x1="{c2 + CARD_W}" y1="{y2 + 140}" x2="{c3 + 215}" y2="{y3}"',
+            f'gradientUnits="userSpaceOnUse" x1="{c2 + CARD_W}" y1="{sy}" x2="{sx}" y2="{y3}"',
         )
         + "</defs>"
     )
@@ -182,9 +185,6 @@ def build(theme: str, icon_b64: str) -> str:
     )
 
     # Arrows and labels
-    lx, ly = c1 + 60, y2 + 165  # WLED top up, then right into Leafstream's left side
-    sx, sy = c3 + 215, y2 + 140  # solid: Leafstream's right side, then down into Nanoleaf
-    dx, dy = c3 + 170, y2 + 210  # dashed, nested inside the solid one
     out.extend(
         [
             elbow(lx, y1 - 14, c2 - 14, ly, "url(#ga1)"),
