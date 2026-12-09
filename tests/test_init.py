@@ -30,7 +30,7 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_controller: AiohttpCli
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     assert isinstance(entry.runtime_data, LeafstreamRuntime)
-    assert entry.runtime_data.mapper.led_count == 10
+    assert entry.runtime_data.led_count == 10
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

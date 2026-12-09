@@ -17,7 +17,7 @@ from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
 from .issues import drop_model_notices, model_notice
-from .mapping import Mapper, UnsupportedDevice, select_mapper
+from .models import UnsupportedDevice, model_status
 from .settings import Settings
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ class LeafstreamRuntime:
     """What a loaded entry holds."""
 
     client: NanoleafClient
-    mapper: Mapper
+    led_count: int
     bridge: Bridge
     info: NanoleafInfo
 
@@ -44,7 +44,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     # Fixed translated messages only: the aiohttp error text carries the token-bearing URL.
     try:
         info = await client.get_info()
-        selection = select_mapper(info.model, await client.get_length(), has_panel_layout=info.has_panel_layout)
+        led_count = await client.get_length()
+        status = model_status(info.model, led_count, has_panel_layout=info.has_panel_layout)
     except AuthError:
         raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="invalid_auth") from None
     except ConnectError:
@@ -53,15 +54,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
         if err.reason == "no_leds":
             raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_leds") from None
         raise ConfigEntryError(translation_domain=DOMAIN, translation_key="unsupported_model") from None
-    if entry.data.get(CONF_LED_COUNT) != selection.mapper.led_count:
+    if entry.data.get(CONF_LED_COUNT) != led_count:
         # Keep the stored count, shown in diagnostics, in step with the controller.
-        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: selection.mapper.led_count})
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: led_count})
     model = info.model.strip()
-    if selection.status == "untested":
+    if status == "untested":
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", model)
-    elif selection.status == "unknown":
-        _LOGGER.warning("Nanoleaf model %s is not a known Essentials model; using the index mapper", model or "(not reported)")
-    bridge = Bridge(hass, entry, client, selection.mapper)
+    elif status == "unknown":
+        _LOGGER.warning(
+            "Nanoleaf model %s is not a known Essentials model; driving lights in LED order", model or "(not reported)"
+        )
+    bridge = Bridge(hass, entry, client, led_count)
     # Registered first: HA runs it after a failed setup too, closing a half-opened bridge.
     entry.async_on_unload(bridge.async_stop)
     try:
@@ -74,15 +77,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
             translation_key="sockets_unavailable",
             translation_placeholders={"port": str(Settings.from_entry(entry).port)},
         ) from err
-    entry.runtime_data = LeafstreamRuntime(client, selection.mapper, bridge, info)
+    entry.runtime_data = LeafstreamRuntime(client, led_count, bridge, info)
     # The restore lands inside this await, so the bridge stays paused until then.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if not bridge.pause_set:
         bridge.set_paused(False)  # no Paused switch was added, so nothing else would un-pause
-    if selection.status == "tested":
+    if status == "tested":
         drop_model_notices(hass, entry.entry_id)  # an ignored notice from an earlier model
     else:
-        model_notice(hass, entry, model, selection.status)
+        model_notice(hass, entry, model, status)
     return True
 
 

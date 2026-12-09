@@ -17,7 +17,7 @@ from homeassistant.helpers.selector import (
 
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS
-from .mapping import UnsupportedDevice, select_mapper
+from .models import UnsupportedDevice, model_status
 from .udp import open_listener
 
 CORE_DOMAIN: Final = "nanoleaf"
@@ -66,7 +66,7 @@ async def probe(hass: HomeAssistant, host: str, token: str) -> tuple[NanoleafInf
     try:
         info = await client.get_info()
         led_count = await client.get_length()
-        select_mapper(info.model, led_count, has_panel_layout=info.has_panel_layout)
+        model_status(info.model, led_count, has_panel_layout=info.has_panel_layout)
     except UnsupportedDevice as err:
         if err.reason != "no_leds":
             raise

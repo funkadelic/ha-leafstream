@@ -143,7 +143,7 @@ class LedCountSensor(LeafstreamEntity, SensorEntity):
 
     def __init__(self, entry: LeafstreamConfigEntry) -> None:
         super().__init__(entry, "led_count")
-        self._attr_native_value = entry.runtime_data.mapper.led_count
+        self._attr_native_value = entry.runtime_data.led_count
 
     @property
     def available(self) -> bool:

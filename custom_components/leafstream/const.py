@@ -7,7 +7,6 @@ DOMAIN: Final = "leafstream"
 CONF_MAX_FPS: Final = "max_fps"
 CONF_LED_COUNT: Final = "led_count"
 CONF_MODEL: Final = "model"
-CONF_MAPPER: Final = "mapper"
 CONF_TRANSITION: Final = "transition"
 CONF_SOURCE_IP: Final = "source_ip"
 CONF_GAMMA: Final = "gamma"  # only the key older versions stored

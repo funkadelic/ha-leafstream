@@ -11,7 +11,6 @@ from . import const
 from .const import (
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
-    CONF_MAPPER,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
@@ -29,7 +28,7 @@ from .flow_common import (
     port_free,
     probe,
 )
-from .mapping import MAPPER_INDEX, UnsupportedDevice
+from .models import UnsupportedDevice
 from .options_flow import LeafstreamOptionsFlow
 from .settings import clamp_max_fps
 
@@ -181,7 +180,6 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_TOKEN: token,
             CONF_LED_COUNT: led_count,
             CONF_MODEL: info.model,
-            CONF_MAPPER: MAPPER_INDEX,
             CONF_HOST_KEYED: not info.serial,
         }
         return await self.async_step_settings()

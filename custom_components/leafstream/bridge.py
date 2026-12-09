@@ -13,7 +13,6 @@ from .egress import FrameSender
 from .enabler import StreamEnabler
 from .idle import IDLE_TIMEOUT, IdleTimer
 from .issues import NoFramesWatch
-from .mapping import Mapper
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings
@@ -56,7 +55,7 @@ class Bridge:
     streaming, and not pause_set implies PAUSED.
     """
 
-    def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, mapper: Mapper) -> None:
+    def __init__(self, hass: HomeAssistant, entry: LeafstreamConfigEntry, client: NanoleafClient, led_count: int) -> None:
         self._hass = hass
         self._entry_id = entry.entry_id
         self._host: str = entry.data[CONF_HOST]
@@ -66,15 +65,15 @@ class Bridge:
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.port, settings.source_ip)
-        self._assembler = DdpAssembler(mapper.led_count, self._on_count_mismatch)
-        self._egress = FrameSender(mapper.ids(), settings.transition, hass.loop.time)
+        self._assembler = DdpAssembler(led_count, self._on_count_mismatch)
+        self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
             hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
         )
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
         self._recheck = LengthRecheck(hass, entry, client, self._on_rejected, on_unanswered=self._on_recheck_unanswered)
-        self._led_count = mapper.led_count
+        self._led_count = led_count
         self._recovering = False  # a reboot verdict or a re-read cut short: the next enable re-reads the LED count
         self._count_checked = False  # a WLED count mismatch re-read this session
         self._listener: UdpEndpoint | None = None
