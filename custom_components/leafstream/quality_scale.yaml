@@ -79,7 +79,7 @@ rules:
   docs-data-update: done
   # README "Automation examples".
   docs-examples: done
-  # README "Supported Nanoleaf devices": one controller, no panel products, RGB LEDs only.
+  # README "Supported Nanoleaf devices": one entry per controller, two controllers tested in CI only, no panel products, RGB LEDs only.
   docs-known-limitations: done
   # README "Supported Nanoleaf devices".
   docs-supported-devices: done

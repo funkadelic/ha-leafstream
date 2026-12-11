@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
-from . import const  # module access: tests patch const.DEFAULT_PORT
 from .client import NanoleafClient
 from .ddp import DdpAssembler
 from .egress import FrameSender
@@ -18,7 +17,7 @@ from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings
 from .status import Status, fault_counts
-from .udp import UdpEndpoint, open_listener, open_sender
+from .udp import UdpEndpoint, ddp_listener, open_sender
 from .watcher import StreamWatcher, Verdict
 
 if TYPE_CHECKING:
@@ -76,6 +75,7 @@ class Bridge:
         self._led_count = led_count
         self._recovering = False  # a reboot verdict or a re-read cut short: the next enable re-reads the LED count
         self._count_checked = False  # a WLED count mismatch re-read this session
+        self._ddp = ddp_listener(hass)
         self._listener: UdpEndpoint | None = None
         self._loop = hass.loop
         self._idle = IdleTimer(self._loop, IDLE_TIMEOUT, self._on_idle)
@@ -100,14 +100,14 @@ class Bridge:
         return fault_counts(self._assembler.drops, self._listener, self._egress.endpoint, self._enabler.failures)
 
     async def async_start(self) -> None:
-        """Open the sender, then the listener, so no frame arrives without a way out."""
+        """Open the sender, then join the shared listener, so no frame arrives without a way out."""
         self._egress.endpoint = await open_sender(self._host, NANOLEAF_UDP_PORT)
-        self._listener = await open_listener(const.DEFAULT_PORT, self._on_datagram)  # WLED's fixed DDP port
+        self._listener = await self._ddp.acquire(self._on_datagram)  # WLED's one fixed port, shared by every entry
         self.status.start()
         self._no_frames.start()
 
     async def async_stop(self) -> None:
-        """Stop the pacer, then close both sockets; safe to call twice."""
+        """Stop the pacer, leave the shared listener and close the sender; safe to call twice."""
         self._enabler.stop()  # a PUT answered after this would restart the watcher
         self._idle.cancel()
         self._watcher.stop()
@@ -115,10 +115,9 @@ class Bridge:
         self._pacer.stop()  # before the sender closes, so nothing sends on a closed endpoint
         self.status.stop()
         self._no_frames.stop()
-        listener, self._listener = self._listener, None
+        self._listener = None
         sender, self._egress.endpoint = self._egress.endpoint, None
-        if listener is not None:
-            await listener.close()
+        await self._ddp.release(self._on_datagram)  # unconditional: a stop racing acquire must not leave a subscription
         if sender is not None:
             await sender.close()
         self.receiving = False  # the idle check that would clear it is cancelled
