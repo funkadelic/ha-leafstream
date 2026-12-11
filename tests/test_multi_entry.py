@@ -4,6 +4,7 @@ import asyncio
 import socket
 from collections.abc import AsyncIterator
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import pytest_socket
@@ -13,10 +14,12 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import bridge
-from custom_components.leafstream.udp import open_listener
+from custom_components.leafstream.const import CONF_SOURCE_IP
+from custom_components.leafstream.udp import ddp_listener, open_listener
 
-from .conftest import LOCAL, LOCAL_2, SERIAL_2, add_entry, ddp_port, port_of, register_controller
+from .conftest import LOCAL, LOCAL_2, SERIAL_2, add_entry, ddp_port, port_of, register_controller, until
 from .test_bridge import BLUE, GREEN, RED, ddp, send_ddp
+from .test_issues import issue, silence
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -100,3 +103,130 @@ async def test_two_entries_share_one_listener_until_the_last_unloads(
         bind_ddp_port()
     assert await hass.config_entries.async_unload(second.entry_id)
     bind_ddp_port()
+
+
+async def only_one(queue: asyncio.Queue[tuple[bytes, int]]) -> list[int]:
+    """The sender port of the next datagram, checking no second one follows."""
+    ports = await arrivals(queue, 1)
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.2):
+            await queue.get()
+    return ports
+
+
+async def test_unloading_one_entry_leaves_the_other_streaming(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """After the first entry unloads, frames still reach the second controller."""
+    first, second = await load_two(hass, aioclient_mock)
+    assert await hass.config_entries.async_unload(first.entry_id)
+    await send_ddp(ddp_port(), ddp(GREEN, BLUE, RED))
+    assert await only_one(controllers) == [sender_port(second)]
+    assert await hass.config_entries.async_unload(second.entry_id)
+
+
+async def test_reloading_one_entry_keeps_the_listener_open(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """A reload of one entry rejoins the same open listener, and both controllers keep getting frames."""
+    first, second = await load_two(hass, aioclient_mock)
+    listener = first.runtime_data.bridge._listener
+    assert listener is not None
+    hass.config_entries.async_schedule_reload(first.entry_id)
+    await hass.async_block_till_done()
+    assert first.state is ConfigEntryState.LOADED
+    assert first.runtime_data.bridge._listener is listener
+    assert not listener._protocol.closed.done()
+    await send_ddp(ddp_port(), ddp(GREEN, BLUE, RED))
+    assert await arrivals(controllers, 2) == sorted([sender_port(first), sender_port(second)])
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pausing_one_entry_leaves_the_other_streaming(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """A paused entry holds the frame while the other sends it."""
+    first, second = await load_two(hass, aioclient_mock)
+    first.runtime_data.bridge.set_paused(True)
+    await send_ddp(ddp_port(), ddp(BLUE, RED, GREEN))
+    assert await only_one(controllers) == [sender_port(second)]
+    assert first.runtime_data.bridge._held is not None
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_rejected_token_on_one_entry_leaves_the_other_streaming(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """A 401 stops one bridge and schedules its reload; the other keeps receiving, even after the second stop."""
+    first, second = await load_two(hass, aioclient_mock, effects_a=401)
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
+        await until(lambda: reload.call_count)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    reload.assert_called_once_with(first.entry_id)
+    assert first.runtime_data.bridge._listener is None
+    assert ddp_listener(hass).held
+    assert await arrivals(controllers, 1) == [sender_port(second)]  # the frame that drew the 401
+
+    await send_ddp(ddp_port(), ddp(GREEN, BLUE, RED))
+    assert await arrivals(controllers, 1) == [sender_port(second)]
+    assert await hass.config_entries.async_unload(first.entry_id)  # the second stop releases nothing
+    await send_ddp(ddp_port(), ddp(BLUE, RED, GREEN))
+    assert await only_one(controllers) == [sender_port(second)]
+    assert await hass.config_entries.async_unload(second.entry_id)
+
+
+async def test_a_source_filter_applies_to_its_own_entry_only(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """Only the filtered entry drops a foreign sender and raises its own no-frames issue."""
+    first, second = await load_two(hass, aioclient_mock, options_a={CONF_SOURCE_IP: "192.0.2.50"})
+    await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
+    assert await only_one(controllers) == [sender_port(second)]
+    a, b = first.runtime_data.bridge, second.runtime_data.bridge
+    assert (a.foreign_dropped, a.receiving) == (1, False)
+    assert (b.foreign_dropped, b.receiving) == (0, True)
+    await silence(hass)
+    raised = issue(hass, first)
+    assert raised is not None
+    assert raised.translation_key == "no_frames_filtered"
+    assert issue(hass, second) is None
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_listener_errors_show_on_every_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """A socket error on the shared listener counts on each entry."""
+    first, second = await load_two(hass, aioclient_mock)
+    listener = first.runtime_data.bridge._listener
+    assert listener is not None
+    listener._protocol.error_received(OSError("refused"))
+    assert [e.runtime_data.bridge.error_counts()["udp_listener"] for e in (first, second)] == [1, 1]
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_taken_port_retries_every_entry_and_both_recover(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """With the DDP port held elsewhere every entry retries, and both load once it frees."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as holder:
+        holder.bind(("0.0.0.0", ddp_port()))
+        first, second = add_two(hass, aioclient_mock)
+        await hass.config_entries.async_setup(first.entry_id)
+        await hass.async_block_till_done()
+        for entry in (first, second):
+            assert entry.state is ConfigEntryState.SETUP_RETRY
+            assert entry.error_reason_translation_key == "sockets_unavailable"
+            assert entry.error_reason_translation_placeholders == {"port": str(ddp_port())}
+        assert not ddp_listener(hass).held
+
+    for entry in (first, second):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+    assert first.runtime_data.bridge._listener is second.runtime_data.bridge._listener
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
