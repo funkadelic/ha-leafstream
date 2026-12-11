@@ -13,7 +13,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.leafstream.bridge import Mode
-from custom_components.leafstream.const import CONF_SOURCE_IP
+from custom_components.leafstream.const import CONF_LED_OFFSET, CONF_SOURCE_IP
 
 from .conftest import LOCAL, SERIAL, TOKEN, add_entry, register_controller
 from .test_bridge import load
@@ -28,7 +28,7 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
 ) -> None:
     """Token, host, WLED address and serial are redacted; the bridge counters and flags remain."""
     assert await async_setup_component(hass, "diagnostics", {})
-    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: WLED_IP})
+    entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: WLED_IP, CONF_LED_OFFSET: 5})
     bridge = entry.runtime_data.bridge
     bridge.foreign_dropped = 2
 
@@ -44,6 +44,7 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
         "paused": False,
         "yielded": False,
         "led_count": 3,
+        "led_offset": 5,
         "max_fps": 20,
         "frames_sent": 0,
         "foreign_dropped": 2,
