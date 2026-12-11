@@ -116,8 +116,7 @@ async def only_one(queue: asyncio.Queue[tuple[bytes, int]]) -> list[int]:
     """The sender port of the next datagram, checking no second one follows."""
     ports = await arrivals(queue, 1)
     with pytest.raises(TimeoutError):
-        async with asyncio.timeout(0.2):
-            await queue.get()
+        await asyncio.wait_for(queue.get(), 0.2)
     return ports
 
 
