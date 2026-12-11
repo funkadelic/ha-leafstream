@@ -152,12 +152,14 @@
         "data": {
           "max_fps": "Maximum frames per second",
           "transition": "Transition (tenths of a second)",
-          "source_ip": "WLED source IP"
+          "source_ip": "WLED source IP",
+          "led_offset": "LED offset"
         },
         "data_description": {
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
           "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20.",
-          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender."
+          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender.",
+          "led_offset": "First WLED LED this controller plays, counting from 0. Leave it at 0 when WLED drives only this controller."
         }
       }
     },

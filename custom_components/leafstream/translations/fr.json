@@ -152,12 +152,14 @@
         "data": {
           "max_fps": "Images par seconde maximum",
           "transition": "Transition (dixièmes de seconde)",
-          "source_ip": "IP source WLED"
+          "source_ip": "IP source WLED",
+          "led_offset": "Décalage des LED"
         },
         "data_description": {
           "max_fps": "Limite supérieure d'images envoyées au contrôleur chaque seconde, de 1 à 60.",
           "transition": "Durée du fondu des lumières entre deux images, en dixièmes de seconde, de 0 à 20.",
-          "source_ip": "Seules les images provenant de cette adresse WLED sont acceptées. Laissez vide pour accepter n'importe quel émetteur."
+          "source_ip": "Seules les images provenant de cette adresse WLED sont acceptées. Laissez vide pour accepter n'importe quel émetteur.",
+          "led_offset": "Première LED WLED jouée par ce contrôleur, en comptant à partir de 0. Laissez 0 quand WLED ne pilote que ce contrôleur."
         }
       }
     },

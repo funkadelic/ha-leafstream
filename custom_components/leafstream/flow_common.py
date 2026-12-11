@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
-from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS
+from .const import CONF_LED_OFFSET, CONF_MAX_FPS, DEFAULT_MAX_FPS
 from .models import UnsupportedDevice, model_status
 from .udp import open_listener
 
@@ -38,6 +38,10 @@ SETTINGS_SCHEMA = vol.Schema(
         ),
     }
 )
+# No min or max: out-of-range offsets are clamped on save, not refused.
+LED_OFFSET_FIELD: Final = {
+    vol.Required(CONF_LED_OFFSET, default=0): NumberSelector(NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX))
+}
 
 
 class ProbeError(Exception):
