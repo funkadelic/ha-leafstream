@@ -79,10 +79,12 @@ def parse(data: bytes) -> DdpPacket | DropReason:
 class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
-    def __init__(self, led_count: int, on_mismatch: Callable[[], None] = lambda: None) -> None:
-        """Allocate a buffer of led_count * 3 bytes, kept across frames; on_mismatch runs on every mismatched frame."""
+    def __init__(self, led_count: int, on_mismatch: Callable[[], None] = lambda: None, *, first_led: int = 0) -> None:
+        """Hold (first_led + led_count) * 3 bytes across frames and emit the led_count LEDs from first_led."""
         self._on_mismatch = on_mismatch
-        self._buffer = bytearray(led_count * 3)
+        self._buffer = bytearray((first_led + led_count) * 3)
+        self._start = first_led * 3
+        self._end_led = first_led + led_count
         self._extent = 0
         self._warned_for: int | None = None
         self.led_count = led_count
@@ -110,23 +112,23 @@ class DdpAssembler:
         if 0 < self._extent < size:
             self._buffer[self._extent :] = bytes(size - self._extent)  # shorter frame: pad with black
         self._check_led_count()
-        return bytes(self._buffer)
+        return bytes(self._buffer[self._start :])
 
     def _check_led_count(self) -> None:
         """Warn once for each WLED LED count that differs from the controller's."""
         wled_leds, self._extent = self._extent // 3, 0
-        if not wled_leds or wled_leds == self.led_count:
+        if not wled_leds or wled_leds == self._end_led:
             return
         self._on_mismatch()
         if wled_leds == self._warned_for:
             return
         self._warned_for = wled_leds
-        fate = "clipped" if wled_leds > self.led_count else "padded with black"
+        fate = "clipped" if wled_leds > self._end_led else "padded with black"
         _LOGGER.warning(
             "WLED sends %d LEDs but the controller has %d: the difference is %s. "
             "If the controller's count is right, set WLED's LED count to %d",
             wled_leds,
-            self.led_count,
+            self._end_led,
             fate,
-            self.led_count,
+            self._end_led,
         )

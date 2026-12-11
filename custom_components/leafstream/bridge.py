@@ -64,7 +64,7 @@ class Bridge:
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.source_ip)
-        self._assembler = DdpAssembler(led_count, self._on_count_mismatch)
+        self._assembler = DdpAssembler(led_count, self._on_count_mismatch, first_led=settings.led_offset)
         self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
