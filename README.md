@@ -61,7 +61,7 @@ You pick effects, segments and presets in WLED or the Home Assistant WLED integr
 
 ## Supported Nanoleaf devices
 
-Add one Leafstream entry per Nanoleaf controller. All entries share one listener on UDP port 4048, the only port WLED sends DDP to. Each entry drives its controller from the first LED of the WLED frame, so two controllers show the same colors. Running two controllers is tested in CI only, not on real hardware.
+Add one Leafstream entry per Nanoleaf controller. All entries share one listener on UDP port 4048, the only port WLED sends DDP to. Each entry maps the WLED frame onto its controller starting at the frame's first LED, so two controllers show the same colors. Running two controllers is tested in CI only, not on real hardware.
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
@@ -160,7 +160,7 @@ The Leafstream device page shows the controller's serial number, firmware versio
 - **Paused** (switch): while on, WLED frames are held and the controller is left alone. Turn it off to resume streaming.
 - **Streaming** (binary sensor): on while Leafstream is sending frames to the controller.
 - **WLED** (diagnostic binary sensor): **Connected** while frames arrive from WLED, even while Leafstream is paused or has handed the lights back to the Nanoleaf app. It changes to **Disconnected** about 3 seconds after WLED goes quiet.
-- **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Frames per second is disabled by default on a new install: to turn it on, open the sensor from the device page and switch on **Enabled** in its settings. An install that already had it keeps its setting. Errors counts messages from WLED that Leafstream could not read, network errors, and failed attempts to start streaming on the controller. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads. With more than one controller, WLED messages that could not be read count on every controller's Errors sensor, and that part of the count resets only when Home Assistant restarts or every Leafstream entry is unloaded.
+- **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Frames per second is disabled by default on a new install: to turn it on, open the sensor from the device page and switch on **Enabled** in its settings. An install that already had it keeps its setting. Errors counts messages from WLED that Leafstream could not read, network errors, and failed attempts to start streaming on the controller. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads. With more than one controller, network errors on the shared WLED port count on every controller's Errors sensor, and that part of the count resets only when Home Assistant restarts or every Leafstream entry is unloaded.
 - **LED count** (diagnostic sensor): the number of LEDs the controller reported when the integration loaded.
 
 ## Automation examples

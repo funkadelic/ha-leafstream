@@ -194,6 +194,7 @@ async def test_a_failed_bind_leaves_nothing_subscribed() -> None:
         with pytest.raises(OSError):
             await shared.acquire(on_a)
         assert not shared.held
+        assert not shared._subscribers
     finally:
         await holder.close()
     await shared.acquire(on_a)
@@ -274,6 +275,7 @@ async def test_every_failing_subscriber_is_logged(caplog: pytest.LogCaptureFixtu
             sender.send(b"x")
             await next_of(queue)
         assert endpoint.errors == 1
+        assert any("boom" in r.exc_text for r in caplog.records if r.exc_text)
         assert any(r.message == "DDP subscriber failed" and "bang" in r.exc_text for r in caplog.records if r.exc_text)
     finally:
         await sender.close()

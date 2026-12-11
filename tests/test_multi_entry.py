@@ -19,7 +19,7 @@ from custom_components.leafstream import bridge
 from custom_components.leafstream.const import CONF_MAX_FPS, CONF_SOURCE_IP, DOMAIN
 from custom_components.leafstream.udp import ddp_listener, open_listener
 
-from .conftest import LOCAL, LOCAL_2, SERIAL_2, TOKEN, add_entry, ddp_port, port_of, register_controller, until
+from .conftest import GOLDEN_EXTCONTROL, LOCAL, LOCAL_2, SERIAL_2, TOKEN, add_entry, ddp_port, port_of, register_controller, until
 from .test_bridge import BLUE, GREEN, RED, ddp, send_ddp
 from .test_issues import issue, silence
 
@@ -103,7 +103,10 @@ async def test_two_entries_share_one_listener_until_the_last_unloads(
     assert port_of(listener) == ddp_port()
 
     await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
-    assert await arrivals(controllers, 2) == sorted([sender_port(first), sender_port(second)])
+    got = [await asyncio.wait_for(controllers.get(), 1) for _ in range(2)]
+    assert sender_port(first) != sender_port(second)
+    assert sorted(port for _, port in got) == sorted([sender_port(first), sender_port(second)])
+    assert {data for data, _ in got} == {GOLDEN_EXTCONTROL}
 
     assert await hass.config_entries.async_unload(first.entry_id)
     with pytest.raises(OSError):
