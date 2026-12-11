@@ -291,7 +291,7 @@ async def test_a_release_racing_an_acquire_leaves_nothing_subscribed(monkeypatch
 
     async def slow_open(port: int, on_datagram: udp.DatagramHandler) -> UdpEndpoint:
         binding.set()
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0)  # let the release queue on the lock while this bind holds it
         return await real_open(port, on_datagram)
 
     monkeypatch.setattr(udp, "open_listener", slow_open)
@@ -300,3 +300,4 @@ async def test_a_release_racing_an_acquire_leaves_nothing_subscribed(monkeypatch
     await shared.release(on_a)
     await acquiring
     assert not shared.held
+    assert not shared._subscribers
