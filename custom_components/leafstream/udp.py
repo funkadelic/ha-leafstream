@@ -126,6 +126,7 @@ class SharedListener:
         """Unsubscribe at once, then close the port if that was the last subscriber."""
         self._subscribers.pop(on_datagram, None)
         async with self._lock:
+            self._subscribers.pop(on_datagram, None)  # again: an acquire in flight may have subscribed it meanwhile
             if self._subscribers or self._endpoint is None:
                 return
             await self._endpoint.close()
