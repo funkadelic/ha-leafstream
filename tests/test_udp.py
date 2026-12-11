@@ -234,3 +234,49 @@ async def test_releasing_an_unknown_callback_keeps_the_listener_open() -> None:
     assert shared.held
     await shared.release(on_a)
     assert not shared.held
+
+
+async def test_the_listener_stays_held_until_its_socket_closes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A config flow submitted mid-close must not probe the port Leafstream is still releasing."""
+    shared = SharedListener()
+    _, on_a = recorder()
+    endpoint = await shared.acquire(on_a)
+    held_while_closing: list[bool] = []
+    close = endpoint.close
+
+    async def watched_close() -> None:
+        held_while_closing.append(shared.held)
+        await close()
+
+    monkeypatch.setattr(endpoint, "close", watched_close)
+    await shared.release(on_a)
+    assert held_while_closing == [True]
+    assert not shared.held
+
+
+async def test_every_failing_subscriber_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """With two failures on one datagram, the first is counted and the second still reaches the log."""
+    shared = SharedListener()
+
+    def broken(data: bytes, addr: tuple[str, int]) -> None:
+        raise ValueError("boom")
+
+    def also_broken(data: bytes, addr: tuple[str, int]) -> None:
+        raise KeyError("bang")
+
+    queue, on_c = recorder()  # same fan-out call, so both failures are in once it hears the datagram
+    endpoint = await shared.acquire(broken)
+    await shared.acquire(also_broken)
+    await shared.acquire(on_c)
+    sender = await open_sender("127.0.0.1", port_of(endpoint))
+    try:
+        with caplog.at_level(logging.DEBUG, logger=udp.__name__):
+            sender.send(b"x")
+            await next_of(queue)
+        assert endpoint.errors == 1
+        assert any(r.message == "DDP subscriber failed" and "bang" in r.exc_text for r in caplog.records if r.exc_text)
+    finally:
+        await sender.close()
+        await shared.release(broken)
+        await shared.release(also_broken)
+        await shared.release(on_c)
