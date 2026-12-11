@@ -5,9 +5,9 @@ import logging
 
 import pytest
 
-from custom_components.leafstream import udp
+from custom_components.leafstream import const, udp
 from custom_components.leafstream.pacer import FramePacer
-from custom_components.leafstream.udp import UdpEndpoint, _Protocol, open_listener, open_sender
+from custom_components.leafstream.udp import SharedListener, UdpEndpoint, _Protocol, open_listener, open_sender
 
 from .conftest import port_of
 
@@ -134,3 +134,103 @@ async def test_close_gives_up_when_the_socket_never_confirms(monkeypatch: pytest
     endpoint = UdpEndpoint(SilentTransport(), _Protocol())  # type: ignore[arg-type]
     async with asyncio.timeout(2):
         await endpoint.close()
+
+
+def recorder() -> tuple[asyncio.Queue[bytes], udp.DatagramHandler]:
+    """A subscriber that queues what it receives."""
+    queue: asyncio.Queue[bytes] = asyncio.Queue()
+    return queue, lambda data, addr: queue.put_nowait(data)
+
+
+async def next_of(queue: asyncio.Queue[bytes], wait: float = 1.0) -> bytes:
+    """The next datagram a recorder got, or TimeoutError."""
+    async with asyncio.timeout(wait):
+        return await queue.get()
+
+
+async def test_shared_listener_opens_once_and_closes_after_the_last_release() -> None:
+    """Both subscribers share one bind; the port frees only after the last release."""
+    shared = SharedListener()
+    (a, on_a), (b, on_b) = recorder(), recorder()
+    endpoint = await shared.acquire(on_a)
+    assert await shared.acquire(on_b) is endpoint
+    assert port_of(endpoint) == const.DEFAULT_PORT
+    sender = await open_sender("127.0.0.1", const.DEFAULT_PORT)
+    try:
+        sender.send(b"one")
+        assert (await next_of(a), await next_of(b)) == (b"one", b"one")
+        await shared.release(on_a)
+        assert shared.held
+        sender.send(b"two")
+        assert await next_of(b) == b"two"
+        with pytest.raises(TimeoutError):
+            await next_of(a, 0.1)
+        await shared.release(on_b)
+        assert not shared.held
+        assert endpoint._protocol.closed.done()
+    finally:
+        await sender.close()
+    again = await open_listener(const.DEFAULT_PORT, lambda data, addr: None)
+    await again.close()
+
+
+async def test_concurrent_acquires_bind_once() -> None:
+    """Two entries starting together get the same endpoint, not a second bind."""
+    shared = SharedListener()
+    (_, on_a), (_, on_b) = recorder(), recorder()
+    first, second = await asyncio.gather(shared.acquire(on_a), shared.acquire(on_b))
+    assert first is second
+    await shared.release(on_a)
+    await shared.release(on_b)
+    assert not shared.held
+
+
+async def test_a_failed_bind_leaves_nothing_subscribed() -> None:
+    """A taken port raises and leaves no count behind to keep a later listener open."""
+    shared = SharedListener()
+    _, on_a = recorder()
+    holder = await open_listener(const.DEFAULT_PORT, lambda data, addr: None)
+    try:
+        with pytest.raises(OSError):
+            await shared.acquire(on_a)
+        assert not shared.held
+    finally:
+        await holder.close()
+    await shared.acquire(on_a)
+    await shared.release(on_a)
+    assert not shared.held
+
+
+async def test_a_raising_subscriber_does_not_starve_the_others() -> None:
+    """Every subscriber still gets each datagram, and each failure counts once on the shared endpoint."""
+    shared = SharedListener()
+    queue, on_b = recorder()
+
+    def broken(data: bytes, addr: tuple[str, int]) -> None:
+        raise ValueError("boom")
+
+    endpoint = await shared.acquire(broken)
+    await shared.acquire(on_b)
+    sender = await open_sender("127.0.0.1", port_of(endpoint))
+    try:
+        for data in (b"1", b"2", b"3"):
+            sender.send(data)
+        assert [await next_of(queue) for _ in range(3)] == [b"1", b"2", b"3"]
+        assert endpoint.errors == 3
+    finally:
+        await sender.close()
+        await shared.release(broken)
+        await shared.release(on_b)
+
+
+async def test_releasing_an_unknown_callback_keeps_the_listener_open() -> None:
+    """A stray release neither closes the port under a subscriber nor fails on a fresh registry."""
+    _, stray = recorder()
+    await SharedListener().release(stray)
+    shared = SharedListener()
+    _, on_a = recorder()
+    await shared.acquire(on_a)
+    await shared.release(stray)
+    assert shared.held
+    await shared.release(on_a)
+    assert not shared.held
