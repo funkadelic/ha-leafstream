@@ -21,6 +21,7 @@ Leafstream is a Home Assistant integration that bridges WLED and Nanoleaf Essent
 - [Set up](#set-up)
   - [Get a Nanoleaf token](#get-a-nanoleaf-token)
 - [WLED setup](#wled-setup)
+  - [More than one controller](#more-than-one-controller)
 - [Network security](#network-security)
 - [Options](#options)
 - [Entities](#entities)
@@ -61,7 +62,7 @@ You pick effects, segments and presets in WLED or the Home Assistant WLED integr
 
 ## Supported Nanoleaf devices
 
-Add one Leafstream entry per Nanoleaf controller. All entries share one listener on UDP port 4048, the only port WLED sends DDP to. Each entry maps the WLED frame onto its controller starting at the frame's first LED, so two controllers show the same colors. Running two controllers is tested in CI only, not on real hardware.
+Add one Leafstream entry per Nanoleaf controller. All entries share one listener on UDP port 4048, the only port WLED sends DDP to. Each entry plays its own range of the WLED frame, starting at its LED offset, so one WLED can drive several controllers as one long string (see [More than one controller](#more-than-one-controller)). Running two controllers is tested in CI only, not on real hardware.
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
@@ -101,7 +102,7 @@ To add Leafstream by hand instead:
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
 3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
-4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error if another program on the Home Assistant host already uses that port.
+4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error if another program on the Home Assistant host already uses that port. When another Leafstream entry already exists, this step also asks for **LED offset**, filled in with the LED counts of the controllers already added (see [More than one controller](#more-than-one-controller)).
 
 ### Get a Nanoleaf token
 
@@ -131,7 +132,18 @@ The reply holds the token as `{"auth_token": "..."}`.
 
 Run an effect in WLED. The Nanoleaf lights follow it, and the **Streaming** sensor turns on once frames arrive. If the lights stay dark, check the **WLED** sensor: it reads **Connected** whenever Leafstream accepts frames from WLED, even while it is paused. If it stays **Disconnected**, recheck the steps above. If the **WLED source IP** option is set, correct it or clear it, since frames from any other address are ignored.
 
-After you add or remove strings, turn the Nanoleaf controller off and on again (unplug it or switch off its power). The controller counts its LEDs only when it starts up, so until then it keeps reporting the old count. Then set WLED's LED count to match. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
+After you add or remove strings, turn the Nanoleaf controller off and on again (unplug it or switch off its power). The controller counts its LEDs only when it starts up, so until then it keeps reporting the old count. Then set WLED's LED count to match, or with more than one controller, the total of all their counts. When WLED's count differs from the controller's, Leafstream re-reads the controller's count once each time WLED starts sending and reloads itself if it changed. It checks again after WLED goes idle, or you can reload the integration. The **LED count** sensor shows the count in use.
+
+### More than one controller
+
+One WLED can drive several Nanoleaf controllers as one long string. WLED sends all of its LEDs in every frame, and each Leafstream entry plays its own range of them: the entry's **LED offset** is the first WLED LED it plays, and the controller's LED count sets how many.
+
+1. Add a Leafstream entry for each controller (see [Set up](#set-up)). From the second one on, setup fills in **LED offset** with the LED counts of the controllers already added, so each new controller's range starts where the earlier ones end.
+2. In WLED, set the **Length** of the DDP RGB (Network) output to the total of all the controllers' LED counts. Two controllers with 10 pucks each need a length of 20.
+3. Under **Segments**, add one segment per controller. Set its **Start LED** to the entry's LED offset and its **Stop LED** to the offset plus the controller's LED count: 0 and 10 for the first controller, 10 and 20 for the second. WLED leaves the Stop LED itself out of the segment. Each segment runs its own effect; for one effect across every controller, use a single segment that covers all the LEDs.
+4. To move a controller's range later, change its **LED offset** under [Options](#options). The **LED offset** and **LED count** sensors show each controller's range.
+
+Leafstream never changes an offset by itself. After you add or remove pucks on one controller, update the LED offset of each controller after it and WLED's length to match.
 
 ## Network security
 
@@ -146,6 +158,7 @@ Open the integration's **Configure** screen to change:
 - **Maximum frames per second**: upper limit on frames sent to the controller each second, from 1 to 60.
 - **WLED source IP**: only frames from this address are accepted. It stops stray senders, but another device on the same network can pretend to have WLED's address, so keep the firewall rule.
 - **Transition**: how long the lights fade between frames, in tenths of a second, from 0 to 20.
+- **LED offset**: the first WLED LED this controller plays, counting from 0. Leave it at 0 when WLED drives only this controller. With more than one, see [More than one controller](#more-than-one-controller).
 
 Leafstream sends colors as WLED outputs them, so set gamma in WLED with **Use Gamma correction for color** under **LED Preferences**, which is on by default.
 
@@ -162,6 +175,7 @@ The Leafstream device page shows the controller's serial number, firmware versio
 - **WLED** (diagnostic binary sensor): **Connected** while frames arrive from WLED, even while Leafstream is paused or has handed the lights back to the Nanoleaf app. It changes to **Disconnected** about 3 seconds after WLED goes quiet.
 - **Frames per second** and **Errors** (diagnostic sensors): frames sent to the controller in the last second, and a running count of faults. Frames per second is disabled by default on a new install: to turn it on, open the sensor from the device page and switch on **Enabled** in its settings. An install that already had it keeps its setting. Errors counts messages from WLED that Leafstream could not read, network errors, and failed attempts to start streaming on the controller. Packets from a source other than the configured WLED IP are not counted. The count starts again at zero when the integration reloads. With more than one controller, network errors on the shared WLED port count on every controller's Errors sensor, and that part of the count resets only when Home Assistant restarts or every Leafstream entry is unloaded.
 - **LED count** (diagnostic sensor): the number of LEDs the controller reported when the integration loaded.
+- **LED offset** (diagnostic sensor): the first WLED LED this controller plays, set under [Options](#options).
 
 ## Automation examples
 

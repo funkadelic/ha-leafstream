@@ -53,7 +53,7 @@ One listener in `udp.py` holds UDP 4048 for every config entry and hands each da
 flowchart LR
     WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py shared listener"]
     L --> F["bridge.py<br>source IP filter, if set"]
-    F --> A["ddp.py<br>assemble frame"]
+    F --> A["ddp.py<br>assemble frame,<br>keep this entry's LED range"]
     A --> M{"bridge mode"}
     M -- "LIVE" --> P["pacer.py<br>max FPS, newest wins"]
     M -- "PAUSED" --> H["hold newest frame"]
