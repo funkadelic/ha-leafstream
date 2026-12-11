@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 from custom_components.leafstream.ddp import DdpAssembler
 
 LED_COUNT = 50
@@ -25,15 +27,17 @@ def mutate(rng: random.Random, data: bytes) -> bytes:
     return data + rng.randbytes(rng.randrange(1, 64))
 
 
-def test_fuzz_never_raises_and_keeps_invariants() -> None:
+@pytest.mark.parametrize("first_led", [0, 7])
+def test_fuzz_never_raises_and_keeps_invariants(first_led: int) -> None:
     """Random and mutated datagrams never break the buffer or the accounting."""
     rng = random.Random(0)
     datagrams = [rng.randbytes(rng.randrange(1501)) for _ in range(5000)]
     datagrams += [mutate(rng, g) for g in GOLDEN for _ in range(500)]
-    assembler = DdpAssembler(LED_COUNT)
+    assembler = DdpAssembler(LED_COUNT, first_led=first_led)
     for data in datagrams:
         frame = assembler.feed(data)
         assert frame is None or len(frame) == LED_COUNT * 3
-        assert len(assembler._buffer) == LED_COUNT * 3
+        assert len(assembler._buffer) == (first_led + LED_COUNT) * 3
     assert sum(assembler.drops.values()) + assembler.accepted == len(datagrams)
-    assert assembler.feed(GOLDEN[0]) == bytes.fromhex("FF0000 00FF00 0000FF") + bytes(LED_COUNT * 3 - 9)
+    golden = bytes.fromhex("FF0000 00FF00 0000FF") + bytes((first_led + LED_COUNT) * 3 - 9)
+    assert assembler.feed(GOLDEN[0]) == golden[first_led * 3 :]

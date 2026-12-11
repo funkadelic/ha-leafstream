@@ -1,8 +1,10 @@
 """The one reader of the tuning keys, with defaults and clamps."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_LED_OFFSET,
@@ -11,6 +13,7 @@ from .const import (
     CONF_TRANSITION,
     DEFAULT_MAX_FPS,
     DEFAULT_TRANSITION,
+    DOMAIN,
     LED_OFFSET_MAX,
     MAX_FPS_MAX,
     MAX_FPS_MIN,
@@ -31,6 +34,11 @@ def clamp_transition(value: float) -> int:
 def clamp_led_offset(value: float) -> int:
     """LED offset limited to 0..LED_OFFSET_MAX, clamped and never refused."""
     return min(max(int(value), 0), LED_OFFSET_MAX)
+
+
+def sole_entry(hass: HomeAssistant) -> Callable[[], bool]:
+    """A live check that this is the only Leafstream entry, disabled ones included."""
+    return lambda: len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
 @dataclass(frozen=True, slots=True)

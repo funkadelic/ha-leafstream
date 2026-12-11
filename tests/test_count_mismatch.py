@@ -10,6 +10,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import recovery
 from custom_components.leafstream.bridge import Mode
+from custom_components.leafstream.const import CONF_LED_OFFSET
 
 from .conftest import calls, ddp_port
 from .test_bridge import BLUE, GREEN, RED, ddp, load, send_ddp
@@ -111,5 +112,24 @@ async def test_a_paused_or_handed_off_bridge_leaves_the_controller_alone(
     await settle(hass)
 
     assert calls(aioclient_mock, "GET", "/length") == 1
+    reload.assert_not_called()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_an_offset_entry_re_reads_on_a_longer_frame_and_names_its_range(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A range ending at LED 4 judges frames against 4: longer re-reads once, shorter warns padded."""
+    entry = await load(hass, aioclient_mock, options={CONF_LED_OFFSET: 1})
+
+    await send_ddp(ddp_port(), SIX)
+    await settle(hass)
+    assert calls(aioclient_mock, "GET", "/length") == 2
+    assert "WLED sends 6 LEDs but the controller has 4: the difference is clipped" in caplog.text
+
+    await send_ddp(ddp_port(), ddp(RED, GREEN))
+    await settle(hass)
+    assert "WLED sends 2 LEDs but the controller has 4: the difference is padded with black" in caplog.text
+    assert calls(aioclient_mock, "GET", "/length") == 2
     reload.assert_not_called()
     assert await hass.config_entries.async_unload(entry.entry_id)

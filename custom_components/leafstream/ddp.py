@@ -79,8 +79,16 @@ def parse(data: bytes) -> DdpPacket | DropReason:
 class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
-    def __init__(self, led_count: int, on_mismatch: Callable[[], None] = lambda: None, *, first_led: int = 0) -> None:
-        """Hold (first_led + led_count) * 3 bytes across frames and emit the led_count LEDs from first_led."""
+    def __init__(
+        self,
+        led_count: int,
+        on_mismatch: Callable[[], None] = lambda: None,
+        *,
+        first_led: int = 0,
+        sole: Callable[[], bool] = lambda: True,
+    ) -> None:
+        """Hold (first_led + led_count) * 3 bytes, emit the led_count LEDs from first_led; sole() is true for a lone entry."""
+        self._sole = sole
         self._on_mismatch = on_mismatch
         self._buffer = bytearray((first_led + led_count) * 3)
         self._start = first_led * 3
@@ -123,7 +131,15 @@ class DdpAssembler:
         if wled_leds == self._warned_for:
             return
         self._warned_for = wled_leds
-        fate = "clipped" if wled_leds > self._end_led else "padded with black"
+        longer = wled_leds > self._end_led
+        if longer and not self._sole():
+            _LOGGER.debug(
+                "WLED sends %d LEDs and this controller's range needs %d: the rest is for the other controllers",
+                wled_leds,
+                self._end_led,
+            )
+            return
+        fate = "clipped" if longer else "padded with black"
         _LOGGER.warning(
             "WLED sends %d LEDs but the controller has %d: the difference is %s. "
             "If the controller's count is right, set WLED's LED count to %d",
