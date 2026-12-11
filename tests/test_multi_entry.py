@@ -115,8 +115,9 @@ async def test_two_entries_share_one_listener_until_the_last_unloads(
 async def only_one(queue: asyncio.Queue[tuple[bytes, int]]) -> list[int]:
     """The sender port of the next datagram, checking no second one follows."""
     ports = await arrivals(queue, 1)
+    next_one = queue.get()
     with pytest.raises(TimeoutError):
-        await asyncio.wait_for(queue.get(), 0.2)
+        await asyncio.wait_for(next_one, 0.2)
     return ports
 
 
