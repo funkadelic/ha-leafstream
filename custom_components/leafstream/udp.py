@@ -128,17 +128,20 @@ class SharedListener:
         async with self._lock:
             if self._subscribers or self._endpoint is None:
                 return
-            endpoint, self._endpoint = self._endpoint, None
-            await endpoint.close()
+            await self._endpoint.close()
+            self._endpoint = None  # only now, so a config flow never probes a port still closing
 
     def _fan_out(self, data: bytes, addr: tuple[str, int]) -> None:
-        """Deliver to every subscriber; one that raises is re-raised after the rest, so the endpoint counts it."""
+        """Deliver to every subscriber; the first failure is re-raised after the rest, so the endpoint counts it."""
         failure: Exception | None = None
         for on_datagram in tuple(self._subscribers):
             try:
                 on_datagram(data, addr)
             except Exception as err:
-                failure = err
+                if failure is None:
+                    failure = err
+                else:
+                    _LOGGER.exception("DDP subscriber failed")
         if failure is not None:
             raise failure
 
@@ -148,4 +151,6 @@ DDP_LISTENER: HassKey[SharedListener] = HassKey(f"{DOMAIN}_ddp_listener")
 
 def ddp_listener(hass: HomeAssistant) -> SharedListener:
     """The install-wide DDP listener registry."""
-    return hass.data.setdefault(DDP_LISTENER, SharedListener())
+    if (listener := hass.data.get(DDP_LISTENER)) is None:
+        listener = hass.data[DDP_LISTENER] = SharedListener()
+    return listener

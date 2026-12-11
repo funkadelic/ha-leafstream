@@ -115,10 +115,9 @@ class Bridge:
         self._pacer.stop()  # before the sender closes, so nothing sends on a closed endpoint
         self.status.stop()
         self._no_frames.stop()
-        listener, self._listener = self._listener, None
+        self._listener = None
         sender, self._egress.endpoint = self._egress.endpoint, None
-        if listener is not None:
-            await self._ddp.release(self._on_datagram)
+        await self._ddp.release(self._on_datagram)  # unconditional: a stop racing acquire must not leave a subscription
         if sender is not None:
             await sender.close()
         self.receiving = False  # the idle check that would clear it is cancelled
