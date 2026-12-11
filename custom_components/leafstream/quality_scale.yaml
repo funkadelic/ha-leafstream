@@ -96,7 +96,7 @@ rules:
   entity-category: done
   # Streaming is a running and WLED a connectivity binary sensor.
   entity-device-class: done
-  # Frames per second is disabled by default; Errors and LED count stay enabled.
+  # Frames per second is disabled by default; Errors, LED count and LED offset stay enabled.
   entity-disabled-by-default: done
   # Every entity name comes from translations/en.json.
   entity-translations: done

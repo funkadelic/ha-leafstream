@@ -125,7 +125,7 @@ def test_icons_cover_the_sensors_and_paused_by_their_translation_keys() -> None:
     icons = json.loads(ICONS_PATH.read_text(encoding="utf-8"))["entity"]
     en = json.loads(EN_PATH.read_text(encoding="utf-8"))["entity"]
     assert {platform: set(keys) for platform, keys in icons.items()} == {
-        "sensor": {"frames_per_second", "error_count", "led_count"},
+        "sensor": {"frames_per_second", "error_count", "led_count", "led_offset"},
         "switch": {"paused"},
     }
     for platform, keys in icons.items():

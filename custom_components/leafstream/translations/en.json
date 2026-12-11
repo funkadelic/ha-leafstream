@@ -92,6 +92,9 @@
       },
       "led_count": {
         "name": "LED count"
+      },
+      "led_offset": {
+        "name": "LED offset"
       }
     },
     "switch": {

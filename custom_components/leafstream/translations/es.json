@@ -92,6 +92,9 @@
       },
       "led_count": {
         "name": "Número de LED"
+      },
+      "led_offset": {
+        "name": "Desplazamiento de LED"
       }
     },
     "switch": {
