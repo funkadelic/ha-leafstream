@@ -9,7 +9,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
+from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
@@ -242,20 +242,30 @@ async def test_unreachable_controller_returns_to_host_form_and_hides_token(
     assert TOKEN not in caplog.text
 
 
-async def test_second_flow_is_refused(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """With an entry present the flow aborts before showing the form."""
+async def test_a_second_controller_gets_its_own_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_controller: AiohttpClientMocker
+) -> None:
+    """With an entry present, a flow for another controller creates a second one."""
     await _submit(hass)
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "single_instance_allowed"
+    root = {**load_fixture("get_root.json"), "serialNo": "S0000000001"}
+    register_controller(aioclient_mock, "192.0.2.11", root=root, length={"numLEDs": 10})
+    result = await _submit(hass, "192.0.2.11")
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "S0000000001"
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 2
 
 
-async def test_new_flow_is_refused_while_a_disabled_entry_exists(hass: HomeAssistant) -> None:
-    """One controller per Home Assistant: even a disabled entry blocks a new user flow."""
-    MockConfigEntry(domain=DOMAIN, data={CONF_HOST: HOST}, disabled_by=ConfigEntryDisabler.USER).add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+async def test_the_same_controller_is_refused_even_while_disabled(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker
+) -> None:
+    """A disabled entry still owns its controller, so a new flow for it aborts."""
+    MockConfigEntry(
+        domain=DOMAIN, data={CONF_HOST: HOST}, unique_id="S0000000000", disabled_by=ConfigEntryDisabler.USER
+    ).add_to_hass(hass)
+    result = await _host_step(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "single_instance_allowed"
+    assert result["reason"] == "already_configured"
 
 
 @pytest.mark.parametrize(
@@ -287,16 +297,19 @@ async def test_ipv6_is_stored_bare(hass: HomeAssistant, aioclient_mock: AiohttpC
     assert result["data"][CONF_HOST] == "::1"
 
 
-async def test_concurrent_flows_create_one_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """Two flows started before any entry exists end with exactly one."""
+async def test_concurrent_flows_for_one_controller_create_one_entry(
+    hass: HomeAssistant, mock_controller: AiohttpClientMocker
+) -> None:
+    """Two flows started together for one controller end with exactly one entry."""
     first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    for flow, step_input in ((first, {CONF_HOST: HOST}), (first, {CONF_TOKEN: TOKEN}), (first, SETTINGS)):
-        created = await hass.config_entries.flow.async_configure(flow["flow_id"], step_input)
+    for step_input in ({CONF_HOST: HOST}, {CONF_TOKEN: TOKEN}, SETTINGS):
+        created = await hass.config_entries.flow.async_configure(first["flow_id"], step_input)
     assert created["type"] is FlowResultType.CREATE_ENTRY
-    # Home Assistant drops the pending flow once the single entry exists.
-    with pytest.raises(UnknownFlow):
-        await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_HOST: HOST})
+    refused = await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_HOST: HOST})
+    refused = await hass.config_entries.flow.async_configure(refused["flow_id"], {CONF_TOKEN: TOKEN})
+    assert refused["type"] is FlowResultType.ABORT
+    assert refused["reason"] == "already_configured"
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 

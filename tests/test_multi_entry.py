@@ -9,15 +9,17 @@ from unittest.mock import patch
 import pytest
 import pytest_socket
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import bridge
-from custom_components.leafstream.const import CONF_SOURCE_IP
+from custom_components.leafstream.const import CONF_MAX_FPS, CONF_SOURCE_IP, DOMAIN
 from custom_components.leafstream.udp import ddp_listener, open_listener
 
-from .conftest import LOCAL, LOCAL_2, SERIAL_2, add_entry, ddp_port, port_of, register_controller, until
+from .conftest import LOCAL, LOCAL_2, SERIAL_2, TOKEN, add_entry, ddp_port, port_of, register_controller, until
 from .test_bridge import BLUE, GREEN, RED, ddp, send_ddp
 from .test_issues import issue, silence
 
@@ -35,6 +37,12 @@ async def controllers(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[asyncio.
     await endpoint.close()
 
 
+def register_second(aioclient_mock: AiohttpClientMocker) -> None:
+    """Register a three-LED controller on 127.0.0.2."""
+    root = {"model": "NL73K3", "serialNo": SERIAL_2, "name": "Test 2", "firmwareVersion": "1.0.0"}
+    register_controller(aioclient_mock, LOCAL_2, root=root, length={"numLEDs": 3})
+
+
 def add_two(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -44,8 +52,7 @@ def add_two(
 ) -> tuple[MockConfigEntry, MockConfigEntry]:
     """Add entries for three-LED controllers on 127.0.0.1 and 127.0.0.2."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, effects_status=effects_a)
-    root_2 = {"model": "NL73K3", "serialNo": SERIAL_2, "name": "Test 2", "firmwareVersion": "1.0.0"}
-    register_controller(aioclient_mock, LOCAL_2, root=root_2, length={"numLEDs": 3})
+    register_second(aioclient_mock)
     first = add_entry(hass, LOCAL)
     second = add_entry(hass, LOCAL_2, unique_id=SERIAL_2)
     if options_a:
@@ -228,5 +235,37 @@ async def test_a_taken_port_retries_every_entry_and_both_recover(
     for entry in (first, second):
         assert await hass.config_entries.async_reload(entry.entry_id)
     assert first.runtime_data.bridge._listener is second.runtime_data.bridge._listener
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_second_controller_is_added_while_the_first_streams(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """The flow adds a second controller against the real port probe; the same controller is refused."""
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
+    register_second(aioclient_mock)
+    first = add_entry(hass, LOCAL)
+    await hass.config_entries.async_setup(first.entry_id)
+    await hass.async_block_till_done()
+    assert ddp_listener(hass).held
+
+    flows = hass.config_entries.flow
+    result = await flows.async_init(DOMAIN, context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL_2})
+    result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    result = await flows.async_configure(result["flow_id"], {CONF_MAX_FPS: 20})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    second = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.unique_id == SERIAL_2)
+    assert second.state is ConfigEntryState.LOADED
+    assert second.runtime_data.bridge._listener is first.runtime_data.bridge._listener
+
+    result = await flows.async_init(DOMAIN, context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL})
+    result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 2
     for entry in (first, second):
         assert await hass.config_entries.async_unload(entry.entry_id)

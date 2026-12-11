@@ -31,6 +31,7 @@ from .flow_common import (
 from .models import UnsupportedDevice
 from .options_flow import LeafstreamOptionsFlow
 from .settings import clamp_max_fps
+from .udp import ddp_listener
 
 
 class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -83,10 +84,10 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._check_token(token)
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Collect max FPS, refusing setup while another program holds UDP 4048."""
+        """Collect max FPS, refusing setup while another program (not Leafstream) holds UDP 4048."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            if await port_free(const.DEFAULT_PORT):
+            if ddp_listener(self.hass).held or await port_free(const.DEFAULT_PORT):
                 return self.async_create_entry(
                     title=self._title,
                     data=self._data,
