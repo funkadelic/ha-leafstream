@@ -47,11 +47,11 @@ Merging to `main` runs release-please, which keeps a release pull request open w
 
 ## How it fits together
 
-`Bridge` in `bridge.py` owns every piece below, one bridge per config entry. Frames take this path:
+One listener in `udp.py` holds UDP 4048 for every config entry and hands each datagram to every entry's `Bridge`. `Bridge` in `bridge.py` owns every other piece below, one bridge per config entry. Frames take this path:
 
 ```mermaid
 flowchart LR
-    WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py listener"]
+    WLED["WLED"] -- "DDP, UDP 4048" --> L["udp.py shared listener"]
     L --> F["bridge.py<br>source IP filter, if set"]
     F --> A["ddp.py<br>assemble frame"]
     A --> M{"bridge mode"}
