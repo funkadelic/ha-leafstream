@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import random
 import socket
 from collections.abc import Callable
 from pathlib import Path
@@ -71,10 +72,18 @@ def mock_controller(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
 
 
 def free_udp_port() -> int:
-    """Find a UDP port that is free right now (needs the socket_enabled fixture)."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        probe.bind(("0.0.0.0", 0))
-        return int(probe.getsockname()[1])
+    """Find a UDP port that is free right now (needs the socket_enabled fixture).
+
+    Picked below the ephemeral range, so no socket later bound to port 0 can be handed the same port.
+    """
+    while True:
+        port = random.randint(20000, 32767)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            try:
+                probe.bind(("0.0.0.0", port))
+            except OSError:
+                continue
+            return port
 
 
 @pytest.fixture(autouse=True)
