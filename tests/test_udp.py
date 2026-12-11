@@ -280,3 +280,23 @@ async def test_every_failing_subscriber_is_logged(caplog: pytest.LogCaptureFixtu
         await shared.release(broken)
         await shared.release(also_broken)
         await shared.release(on_c)
+
+
+async def test_a_release_racing_an_acquire_leaves_nothing_subscribed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A stop that lands while the first bind is still in flight must still free the port."""
+    shared = SharedListener()
+    _, on_a = recorder()
+    binding = asyncio.Event()
+    real_open = udp.open_listener
+
+    async def slow_open(port: int, on_datagram: udp.DatagramHandler) -> UdpEndpoint:
+        binding.set()
+        await asyncio.sleep(0.05)
+        return await real_open(port, on_datagram)
+
+    monkeypatch.setattr(udp, "open_listener", slow_open)
+    acquiring = asyncio.create_task(shared.acquire(on_a))
+    await binding.wait()
+    await shared.release(on_a)
+    await acquiring
+    assert not shared.held
