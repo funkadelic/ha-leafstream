@@ -30,10 +30,12 @@
       "settings": {
         "title": "Streaming settings",
         "data": {
-          "max_fps": "Maximum frames per second"
+          "max_fps": "Maximum frames per second",
+          "led_offset": "LED offset"
         },
         "data_description": {
-          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
+          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
+          "led_offset": "First WLED LED this controller plays, counting from 0. Filled in with the LED counts of your other Leafstream controllers added up, so this one follows them on the WLED string."
         }
       },
       "reauth_confirm": {

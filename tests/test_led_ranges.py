@@ -4,15 +4,29 @@ import asyncio
 import logging
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import CONF_LED_OFFSET, CONF_MAX_FPS, CONF_TRANSITION
+from custom_components.leafstream.const import CONF_LED_OFFSET, CONF_MAX_FPS, CONF_TRANSITION, DOMAIN
 
-from .conftest import GOLDEN_DDP, GOLDEN_EXTCONTROL, ddp_port, until
-from .test_bridge import RED, arrives, ddp, ext, load, receiver, send_ddp
-from .test_multi_entry import controllers, load_two, sender_port
+from .conftest import (
+    GOLDEN_DDP,
+    GOLDEN_EXTCONTROL,
+    LOCAL,
+    LOCAL_2,
+    SERIAL_2,
+    TOKEN,
+    add_entry,
+    ddp_port,
+    register_controller,
+    until,
+)
+from .test_bridge import BLUE, GREEN, RED, arrives, ddp, ext, load, receiver, send_ddp
+from .test_multi_entry import controllers, load_two, register_second, sender_port
 
 __all__ = ["controllers", "receiver"]
 
@@ -70,3 +84,36 @@ async def test_an_entry_from_before_led_offsets_streams_as_before(
     assert await arrives(receiver) == GOLDEN_EXTCONTROL
     assert CONF_LED_OFFSET not in entry.options
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_second_controller_added_through_setup_plays_the_next_range(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
+) -> None:
+    """Setup suggests the first controller's LED count as the offset, and the new entry plays from there."""
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
+    register_second(aioclient_mock)
+    first = add_entry(hass, LOCAL)
+    await hass.config_entries.async_setup(first.entry_id)
+    await hass.async_block_till_done()
+
+    flows = hass.config_entries.flow
+    result = await flows.async_init(DOMAIN, context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL_2})
+    result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+    assert result["step_id"] == "settings"
+    assert {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description} == {
+        CONF_LED_OFFSET: 3
+    }
+    result = await flows.async_configure(result["flow_id"], {CONF_MAX_FPS: 20, CONF_LED_OFFSET: 3})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    second = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.unique_id == SERIAL_2)
+    assert second.state is ConfigEntryState.LOADED
+
+    await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE, BLUE, RED, GREEN))
+    assert await per_entry(controllers, first, second) == [
+        ext((0, RED), (1, GREEN), (2, BLUE)),
+        ext((0, BLUE), (1, RED), (2, GREEN)),
+    ]
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)

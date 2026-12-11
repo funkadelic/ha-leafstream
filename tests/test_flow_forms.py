@@ -5,13 +5,14 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import CONF_MAX_FPS, DOMAIN
+from custom_components.leafstream.const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DOMAIN, LED_OFFSET_MAX
 
 from .conftest import HOST, LOCAL, TOKEN, add_entry, base_url, load_fixture, register_controller
 
@@ -123,3 +124,68 @@ async def test_panel_model_abort_names_the_model(hass: HomeAssistant, aioclient_
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "unsupported_model"
     assert result["description_placeholders"] == {"model": "NL22"}
+
+
+def other_entry(
+    hass: HomeAssistant, n: int, led_count: int | None, *, disabled: bool = False, offset: int | None = None
+) -> MockConfigEntry:
+    """A Leafstream entry for another controller; its host is never answered."""
+    data = {CONF_HOST: f"192.0.2.2{n}"} | ({} if led_count is None else {CONF_LED_COUNT: led_count})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=data,
+        options={} if offset is None else {CONF_LED_OFFSET: offset},
+        unique_id=f"OTHER{n}",
+        disabled_by=ConfigEntryDisabler.USER if disabled else None,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _settings_form(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> dict[str, Any]:
+    register_controller(aioclient_mock)
+    result = await _user_flow(hass)
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
+
+
+async def test_the_first_controller_has_no_offset_field_and_gets_offset_0(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """With no Leafstream entry the settings form asks only for max FPS and the entry stores offset 0."""
+    result = await _settings_form(hass, aioclient_mock)
+    assert result["step_id"] == "settings"
+    assert [str(k) for k in result["data_schema"].schema] == [CONF_MAX_FPS]
+
+    with patch("custom_components.leafstream.config_flow.port_free", AsyncMock(return_value=True)):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MAX_FPS: 20})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"][CONF_LED_OFFSET] == 0
+
+
+async def test_a_later_controller_is_prefilled_with_the_other_entries_counts(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The offset is the plain sum of every entry's LED count, disabled or missing counts and stored offsets aside."""
+    other_entry(hass, 1, 10, offset=50)
+    other_entry(hass, 2, 5, disabled=True)
+    other_entry(hass, 3, None)
+    result = await _settings_form(hass, aioclient_mock)
+    assert result["step_id"] == "settings"
+    assert [str(k) for k in result["data_schema"].schema] == [CONF_MAX_FPS, CONF_LED_OFFSET]
+    assert _suggested(result) == {CONF_LED_OFFSET: 15}
+    assert not [call for call in aioclient_mock.mock_calls if "192.0.2.2" in str(call[1])]
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.parametrize(("typed", "stored"), [(-4, 0), (1_000_000, LED_OFFSET_MAX), (12.0, 12)])
+async def test_a_typed_offset_is_clamped_and_overlap_is_accepted(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, typed: float, stored: int
+) -> None:
+    """Any typed offset is accepted, clamped to 0 to the maximum and stored as an int, even over another range."""
+    other_entry(hass, 1, 3, disabled=True)
+    result = await _settings_form(hass, aioclient_mock)
+    with patch("custom_components.leafstream.config_flow.port_free", AsyncMock(return_value=True)):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MAX_FPS: 20, CONF_LED_OFFSET: typed})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"][CONF_LED_OFFSET] == stored
+    assert type(result["options"][CONF_LED_OFFSET]) is int

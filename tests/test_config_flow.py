@@ -16,6 +16,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.leafstream.const import (
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
+    CONF_LED_OFFSET,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
@@ -89,6 +90,7 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
     assert result["options"] == {
         CONF_MAX_FPS: 20,
         CONF_TRANSITION: DEFAULT_TRANSITION,
+        CONF_LED_OFFSET: 0,
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED

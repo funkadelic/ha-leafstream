@@ -30,10 +30,12 @@
       "settings": {
         "title": "Paramètres de diffusion",
         "data": {
-          "max_fps": "Images par seconde maximum"
+          "max_fps": "Images par seconde maximum",
+          "led_offset": "Décalage des LED"
         },
         "data_description": {
-          "max_fps": "Limite supérieure d'images envoyées au contrôleur chaque seconde, de 1 à 60."
+          "max_fps": "Limite supérieure d'images envoyées au contrôleur chaque seconde, de 1 à 60.",
+          "led_offset": "Première LED WLED jouée par ce contrôleur, en comptant à partir de 0. Rempli avec la somme des nombres de LED de vos autres contrôleurs Leafstream, pour que celui-ci suive les autres sur la chaîne WLED."
         }
       },
       "reauth_confirm": {
