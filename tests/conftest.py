@@ -22,7 +22,9 @@ from custom_components.leafstream.udp import UdpEndpoint
 HOST = "192.0.2.10"
 TOKEN = "test-token-0123456789"
 LOCAL = "127.0.0.1"
+LOCAL_2 = "127.0.0.2"
 SERIAL = "S0000000000"
+SERIAL_2 = "S0000000001"
 
 # A WLED push packet for three LEDs (red, green, blue) and the extControl datagram it becomes.
 GOLDEN_DDP = bytes.fromhex("41 01 0B 01 00 00 00 00 00 09 FF 00 00 00 FF 00 00 00 FF")
@@ -98,13 +100,13 @@ def calls(aioclient_mock: AiohttpClientMocker, method: str, path: str = "") -> i
     return len([c for c in aioclient_mock.mock_calls if c[0] == method and str(c[1]).endswith(path)])
 
 
-def add_entry(hass: HomeAssistant, host: str = LOCAL, *, enable_fps: bool = True) -> MockConfigEntry:
-    """Add an entry for a controller on loopback; Frames per second is pre-enabled unless enable_fps is False."""
+def add_entry(hass: HomeAssistant, host: str = LOCAL, *, enable_fps: bool = True, unique_id: str = SERIAL) -> MockConfigEntry:
+    """Add an entry for the controller with unique_id; Frames per second is pre-enabled unless enable_fps is False."""
     data = {CONF_HOST: host, CONF_TOKEN: TOKEN, CONF_MAX_FPS: 20}
-    entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=SERIAL)
+    entry = MockConfigEntry(domain=DOMAIN, data=data, unique_id=unique_id)
     entry.add_to_hass(hass)
     if enable_fps:
-        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"{SERIAL}_frames_per_second", config_entry=entry)
+        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"{unique_id}_frames_per_second", config_entry=entry)
     return entry
 
 
