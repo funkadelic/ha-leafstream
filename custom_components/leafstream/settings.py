@@ -1,5 +1,6 @@
 """The one reader of the tuning keys, with defaults and clamps."""
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -21,19 +22,24 @@ from .const import (
 )
 
 
+def _whole(value: float) -> int:
+    """The value truncated to an int; inf and nan, which a box selector lets through, read as 0."""
+    return int(value) if math.isfinite(value) else 0
+
+
 def clamp_max_fps(value: float) -> int:
     """Max FPS limited to the supported range."""
-    return min(max(int(value), MAX_FPS_MIN), MAX_FPS_MAX)
+    return min(max(_whole(value), MAX_FPS_MIN), MAX_FPS_MAX)
 
 
 def clamp_transition(value: float) -> int:
     """Transition limited to 0..TRANSITION_MAX, so it never overflows the wire field."""
-    return min(max(int(value), 0), TRANSITION_MAX)
+    return min(max(_whole(value), 0), TRANSITION_MAX)
 
 
 def clamp_led_offset(value: float) -> int:
     """LED offset limited to 0..LED_OFFSET_MAX, clamped and never refused."""
-    return min(max(int(value), 0), LED_OFFSET_MAX)
+    return min(max(_whole(value), 0), LED_OFFSET_MAX)
 
 
 def sole_entry(hass: HomeAssistant) -> Callable[[], bool]:

@@ -14,6 +14,10 @@ TEXT = (
     "WLED sends %d LEDs but the controller has %d: the difference is %s. "
     "If the controller's count is right, set WLED's LED count to %d"
 )
+OFFSET_TEXT = (
+    "WLED sends %d LEDs but this controller's range needs %d: the difference is %s. "
+    "If the controller's count is right, set WLED's LED count to %d"
+)
 RANGE = "WLED sends %d LEDs and this controller's range needs %d: the rest is for the other controllers"
 
 
@@ -49,11 +53,12 @@ def test_a_header_only_push_re_emits_the_slice() -> None:
 @pytest.mark.parametrize(
     ("first_led", "sole", "wled", "level", "args"),
     [
-        (1, True, 6, logging.WARNING, (TEXT, 6, 3, "clipped", 3)),
-        (1, True, 2, logging.WARNING, (TEXT, 2, 3, "padded with black", 3)),
+        (1, True, 6, logging.WARNING, (OFFSET_TEXT, 6, 3, "clipped", 3)),
+        (1, True, 2, logging.WARNING, (OFFSET_TEXT, 2, 3, "padded with black", 3)),
         (0, False, 6, logging.DEBUG, (RANGE, 6, 2)),
         (0, False, 1, logging.WARNING, (TEXT, 1, 2, "padded with black", 2)),
-        (2, False, 3, logging.WARNING, (TEXT, 3, 4, "padded with black", 4)),
+        (2, False, 3, logging.WARNING, (OFFSET_TEXT, 3, 4, "padded with black", 4)),
+        (0, True, 6, logging.WARNING, (TEXT, 6, 2, "clipped", 2)),
     ],
 )
 def test_frame_length_log_rules(
@@ -76,3 +81,15 @@ def test_a_frame_ending_at_the_range_end_is_silent(caplog: pytest.LogCaptureFixt
         assembler.feed(pkt(leds(5)))
     assert not caplog.records
     on_mismatch.assert_not_called()
+
+
+def test_losing_the_other_entries_turns_a_quiet_clip_into_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """A longer frame logged at debug while siblings existed still warns once they are gone."""
+    sole = False
+    assembler = DdpAssembler(2, sole=lambda: sole)
+    with caplog.at_level(logging.DEBUG, logger=LOGGER):
+        assembler.feed(pkt(leds(4)))
+        sole = True
+        assembler.feed(pkt(leds(4)))
+        assembler.feed(pkt(leds(4)))
+    assert [r.levelno for r in caplog.records] == [logging.DEBUG, logging.WARNING]

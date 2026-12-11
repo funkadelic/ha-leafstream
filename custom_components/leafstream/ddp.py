@@ -76,6 +76,16 @@ def parse(data: bytes) -> DdpPacket | DropReason:
     return DdpPacket(bool(flags & FLAG_PUSH), offset, data[start : start + length])
 
 
+_COUNT_MISMATCH: Final = (
+    "WLED sends %d LEDs but the controller has %d: the difference is %s. "
+    "If the controller's count is right, set WLED's LED count to %d"
+)
+_RANGE_MISMATCH: Final = (
+    "WLED sends %d LEDs but this controller's range needs %d: the difference is %s. "
+    "If the controller's count is right, set WLED's LED count to %d"
+)
+
+
 class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
@@ -94,7 +104,7 @@ class DdpAssembler:
         self._start = first_led * 3
         self._end_led = first_led + led_count
         self._extent = 0
-        self._warned_for: int | None = None
+        self._warned_for: tuple[int, bool] | None = None
         self.led_count = led_count
         self.accepted = 0
         self.drops: Counter[DropReason] = Counter()
@@ -128,21 +138,20 @@ class DdpAssembler:
         if not wled_leds or wled_leds == self._end_led:
             return
         self._on_mismatch()
-        if wled_leds == self._warned_for:
+        quiet = wled_leds > self._end_led and not self._sole()
+        if (wled_leds, quiet) == self._warned_for:
             return
-        self._warned_for = wled_leds
-        longer = wled_leds > self._end_led
-        if longer and not self._sole():
+        self._warned_for = (wled_leds, quiet)  # keyed on quiet too, so losing a sibling still warns
+        if quiet:
             _LOGGER.debug(
                 "WLED sends %d LEDs and this controller's range needs %d: the rest is for the other controllers",
                 wled_leds,
                 self._end_led,
             )
             return
-        fate = "clipped" if longer else "padded with black"
+        fate = "clipped" if wled_leds > self._end_led else "padded with black"
         _LOGGER.warning(
-            "WLED sends %d LEDs but the controller has %d: the difference is %s. "
-            "If the controller's count is right, set WLED's LED count to %d",
+            _RANGE_MISMATCH if self._start else _COUNT_MISMATCH,
             wled_leds,
             self._end_led,
             fate,

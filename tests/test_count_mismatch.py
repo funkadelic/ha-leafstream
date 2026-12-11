@@ -125,11 +125,11 @@ async def test_an_offset_entry_re_reads_on_a_longer_frame_and_names_its_range(
     await send_ddp(ddp_port(), SIX)
     await settle(hass)
     assert calls(aioclient_mock, "GET", "/length") == 2
-    assert "WLED sends 6 LEDs but the controller has 4: the difference is clipped" in caplog.text
+    assert "WLED sends 6 LEDs but this controller's range needs 4: the difference is clipped" in caplog.text
 
     await send_ddp(ddp_port(), ddp(RED, GREEN))
     await settle(hass)
-    assert "WLED sends 2 LEDs but the controller has 4: the difference is padded with black" in caplog.text
+    assert "WLED sends 2 LEDs but this controller's range needs 4: the difference is padded with black" in caplog.text
     assert calls(aioclient_mock, "GET", "/length") == 2
     reload.assert_not_called()
     assert await hass.config_entries.async_unload(entry.entry_id)

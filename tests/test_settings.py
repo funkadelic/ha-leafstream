@@ -40,17 +40,20 @@ def test_options_win_over_data() -> None:
     assert result.max_fps == 10
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(0, 1), (100, 60), (30.0, 30)])
+@pytest.mark.parametrize(("raw", "expected"), [(0, 1), (100, 60), (30.0, 30), (float("inf"), 1)])
 def test_max_fps_is_clamped(raw: float, expected: int) -> None:
     assert settings({CONF_MAX_FPS: raw}).max_fps == expected
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(-1, 0), (99, 20), (5.0, 5)])
+@pytest.mark.parametrize(("raw", "expected"), [(-1, 0), (99, 20), (5.0, 5), (float("nan"), 0)])
 def test_transition_is_clamped(raw: float, expected: int) -> None:
     assert settings({CONF_TRANSITION: raw}).transition == expected
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(-1, 0), (LED_OFFSET_MAX + 1, LED_OFFSET_MAX), (12.0, 12)])
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(-1, 0), (LED_OFFSET_MAX + 1, LED_OFFSET_MAX), (12.0, 12), (float("inf"), 0), (float("nan"), 0)],
+)
 def test_led_offset_is_clamped(raw: float, expected: int) -> None:
     result = settings(options={CONF_LED_OFFSET: raw}).led_offset
     assert (result, type(result)) == (expected, int)
