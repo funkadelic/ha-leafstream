@@ -61,7 +61,7 @@ You pick effects, segments and presets in WLED or the Home Assistant WLED integr
 
 ## Supported Nanoleaf devices
 
-Leafstream supports one Nanoleaf controller per Home Assistant. It listens on UDP port 4048, the only port WLED sends DDP to, and only one listener can hold that port.
+Add one Leafstream entry per Nanoleaf controller. All entries share one listener on UDP port 4048, the only port WLED sends DDP to. Each entry drives its controller from the first LED of the WLED frame, so two controllers show the same colors. Running two controllers is tested in CI only, not on real hardware.
 
 Leafstream is verified on [Nanoleaf Permanent Outdoor Lights](https://nanoleaf.me/en-us/collections/nanoleaf-exterior-lighting), model NL73K3, firmware 5.2.59.
 
@@ -251,7 +251,7 @@ To download diagnostics, open the integration under **Settings > Devices & servi
 
 ## Remove
 
-1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from its menu. This stops streaming, frees UDP port 4048 and removes the device and its entities. It leaves the core Nanoleaf integration untouched.
+1. In **Settings > Devices & services**, open Leafstream and choose **Delete** from each entry's menu. This stops streaming, removes the devices and their entities, and frees UDP port 4048 once the last entry is gone. It leaves the core Nanoleaf integration untouched.
 2. Uninstall it from **Settings > Marketplace**: open Leafstream, then choose **Uninstall** from its three-dot menu. On older versions, open Leafstream in HACS, choose **Remove** from its menu and restart Home Assistant.
 3. In WLED, delete the DDP RGB (Network) output or point it elsewhere. Remove the UDP firewall rule if nothing else uses it.
 
