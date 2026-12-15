@@ -12,7 +12,7 @@ from .ddp import DdpAssembler
 from .egress import FrameSender
 from .enabler import StreamEnabler
 from .idle import IDLE_TIMEOUT, IdleTimer
-from .issues import NoFramesWatch
+from .issues import NoFramesWatch, ShortFrameWatch
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings, sole_entry
@@ -64,7 +64,10 @@ class Bridge:
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.source_ip)
-        self._assembler = DdpAssembler(led_count, self._on_count_mismatch, first_led=settings.led_offset, sole=sole_entry(hass))
+        self.short_frames = short_frames = ShortFrameWatch(hass, entry, settings.led_offset, led_count)
+        self._assembler = DdpAssembler(
+            led_count, self._on_count_mismatch, first_led=settings.led_offset, sole=sole_entry(hass), on_length=short_frames.push
+        )
         self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
@@ -115,6 +118,7 @@ class Bridge:
         self._pacer.stop()  # before the sender closes, so nothing sends on a closed endpoint
         self.status.stop()
         self._no_frames.stop()
+        self.short_frames.stop()
         self._listener = None
         sender, self._egress.endpoint = self._egress.endpoint, None
         await self._ddp.release(self._on_datagram)  # unconditional: a stop racing acquire must not leave a subscription

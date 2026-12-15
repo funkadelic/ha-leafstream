@@ -149,6 +149,14 @@
     "layout": {
       "title": "Los rangos de LED de Leafstream se solapan o dejan un hueco",
       "description": "Dos o más controladores de Leafstream reproducen los mismos LED de WLED, o dejan entre sus rangos LED de WLED que ningún controlador reproduce. Los LED de WLED que reproduce cada controlador:\n\n{ranges}\n\nPara corregirlo, cambia el **Desplazamiento de LED** de un controlador en **Configurar** para que cada rango empiece donde termina el anterior. Si dos controladores muestran los mismos LED a propósito, puedes ignorar este aviso."
+    },
+    "range_short_partial": {
+      "title": "Los fotogramas de WLED son demasiado cortos para {name}",
+      "description": "WLED envía {wled_leds} LED, pero {name} necesita al menos {range_end}: su desplazamiento de LED {offset} más su número de LED. Sus últimas {missing} luces siguen apagadas.\n\nEn WLED, ajusta la **Longitud** de la salida DDP RGB (Network) a al menos {range_end}. Este aviso desaparece cuando llega un fotograma lo bastante largo."
+    },
+    "range_short_missed": {
+      "title": "Los fotogramas de WLED terminan antes de los LED de {name}",
+      "description": "WLED envía {wled_leds} LED, pero {name} empieza en el LED {offset}, así que ninguna de sus {missing} luces recibe color.\n\nComprueba primero el **Desplazamiento de LED** en **Configurar**. Si es correcto, ajusta la **Longitud** de la salida DDP RGB (Network) de WLED a al menos {range_end}. Este aviso desaparece cuando llega un fotograma lo bastante largo."
     }
   },
   "options": {

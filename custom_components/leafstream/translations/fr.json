@@ -149,6 +149,14 @@
     "layout": {
       "title": "Les plages de LED de Leafstream se chevauchent ou laissent un trou",
       "description": "Au moins deux contrôleurs Leafstream jouent les mêmes LED WLED, ou laissent entre leurs plages des LED WLED qu'aucun contrôleur ne joue. Les LED WLED jouées par chaque contrôleur :\n\n{ranges}\n\nPour corriger, modifiez le **Décalage des LED** d'un contrôleur sous **Configurer** afin que chaque plage commence là où la précédente se termine. Si deux contrôleurs affichent les mêmes LED volontairement, vous pouvez ignorer cet avertissement."
+    },
+    "range_short_partial": {
+      "title": "Les images WLED sont trop courtes pour {name}",
+      "description": "WLED envoie {wled_leds} LED, mais {name} en demande au moins {range_end} : son décalage de LED {offset} plus son nombre de LED. Ses {missing} dernières lumières restent éteintes.\n\nDans WLED, réglez la **Longueur** de la sortie DDP RGB (Network) sur au moins {range_end}. Cet avertissement disparaît dès qu'une image assez longue arrive."
+    },
+    "range_short_missed": {
+      "title": "Les images WLED s'arrêtent avant les LED de {name}",
+      "description": "WLED envoie {wled_leds} LED, mais {name} commence à la LED {offset}, donc aucune de ses {missing} lumières ne reçoit de couleur.\n\nVérifiez d'abord le **Décalage des LED** sous **Configurer**. S'il est correct, réglez la **Longueur** de la sortie DDP RGB (Network) de WLED sur au moins {range_end}. Cet avertissement disparaît dès qu'une image assez longue arrive."
     }
   },
   "options": {

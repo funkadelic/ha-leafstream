@@ -149,6 +149,14 @@
     "layout": {
       "title": "Leafstream LED ranges overlap or leave a gap",
       "description": "Two or more Leafstream controllers play the same WLED LEDs, or leave WLED LEDs between their ranges that no controller plays. The WLED LEDs each controller plays:\n\n{ranges}\n\nTo fix it, change a controller's **LED offset** under **Configure** so each range starts where the one before it ends. If two controllers show the same LEDs on purpose, you can ignore this warning."
+    },
+    "range_short_partial": {
+      "title": "WLED frames are too short for {name}",
+      "description": "WLED sends {wled_leds} LEDs, but {name} needs at least {range_end}: its LED offset {offset} plus its LED count. Its last {missing} lights stay dark.\n\nIn WLED, set the **Length** of the DDP RGB (Network) output to at least {range_end}. This warning clears once a long enough frame arrives."
+    },
+    "range_short_missed": {
+      "title": "WLED frames end before {name}'s LEDs",
+      "description": "WLED sends {wled_leds} LEDs, but {name} starts at LED {offset}, so none of its {missing} lights get a color.\n\nCheck the **LED offset** under **Configure** first. If it is right, set the **Length** of WLED's DDP RGB (Network) output to at least {range_end}. This warning clears once a long enough frame arrives."
     }
   },
   "options": {

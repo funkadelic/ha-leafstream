@@ -126,6 +126,8 @@ def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
         "unknown_model": {"model"},
         "unnamed_model": set(),
         "layout": {"ranges"},
+        "range_short_partial": {"name", "wled_leds", "range_end", "offset", "missing"},
+        "range_short_missed": {"name", "wled_leds", "range_end", "offset", "missing"},
     }
 
 
