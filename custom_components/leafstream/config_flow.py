@@ -11,6 +11,7 @@ from . import const
 from .const import (
     CONF_HOST_KEYED,
     CONF_LED_COUNT,
+    CONF_LED_OFFSET,
     CONF_MAX_FPS,
     CONF_MODEL,
     CONF_TRANSITION,
@@ -20,17 +21,17 @@ from .const import (
 from .flow_common import (
     HOST_SCHEMA,
     RECONFIGURE_SCHEMA,
-    SETTINGS_SCHEMA,
     TOKEN_SCHEMA,
     ProbeError,
     bare_host,
     core_token_for,
     port_free,
     probe,
+    settings_form,
 )
 from .models import UnsupportedDevice
 from .options_flow import LeafstreamOptionsFlow
-from .settings import clamp_max_fps
+from .settings import clamp_led_offset, clamp_max_fps
 from .udp import ddp_listener
 
 
@@ -84,7 +85,7 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._check_token(token)
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Collect max FPS, refusing setup while another program (not Leafstream) holds UDP 4048."""
+        """Collect max FPS (and the LED offset after the first entry), refusing setup while another program holds UDP 4048."""
         errors: dict[str, str] = {}
         if user_input is not None:
             if ddp_listener(self.hass).held or await port_free(const.DEFAULT_PORT):
@@ -94,10 +95,12 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
                     options={
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: DEFAULT_TRANSITION,
+                        CONF_LED_OFFSET: clamp_led_offset(user_input.get(CONF_LED_OFFSET, 0)),
                     },
                 )
             errors["base"] = "port_in_use"
-        schema = self.add_suggested_values_to_schema(SETTINGS_SCHEMA, user_input)
+        schema, prefill = settings_form(self.hass)
+        schema = self.add_suggested_values_to_schema(schema, user_input or prefill)
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:

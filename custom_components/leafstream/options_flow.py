@@ -9,8 +9,9 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_PORT
 from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode, TextSelector
 
-from .const import CONF_GAMMA, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, TRANSITION_MAX
-from .settings import Settings, clamp_max_fps, clamp_transition
+from .const import CONF_GAMMA, CONF_LED_OFFSET, CONF_MAX_FPS, CONF_SOURCE_IP, CONF_TRANSITION, TRANSITION_MAX
+from .flow_common import LED_OFFSET_FIELD
+from .settings import Settings, clamp_led_offset, clamp_max_fps, clamp_transition
 
 OPTIONS_SCHEMA = vol.Schema(
     {
@@ -20,12 +21,13 @@ OPTIONS_SCHEMA = vol.Schema(
             NumberSelectorConfig(min=0, max=TRANSITION_MAX, step=1, mode=NumberSelectorMode.BOX)
         ),
         vol.Optional(CONF_SOURCE_IP): TextSelector(),
+        **LED_OFFSET_FIELD,
     }
 )
 
 
 class LeafstreamOptionsFlow(OptionsFlowWithReload):
-    """Max FPS, transition and WLED source IP; a change reloads the entry."""
+    """Max FPS, transition, WLED source IP and LED offset; a change reloads the entry."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the form seeded from the merged settings, then store the clamped values."""
@@ -45,6 +47,7 @@ class LeafstreamOptionsFlow(OptionsFlowWithReload):
                         **({CONF_SOURCE_IP: source_ip} if source_ip else {}),
                         CONF_MAX_FPS: clamp_max_fps(user_input[CONF_MAX_FPS]),
                         CONF_TRANSITION: clamp_transition(user_input[CONF_TRANSITION]),
+                        CONF_LED_OFFSET: clamp_led_offset(user_input[CONF_LED_OFFSET]),
                     }
                 )
         suggested = user_input or {k: v for k, v in asdict(Settings.from_entry(self.config_entry)).items() if v is not None}

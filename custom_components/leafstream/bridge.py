@@ -15,7 +15,7 @@ from .idle import IDLE_TIMEOUT, IdleTimer
 from .issues import NoFramesWatch
 from .pacer import FramePacer
 from .recovery import LengthRecheck
-from .settings import Settings
+from .settings import Settings, sole_entry
 from .status import Status, fault_counts
 from .udp import UdpEndpoint, ddp_listener, open_sender
 from .watcher import StreamWatcher, Verdict
@@ -64,7 +64,7 @@ class Bridge:
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.source_ip)
-        self._assembler = DdpAssembler(led_count, self._on_count_mismatch)
+        self._assembler = DdpAssembler(led_count, self._on_count_mismatch, first_led=settings.led_offset, sole=sole_entry(hass))
         self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(

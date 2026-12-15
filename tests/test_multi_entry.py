@@ -37,10 +37,10 @@ async def controllers(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[asyncio.
     await endpoint.close()
 
 
-def register_second(aioclient_mock: AiohttpClientMocker) -> None:
-    """Register a three-LED controller on 127.0.0.2."""
+def register_second(aioclient_mock: AiohttpClientMocker, leds: int = 3) -> None:
+    """Register a controller with leds LEDs on 127.0.0.2."""
     root = {"model": "NL73K3", "serialNo": SERIAL_2, "name": "Test 2", "firmwareVersion": "1.0.0"}
-    register_controller(aioclient_mock, LOCAL_2, root=root, length={"numLEDs": 3})
+    register_controller(aioclient_mock, LOCAL_2, root=root, length={"numLEDs": leds})
 
 
 def add_two(
@@ -48,15 +48,19 @@ def add_two(
     aioclient_mock: AiohttpClientMocker,
     *,
     options_a: dict[str, Any] | None = None,
+    options_b: dict[str, Any] | None = None,
     effects_a: int = 204,
+    leds: int = 3,
 ) -> tuple[MockConfigEntry, MockConfigEntry]:
-    """Add entries for three-LED controllers on 127.0.0.1 and 127.0.0.2."""
-    register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3}, effects_status=effects_a)
-    register_second(aioclient_mock)
+    """Add entries for controllers with leds LEDs each on 127.0.0.1 and 127.0.0.2."""
+    register_controller(aioclient_mock, LOCAL, length={"numLEDs": leds}, effects_status=effects_a)
+    register_second(aioclient_mock, leds)
     first = add_entry(hass, LOCAL)
     second = add_entry(hass, LOCAL_2, unique_id=SERIAL_2)
     if options_a:
         hass.config_entries.async_update_entry(first, options=options_a)
+    if options_b:
+        hass.config_entries.async_update_entry(second, options=options_b)
     return first, second
 
 

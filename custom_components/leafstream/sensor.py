@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .entity import LeafstreamEntity
+from .settings import Settings
 
 if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
@@ -22,7 +23,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: LeafstreamConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Add the diagnostic sensors."""
-    async_add_entities([FramesPerSecondSensor(entry), ErrorCountSensor(entry), LedCountSensor(entry)])
+    async_add_entities([FramesPerSecondSensor(entry), ErrorCountSensor(entry), LedCountSensor(entry), LedOffsetSensor(entry)])
 
 
 class _TickSensor(LeafstreamEntity, SensorEntity):
@@ -104,16 +105,28 @@ class ErrorCountSensor(_LocalSensor):
         return self._high
 
 
-class LedCountSensor(LeafstreamEntity, SensorEntity):
-    """The LED count read from the controller at setup; a new count reloads the entry."""
+class _FixedSensor(LeafstreamEntity, SensorEntity):
+    """A diagnostic value fixed for the loaded entry; a change reloads the entry."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def available(self) -> bool:
+        """Always: the value is the bridge's own record."""
+        return True
+
+
+class LedCountSensor(_FixedSensor):
+    """The LED count read from the controller at setup."""
 
     def __init__(self, entry: LeafstreamConfigEntry) -> None:
         super().__init__(entry, "led_count")
         self._attr_native_value = entry.runtime_data.led_count
 
-    @property
-    def available(self) -> bool:
-        """Always: the count is the bridge's own record."""
-        return True
+
+class LedOffsetSensor(_FixedSensor):
+    """The first LED of the WLED frame this entry plays."""
+
+    def __init__(self, entry: LeafstreamConfigEntry) -> None:
+        super().__init__(entry, "led_offset")
+        self._attr_native_value = Settings.from_entry(entry).led_offset

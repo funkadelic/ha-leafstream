@@ -6,6 +6,7 @@ DOMAIN: Final = "leafstream"
 
 CONF_MAX_FPS: Final = "max_fps"
 CONF_LED_COUNT: Final = "led_count"
+CONF_LED_OFFSET: Final = "led_offset"
 CONF_MODEL: Final = "model"
 CONF_TRANSITION: Final = "transition"
 CONF_SOURCE_IP: Final = "source_ip"
@@ -19,4 +20,5 @@ MAX_FPS_MAX: Final = 60
 KEYFRAME_INTERVAL: Final = 1.0
 DEFAULT_TRANSITION: Final = 0  # in 100 ms units
 TRANSITION_MAX: Final = 20  # in 100 ms units, so 2 s
+LED_OFFSET_MAX: Final = 16384  # far past any real string; caps the frame buffer a typed offset can size
 NO_FRAMES_TIMEOUT: Final = 900.0  # 15 minutes without a WLED frame raises the Repairs issue

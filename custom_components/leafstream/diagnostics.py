@@ -31,6 +31,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Leafstr
             "paused": bridge.mode is Mode.PAUSED,
             "yielded": bridge.mode is Mode.YIELDED,
             "led_count": runtime.led_count,
+            "led_offset": Settings.from_entry(entry).led_offset,
             "max_fps": Settings.from_entry(entry).max_fps,
             "frames_sent": bridge.frames_sent,
             "foreign_dropped": bridge.foreign_dropped,

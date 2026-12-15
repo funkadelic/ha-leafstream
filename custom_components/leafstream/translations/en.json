@@ -30,10 +30,12 @@
       "settings": {
         "title": "Streaming settings",
         "data": {
-          "max_fps": "Maximum frames per second"
+          "max_fps": "Maximum frames per second",
+          "led_offset": "LED offset"
         },
         "data_description": {
-          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60."
+          "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
+          "led_offset": "First WLED LED this controller plays, counting from 0. Filled in with the LED counts of your other Leafstream controllers added up, so this one follows them on the WLED string."
         }
       },
       "reauth_confirm": {
@@ -92,6 +94,9 @@
       },
       "led_count": {
         "name": "LED count"
+      },
+      "led_offset": {
+        "name": "LED offset"
       }
     },
     "switch": {
@@ -149,12 +154,14 @@
         "data": {
           "max_fps": "Maximum frames per second",
           "transition": "Transition (tenths of a second)",
-          "source_ip": "WLED source IP"
+          "source_ip": "WLED source IP",
+          "led_offset": "LED offset"
         },
         "data_description": {
           "max_fps": "Upper limit on frames sent to the controller each second, from 1 to 60.",
           "transition": "How long the lights take to fade between frames, in tenths of a second, from 0 to 20.",
-          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender."
+          "source_ip": "Only frames from this WLED address are accepted. Leave empty to accept any sender.",
+          "led_offset": "First WLED LED this controller plays, counting from 0. Leave it at 0 when WLED drives only this controller."
         }
       }
     },

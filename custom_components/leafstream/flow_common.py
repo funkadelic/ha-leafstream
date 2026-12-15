@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
-from .const import CONF_MAX_FPS, DEFAULT_MAX_FPS
+from .const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DEFAULT_MAX_FPS, DOMAIN
 from .models import UnsupportedDevice, model_status
 from .udp import open_listener
 
@@ -38,6 +38,19 @@ SETTINGS_SCHEMA = vol.Schema(
         ),
     }
 )
+# No min or max: out-of-range offsets are clamped on save, not refused.
+LED_OFFSET_FIELD: Final = {
+    vol.Required(CONF_LED_OFFSET, default=0): NumberSelector(NumberSelectorConfig(step=1, mode=NumberSelectorMode.BOX))
+}
+
+
+def settings_form(hass: HomeAssistant) -> tuple[vol.Schema, dict[str, int]]:
+    """The settings schema, plus the LED offset prefill once another entry exists."""
+    entries = hass.config_entries.async_entries(DOMAIN)
+    if not entries:
+        return SETTINGS_SCHEMA, {}
+    # Disabled and failed entries keep their slot on the WLED string; no controller is asked.
+    return SETTINGS_SCHEMA.extend(LED_OFFSET_FIELD), {CONF_LED_OFFSET: sum(e.data.get(CONF_LED_COUNT, 0) for e in entries)}
 
 
 class ProbeError(Exception):

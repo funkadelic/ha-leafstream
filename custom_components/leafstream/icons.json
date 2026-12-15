@@ -9,6 +9,9 @@
       },
       "led_count": {
         "default": "mdi:led-strip-variant"
+      },
+      "led_offset": {
+        "default": "mdi:arrow-collapse-right"
       }
     },
     "switch": {
