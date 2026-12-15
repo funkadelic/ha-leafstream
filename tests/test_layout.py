@@ -9,7 +9,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.leafstream.const import CONF_LED_COUNT, CONF_LED_OFFSET, DOMAIN
+from custom_components.leafstream.const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_SOURCE_IP, DOMAIN
 from custom_components.leafstream.layout import README_LAYOUT_URL, check_layout, layout_fault
 
 from .conftest import LOCAL, register_controller
@@ -95,6 +95,20 @@ def test_entries_without_a_count_are_not_judged_but_disabled_ones_with_a_count_a
     stored(hass, 3, 0, ConfigEntryDisabler.USER)
     check_layout(hass)
     assert len(layout_issues(hass)) == 1
+
+
+def test_each_wled_source_is_judged_on_its_own(hass: HomeAssistant) -> None:
+    """Entries fed by different WLEDs never overlap; only the faulty WLED's entries are listed."""
+    for title, source in (("A", "192.0.2.1"), ("B", "192.0.2.2"), ("C", None)):
+        entry = stored(hass, 3)
+        hass.config_entries.async_update_entry(entry, title=title, options={CONF_SOURCE_IP: source} if source else {})
+    check_layout(hass)
+    assert layout_issues(hass) == []
+    late = stored(hass, 3)
+    hass.config_entries.async_update_entry(late, title="D", options={CONF_SOURCE_IP: "192.0.2.2"})
+    check_layout(hass)
+    (found,) = layout_issues(hass)
+    assert found.translation_placeholders == {"ranges": "- B: 0-2\n- D: 0-2"}
 
 
 def test_a_changed_range_gets_a_new_id_and_drops_an_ignored_old_one(hass: HomeAssistant) -> None:

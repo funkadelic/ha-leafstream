@@ -1,6 +1,7 @@
 """Judge every entry's LED range for overlaps and gaps, and raise one Repairs issue for the layout."""
 
 import hashlib
+from collections import defaultdict
 from collections.abc import Iterable
 from itertools import pairwise
 from typing import Final
@@ -21,14 +22,17 @@ def layout_fault(spans: Iterable[tuple[int, int]]) -> bool:
 
 
 def check_layout(hass: HomeAssistant, removed: str | None = None) -> None:
-    """Sync the layout issue with the stored ranges; the removed entry id is left out."""
-    ranges = []
+    """Sync the layout issue with the stored ranges, judged per WLED source IP; the removed entry id is left out."""
+    groups = defaultdict(list)
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.entry_id != removed and (count := entry.data.get(CONF_LED_COUNT)):
-            offset = Settings.from_entry(entry).led_offset
-            ranges.append((offset, offset + count, entry.title, entry.entry_id))
+            settings = Settings.from_entry(entry)
+            offset = settings.led_offset
+            groups[settings.source_ip].append((offset, offset + count, entry.title, entry.entry_id))
+    faulty = [group for group in groups.values() if layout_fault((start, end) for start, end, _, _ in group)]
+    ranges = [span for group in faulty for span in group]
     keep = None
-    if layout_fault((start, end) for start, end, _, _ in ranges):
+    if ranges:
         key = repr(sorted((entry_id, start, end - start) for start, end, _, entry_id in ranges))
         keep = f"{_PREFIX}{hashlib.sha256(key.encode()).hexdigest()[:8]}"
     for domain, issue_id in list(ir.async_get(hass).issues):
