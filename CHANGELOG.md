@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0](https://github.com/funkadelic/ha-leafstream/compare/v0.5.1...v0.6.0) (2026-12-15)
+
+
+### Added
+
+* allow one entry per Nanoleaf controller ([#51](https://github.com/funkadelic/ha-leafstream/issues/51)) ([76121a8](https://github.com/funkadelic/ha-leafstream/commit/76121a825b9408be7cb924f74667d6e2bbde673d))
+* let each controller play its own range of WLED's LEDs ([#55](https://github.com/funkadelic/ha-leafstream/issues/55)) ([c8733fd](https://github.com/funkadelic/ha-leafstream/commit/c8733fdb8fed595d2f1a1bb2a57fdc71e7654d18))
+* warn about LED range mistakes and short WLED frames ([#56](https://github.com/funkadelic/ha-leafstream/issues/56)) ([dc45409](https://github.com/funkadelic/ha-leafstream/commit/dc45409087ce5ee5cdc43e600a22a84601335804))
+
+
+### Changed
+
+* drop the fixed DDP port from entry settings ([#49](https://github.com/funkadelic/ha-leafstream/issues/49)) ([1239315](https://github.com/funkadelic/ha-leafstream/commit/1239315d4958439a53aeb4602b5c96ed21077501))
+* drop the single-implementation mapper layer ([#47](https://github.com/funkadelic/ha-leafstream/issues/47)) ([2be5f3c](https://github.com/funkadelic/ha-leafstream/commit/2be5f3c2dd90841e95610ea8176eaa8bd2465528))
+* give each diagnostic sensor its own 1 s refresh ([#48](https://github.com/funkadelic/ha-leafstream/issues/48)) ([9bc0e56](https://github.com/funkadelic/ha-leafstream/commit/9bc0e56a024b5a7c86f97863a3343471d67f3746))
+
+
+### Other Changes
+
+* bump astral-sh/setup-uv from 10.4.0 to 10.4.2 in the actions group ([#50](https://github.com/funkadelic/ha-leafstream/issues/50)) ([750578c](https://github.com/funkadelic/ha-leafstream/commit/750578c616e50a3a561638645958fa721dfbad9a))
+* bump googleapis/release-please-action ([#54](https://github.com/funkadelic/ha-leafstream/issues/54)) ([8993fac](https://github.com/funkadelic/ha-leafstream/commit/8993fac922c63f9676ef1777fa57ca7d2edfc86d))
+* bump pytest-homeassistant ([#53](https://github.com/funkadelic/ha-leafstream/issues/53)) ([3100651](https://github.com/funkadelic/ha-leafstream/commit/310065168bdedfe0370f552144500981a5674163))
+* check bridge state rules over random event sequences ([#44](https://github.com/funkadelic/ha-leafstream/issues/44)) ([6833858](https://github.com/funkadelic/ha-leafstream/commit/68338589ad6774cdc76743ab68f9cfe1ae91db31))
+* group Dependabot patch updates separately ([#52](https://github.com/funkadelic/ha-leafstream/issues/52)) ([8123dd5](https://github.com/funkadelic/ha-leafstream/commit/8123dd5205643a075742959ad6638f8d10072eed))
+* retire the stream probe and document the controller probe ([#46](https://github.com/funkadelic/ha-leafstream/issues/46)) ([e63d49e](https://github.com/funkadelic/ha-leafstream/commit/e63d49eec8631ce3c651c3a34f2f14f9189d5db3))
+
 ## [0.5.1](https://github.com/funkadelic/ha-leafstream/compare/v0.5.0...v0.5.1) (2026-12-09)
 
 
