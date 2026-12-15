@@ -113,7 +113,7 @@ async def test_a_reload_restarts_the_window(
 
 
 def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
-    """NoFramesWatch passes port, plus source_ip when filtering; model_notice passes model when there is one."""
+    """Every Repairs text uses exactly the placeholders its raiser supplies."""
     issues = json.loads((Path(leafstream.__file__).parent / "translations" / "en.json").read_text())["issues"]
     names = {
         key: {f for part in ("title", "description") for _, f, _, _ in Formatter().parse(issues[key][part]) if f}
@@ -125,6 +125,7 @@ def test_repair_texts_use_the_placeholders_the_issue_supplies() -> None:
         "untested_model": {"model"},
         "unknown_model": {"model"},
         "unnamed_model": set(),
+        "layout": {"ranges"},
     }
 
 

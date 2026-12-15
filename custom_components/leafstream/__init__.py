@@ -18,6 +18,7 @@ from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
 from .issues import drop_model_notices, model_notice
+from .layout import check_layout
 from .models import UnsupportedDevice, model_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     if entry.data.get(CONF_LED_COUNT) != led_count:
         # Keep the stored count, shown in diagnostics, in step with the controller.
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: led_count})
+    check_layout(hass)
     model = info.model.strip()
     if status == "untested":
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", model)

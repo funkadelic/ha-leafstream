@@ -145,6 +145,10 @@
     "unnamed_model": {
       "title": "Le contrôleur Nanoleaf ne signale aucun modèle",
       "description": "Le contrôleur Nanoleaf n'a pas indiqué son modèle, Leafstream ne peut donc pas savoir s'il a été testé. Il le pilote comme les modèles Nanoleaf Essentials, une LED WLED par lumière, ce qui peut ne pas correspondre à cet appareil.\n\nLancez un effet dans WLED et vérifiez que les lumières le suivent dans l'ordre, avec les bonnes couleurs. Sélectionnez **En savoir plus** pour signaler ce que vous observez, avec le nom du produit affiché dans l'application Nanoleaf. Vous pouvez ignorer cet avis une fois la vérification faite."
+    },
+    "layout": {
+      "title": "Les plages de LED de Leafstream se chevauchent ou laissent un trou",
+      "description": "Au moins deux contrôleurs Leafstream jouent les mêmes LED WLED, ou laissent entre leurs plages des LED WLED qu'aucun contrôleur ne joue. Les LED WLED jouées par chaque contrôleur :\n\n{ranges}\n\nPour corriger, modifiez le **Décalage des LED** d'un contrôleur sous **Configurer** afin que chaque plage commence là où la précédente se termine. Si deux contrôleurs affichent les mêmes LED volontairement, vous pouvez ignorer cet avertissement."
     }
   },
   "options": {

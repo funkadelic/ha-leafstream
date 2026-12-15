@@ -145,6 +145,10 @@
     "unnamed_model": {
       "title": "Nanoleaf controller reports no model",
       "description": "The Nanoleaf controller did not report its model, so Leafstream cannot tell whether it has been tested. It drives the controller like the Nanoleaf Essentials models, one WLED LED per light, which may not match this device.\n\nRun an effect in WLED and check that the lights follow it in order, with the right colors. Select **Learn more** to report what you see, with the product name from the Nanoleaf app. You can ignore this notice once you have checked."
+    },
+    "layout": {
+      "title": "Leafstream LED ranges overlap or leave a gap",
+      "description": "Two or more Leafstream controllers play the same WLED LEDs, or leave WLED LEDs between their ranges that no controller plays. The WLED LEDs each controller plays:\n\n{ranges}\n\nTo fix it, change a controller's **LED offset** under **Configure** so each range starts where the one before it ends. If two controllers show the same LEDs on purpose, you can ignore this warning."
     }
   },
   "options": {
