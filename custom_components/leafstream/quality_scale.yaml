@@ -106,7 +106,7 @@ rules:
   icon-translations: done
   # config_flow.py has async_step_reconfigure for the host and token.
   reconfiguration-flow: done
-  # issues.py raises the model notices and the no-frames warning.
+  # issues.py raises the model notices and the no-frames and short-frame warnings; layout.py raises the LED range warning.
   repair-issues: done
   # async_remove_config_entry_device in __init__.py lets an old device be deleted, never the live one.
   stale-devices: done
