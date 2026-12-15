@@ -3,6 +3,13 @@
 ## [0.6.0](https://github.com/funkadelic/ha-leafstream/compare/v0.5.1...v0.6.0) (2026-12-15)
 
 
+### What's new
+
+* You can now add more than one Nanoleaf controller. Add a Leafstream entry for each, and one WLED can run an effect across all of them as one long string, or a different effect on each. To set it up, follow **More than one controller** in the README. This hasn't been tested with two real controllers yet, so please open an issue to say how it works for you.
+* Each controller has a new **LED offset** setting under **Configure**: the first WLED LED it plays. Setup fills it in when you add another controller. If you have one controller, leave it at 0.
+* **Settings > Repairs** now warns you when two controllers' LED ranges overlap or leave a gap, and when WLED sends too few LEDs to reach all of a controller's lights. If you set it up that way on purpose, you can ignore the warning.
+
+
 ### Added
 
 * allow one entry per Nanoleaf controller ([#51](https://github.com/funkadelic/ha-leafstream/issues/51)) ([76121a8](https://github.com/funkadelic/ha-leafstream/commit/76121a825b9408be7cb924f74667d6e2bbde673d))
