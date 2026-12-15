@@ -148,7 +148,7 @@
     },
     "layout": {
       "title": "Les plages de LED de Leafstream se chevauchent ou laissent un trou",
-      "description": "Au moins deux contrôleurs Leafstream jouent les mêmes LED WLED, ou laissent entre leurs plages des LED WLED qu'aucun contrôleur ne joue. Les LED WLED jouées par chaque contrôleur :\n\n{ranges}\n\nPour corriger, modifiez le **Décalage des LED** d'un contrôleur sous **Configurer** afin que chaque plage commence là où la précédente se termine. Si deux contrôleurs affichent les mêmes LED volontairement, vous pouvez ignorer cet avertissement."
+      "description": "Au moins deux contrôleurs Leafstream jouent les mêmes LED WLED, ou laissent entre leurs plages des LED WLED qu'aucun contrôleur ne joue. Les LED WLED jouées par chaque contrôleur :\n\n{ranges}\n\nPour corriger, modifiez le **Décalage des LED** d'un contrôleur sous **Configurer** afin que chaque plage commence une LED après la fin de la précédente. Si deux contrôleurs affichent les mêmes LED volontairement, vous pouvez ignorer cet avertissement."
     },
     "range_short_partial": {
       "title": "Les images WLED sont trop courtes pour {name}",
