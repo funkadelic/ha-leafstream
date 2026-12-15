@@ -145,6 +145,18 @@
     "unnamed_model": {
       "title": "Le contrôleur Nanoleaf ne signale aucun modèle",
       "description": "Le contrôleur Nanoleaf n'a pas indiqué son modèle, Leafstream ne peut donc pas savoir s'il a été testé. Il le pilote comme les modèles Nanoleaf Essentials, une LED WLED par lumière, ce qui peut ne pas correspondre à cet appareil.\n\nLancez un effet dans WLED et vérifiez que les lumières le suivent dans l'ordre, avec les bonnes couleurs. Sélectionnez **En savoir plus** pour signaler ce que vous observez, avec le nom du produit affiché dans l'application Nanoleaf. Vous pouvez ignorer cet avis une fois la vérification faite."
+    },
+    "layout": {
+      "title": "Les plages de LED de Leafstream se chevauchent ou laissent un trou",
+      "description": "Au moins deux contrôleurs Leafstream jouent les mêmes LED WLED, ou aucun contrôleur ne joue certaines des LED WLED situées entre leurs plages. Les LED WLED jouées par chaque contrôleur :\n\n{ranges}\n\nPour corriger, modifiez le **Décalage des LED** d'un contrôleur sous **Configurer** afin que chaque plage commence une LED après la fin de la précédente. Si deux contrôleurs affichent les mêmes LED volontairement, vous pouvez ignorer cet avertissement."
+    },
+    "range_short_partial": {
+      "title": "Les images WLED sont trop courtes pour {name}",
+      "description": "WLED envoie {wled_leds} LED, mais {name} en demande au moins {range_end} : son décalage de LED {offset} plus son nombre de LED. Ses {missing} dernières lumières restent éteintes.\n\nDans WLED, réglez la **Longueur** de la sortie DDP RGB (Network) sur au moins {range_end}. Cet avertissement disparaît dès qu'une image assez longue arrive."
+    },
+    "range_short_missed": {
+      "title": "Les images WLED s'arrêtent avant les LED de {name}",
+      "description": "WLED envoie {wled_leds} LED, mais {name} commence à la LED {offset}, donc aucune de ses {missing} lumières ne reçoit de couleur.\n\nVérifiez d'abord le **Décalage des LED** sous **Configurer**. S'il est correct, réglez la **Longueur** de la sortie DDP RGB (Network) de WLED sur au moins {range_end}. Cet avertissement disparaît dès qu'une image assez longue arrive."
     }
   },
   "options": {

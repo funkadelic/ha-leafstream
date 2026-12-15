@@ -31,6 +31,7 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
     entry = await load(hass, aioclient_mock, options={CONF_SOURCE_IP: WLED_IP, CONF_LED_OFFSET: 5})
     bridge = entry.runtime_data.bridge
     bridge.foreign_dropped = 2
+    bridge.short_frames.wled_leds = 7
 
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
@@ -45,6 +46,7 @@ async def test_loaded_entry_shows_bridge_state_without_secrets_or_addresses(
         "yielded": False,
         "led_count": 3,
         "led_offset": 5,
+        "wled_led_count": 7,
         "max_fps": 20,
         "frames_sent": 0,
         "foreign_dropped": 2,

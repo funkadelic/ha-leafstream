@@ -22,3 +22,4 @@ DEFAULT_TRANSITION: Final = 0  # in 100 ms units
 TRANSITION_MAX: Final = 20  # in 100 ms units, so 2 s
 LED_OFFSET_MAX: Final = 16384  # far past any real string; caps the frame buffer a typed offset can size
 NO_FRAMES_TIMEOUT: Final = 900.0  # 15 minutes without a WLED frame raises the Repairs issue
+SHORT_FRAMES_TIMEOUT: Final = 60.0  # frames short of an entry's range this long raise the Repairs issue

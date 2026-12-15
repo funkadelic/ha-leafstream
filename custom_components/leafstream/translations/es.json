@@ -145,6 +145,18 @@
     "unnamed_model": {
       "title": "El controlador Nanoleaf no informa de su modelo",
       "description": "El controlador Nanoleaf no indicó su modelo, así que Leafstream no puede saber si se ha probado. Lo controla como los modelos Nanoleaf Essentials, un LED de WLED por luz, lo que puede no coincidir con este dispositivo.\n\nEjecuta un efecto en WLED y comprueba que las luces lo siguen en orden y con los colores correctos. Selecciona **Más información** para informar de lo que ves, con el nombre del producto que muestra la app de Nanoleaf. Puedes ignorar este aviso una vez hecha la comprobación."
+    },
+    "layout": {
+      "title": "Los rangos de LED de Leafstream se solapan o dejan un hueco",
+      "description": "Dos o más controladores de Leafstream reproducen los mismos LED de WLED, o ningún controlador reproduce algunos de los LED de WLED entre sus rangos. Los LED de WLED que reproduce cada controlador:\n\n{ranges}\n\nPara corregirlo, cambia el **Desplazamiento de LED** de un controlador en **Configurar** para que cada rango empiece un LED después de donde termina el anterior. Si dos controladores muestran los mismos LED a propósito, puedes ignorar este aviso."
+    },
+    "range_short_partial": {
+      "title": "Los fotogramas de WLED son demasiado cortos para {name}",
+      "description": "WLED envía {wled_leds} LED, pero {name} necesita al menos {range_end}: su desplazamiento de LED {offset} más su número de LED. Sus últimas {missing} luces siguen apagadas.\n\nEn WLED, ajusta la **Longitud** de la salida DDP RGB (Network) a al menos {range_end}. Este aviso desaparece cuando llega un fotograma lo bastante largo."
+    },
+    "range_short_missed": {
+      "title": "Los fotogramas de WLED terminan antes de los LED de {name}",
+      "description": "WLED envía {wled_leds} LED, pero {name} empieza en el LED {offset}, así que ninguna de sus {missing} luces recibe color.\n\nComprueba primero el **Desplazamiento de LED** en **Configurar**. Si es correcto, ajusta la **Longitud** de la salida DDP RGB (Network) de WLED a al menos {range_end}. Este aviso desaparece cuando llega un fotograma lo bastante largo."
     }
   },
   "options": {

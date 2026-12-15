@@ -17,7 +17,8 @@ from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
-from .issues import drop_model_notices, model_notice
+from .issues import drop_model_notices, drop_short_issue, model_notice
+from .layout import check_layout
 from .models import UnsupportedDevice, model_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
     if entry.data.get(CONF_LED_COUNT) != led_count:
         # Keep the stored count, shown in diagnostics, in step with the controller.
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LED_COUNT: led_count})
+    check_layout(hass)
     model = info.model.strip()
     if status == "untested":
         _LOGGER.warning("Nanoleaf model %s has not been tested with leafstream", model)
@@ -95,8 +97,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> None:
-    """Drop the model notices, ignored or not."""
+    """Drop the entry's notices, ignored or not, and re-judge the LED layout."""
     drop_model_notices(hass, entry.entry_id)
+    drop_short_issue(hass, entry.entry_id)
+    check_layout(hass, removed=entry.entry_id)  # HA may still list the entry during this hook
 
 
 async def async_remove_config_entry_device(hass: HomeAssistant, entry: LeafstreamConfigEntry, device: DeviceEntry) -> bool:

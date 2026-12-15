@@ -96,9 +96,11 @@ class DdpAssembler:
         *,
         first_led: int = 0,
         sole: Callable[[], bool] = lambda: True,
+        on_length: Callable[[int], None] = lambda _leds: None,
     ) -> None:
         """Hold (first_led + led_count) * 3 bytes, emit the led_count LEDs from first_led; sole() is true for a lone entry."""
         self._sole = sole
+        self._on_length = on_length
         self._on_mismatch = on_mismatch
         self._buffer = bytearray((first_led + led_count) * 3)
         self._start = first_led * 3
@@ -133,9 +135,12 @@ class DdpAssembler:
         return bytes(self._buffer[self._start :])
 
     def _check_led_count(self) -> None:
-        """Warn once for each WLED LED count that differs from the controller's."""
+        """Report every push's WLED LED count; warn once for each count that differs from the controller's."""
         wled_leds, self._extent = self._extent // 3, 0
-        if not wled_leds or wled_leds == self._end_led:
+        if not wled_leds:
+            return
+        self._on_length(wled_leds)
+        if wled_leds == self._end_led:
             return
         self._on_mismatch()
         quiet = wled_leds > self._end_led and not self._sole()

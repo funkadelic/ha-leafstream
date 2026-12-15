@@ -93,3 +93,18 @@ def test_losing_the_other_entries_turns_a_quiet_clip_into_a_warning(caplog: pyte
         assembler.feed(pkt(leds(4)))
         assembler.feed(pkt(leds(4)))
     assert [r.levelno for r in caplog.records] == [logging.DEBUG, logging.WARNING]
+
+
+def test_on_length_reports_the_count_of_each_push_that_carries_leds() -> None:
+    """Called once for every push that carries LEDs, whatever its length; never for other packets."""
+    on_length = Mock()
+    assembler = DdpAssembler(2, first_led=3, on_length=on_length)
+    assembler.feed(pkt(leds(5), flags=0x40))
+    assembler.feed(pkt(flags=0x40))
+    on_length.assert_not_called()
+    DdpAssembler(2, first_led=3, on_length=on_length).feed(pkt())
+    on_length.assert_not_called()
+    assembler.feed(pkt(leds(5)))
+    on_length.assert_called_once_with(5)
+    assembler.feed(pkt(leds(8)))
+    assert [call.args for call in on_length.call_args_list] == [(5,), (8,)]

@@ -1,4 +1,4 @@
-"""Repairs issues: no frames from WLED since this load, and an untested or unknown controller model."""
+"""Repairs issues: no frames from WLED, frames short of the entry's range, and an untested or unknown controller model."""
 
 from datetime import datetime
 from functools import partial
@@ -10,7 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 
 from . import const  # module access: tests patch const.DEFAULT_PORT
-from .const import DOMAIN, NO_FRAMES_TIMEOUT
+from .const import DOMAIN, NO_FRAMES_TIMEOUT, SHORT_FRAMES_TIMEOUT
 
 README_WLED_URL: Final = "https://github.com/funkadelic/ha-leafstream#wled-setup"
 REPORT_MODEL_URL: Final = "https://github.com/funkadelic/ha-leafstream/issues/new?template=model_report.yml"
@@ -58,6 +58,77 @@ class NoFramesWatch:
             severity=ir.IssueSeverity.WARNING,
             translation_key="no_frames_filtered" if self._source_ip else "no_frames",
             translation_placeholders={"port": str(const.DEFAULT_PORT), "source_ip": self._source_ip or ""},
+        )
+
+
+def _short_id(entry_id: str) -> str:
+    return f"range_short_{entry_id}"
+
+
+def drop_short_issue(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete the entry's short-frame issue, ignored or not."""
+    ir.async_delete_issue(hass, DOMAIN, _short_id(entry_id))
+
+
+class ShortFrameWatch:
+    """Frames short of the entry's range for a whole window raise the issue; a full frame clears it."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, offset: int, count: int) -> None:
+        self._hass = hass
+        self._issue_id = _short_id(entry.entry_id)
+        self._name = entry.title
+        self._offset = offset
+        self._end = offset + count
+        self._cancel: CALLBACK_TYPE | None = None
+        # The WLED count the open issue shows; -1 until known, since an ignored issue can outlive a reload.
+        self._shown: int | None = -1
+        self.wled_leds = 0  # last pushed WLED LED count; diagnostics read it
+
+    def push(self, wled_leds: int) -> None:
+        """One frame's WLED LED count: arm the window when short, clear on a full frame."""
+        self.wled_leds = wled_leds
+        if wled_leds >= self._end:
+            self._clear()
+        elif self._cancel is None and wled_leds != self._shown:
+            self._cancel = async_call_later(self._hass, SHORT_FRAMES_TIMEOUT, self._raise)
+
+    def idle(self) -> None:
+        """WLED went quiet: drop any pending window, keep an open issue."""
+        if self._cancel is not None:
+            self._cancel()
+            self._cancel = None
+
+    def stop(self) -> None:
+        """Cancel any pending window and delete the issue, unless ignored."""
+        self.idle()
+        _drop_unless_ignored(self._hass, self._issue_id)
+
+    def _clear(self) -> None:
+        self.idle()
+        if self._shown is not None:
+            ir.async_delete_issue(self._hass, DOMAIN, self._issue_id)
+            self._shown = None
+
+    @callback
+    def _raise(self, _now: datetime) -> None:
+        self._cancel = None
+        self._shown = self.wled_leds
+        ir.async_create_issue(
+            self._hass,
+            DOMAIN,
+            self._issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            learn_more_url=README_WLED_URL,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="range_short_missed" if self.wled_leds <= self._offset else "range_short_partial",
+            translation_placeholders={
+                "name": self._name,
+                "wled_leds": str(self.wled_leds),
+                "range_end": str(self._end),
+                "offset": str(self._offset),
+                "missing": str(self._end - max(self.wled_leds, self._offset)),
+            },
         )
 
 
