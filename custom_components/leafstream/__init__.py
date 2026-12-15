@@ -97,8 +97,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> None:
-    """Drop the model notices, ignored or not."""
+    """Drop the model notices, ignored or not, and re-judge the LED layout."""
     drop_model_notices(hass, entry.entry_id)
+    check_layout(hass, removed=entry.entry_id)  # HA may still list the entry during this hook
 
 
 async def async_remove_config_entry_device(hass: HomeAssistant, entry: LeafstreamConfigEntry, device: DeviceEntry) -> bool:
