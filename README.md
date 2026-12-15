@@ -143,7 +143,7 @@ One WLED can drive several Nanoleaf controllers as one long string. WLED sends a
 3. Under **Segments**, add one segment per controller. Set its **Start LED** to the entry's LED offset and its **Stop LED** to the offset plus the controller's LED count: 0 and 10 for the first controller, 10 and 20 for the second. WLED leaves the Stop LED itself out of the segment. Each segment runs its own effect; for one effect across every controller, use a single segment that covers all the LEDs.
 4. To move a controller's range later, change its **LED offset** under [Options](#options). The **LED offset** and **LED count** sensors show each controller's range.
 
-Leafstream never changes an offset by itself. After you add or remove pucks on one controller, update the LED offset of each controller after it and WLED's length to match.
+Leafstream never changes an offset by itself. After you add or remove pucks on one controller, update the LED offset of each controller after it and WLED's length to match. If ranges overlap or leave a gap, see [Repairs](#repairs).
 
 ## Network security
 
@@ -259,9 +259,13 @@ To change the host or token without losing the device, open the integration's me
 
 If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to [WLED setup](#wled-setup). With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
 
+If two or more entries play the same WLED LEDs, or WLED LEDs between their ranges go unplayed, Repairs lists **Leafstream LED ranges overlap or leave a gap**. It names each controller and its range. Change a controller's **LED offset** under [Options](#options) so each range starts where the one before it ends. The warning clears when the save reloads the entry. Leafstream never moves an offset itself, so after a controller's LED count changes the warning stays until you fix the offsets. If controllers mirror each other on purpose, ignore it: it stays hidden until a range changes. Unused LEDs before the first controller's offset are fine.
+
+If WLED's frames stay shorter than a controller's LED offset plus its LED count for about a minute, Repairs lists **WLED frames are too short for** that controller, or **WLED frames end before** its LEDs when no frame reaches it. Those lights stay dark. Set the **Length** of WLED's DDP RGB (Network) output to at least the offset plus the count, or check the LED offset. The warning clears on the first long enough frame and returns after about a minute if frames stay short.
+
 ## Diagnostics
 
-To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, so you can attach it to an issue.
+To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, and how many LEDs WLED's last frame carried, so you can attach it to an issue.
 
 ## Remove
 
