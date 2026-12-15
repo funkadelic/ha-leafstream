@@ -164,6 +164,23 @@ async def test_a_changed_count_refreshes_after_one_more_window_and_keeps_an_igno
     assert refreshed.dismissed_version is not None
 
 
+async def test_wled_going_idle_cancels_a_pending_window_and_keeps_an_open_issue(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: object
+) -> None:
+    """One short frame and then silence is not a minute of short frames."""
+    entry = await load(hass, aioclient_mock, options={CONF_LED_OFFSET: 2})
+    b = entry.runtime_data.bridge
+    b.short_frames.push(4)
+    b._on_idle()
+    await window(hass)
+    assert short_issue(hass, entry) is None
+    b.short_frames.push(4)
+    await window(hass)
+    b._on_idle()
+    assert short_issue(hass, entry) is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_stop_deletes_the_issue_and_cancels_a_pending_window(hass: HomeAssistant) -> None:
     rig = Rig(hass)
     rig.send(4)

@@ -196,6 +196,7 @@ class Bridge:
         if self.mode is Mode.YIELDED:
             self.mode = Mode.LIVE
         self._count_checked = False
+        self.short_frames.idle()
         self._release()
         self._held = None
 

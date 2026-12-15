@@ -82,14 +82,18 @@ class ShortFrameWatch:
         elif self._cancel is None and wled_leds != self._shown:
             self._cancel = async_call_later(self._hass, SHORT_FRAMES_TIMEOUT, self._raise)
 
+    def idle(self) -> None:
+        """WLED went quiet: drop any pending window, keep an open issue."""
+        if self._cancel is not None:
+            self._cancel()
+            self._cancel = None
+
     def stop(self) -> None:
         """Cancel any pending window and delete the issue."""
         self._clear(force=True)
 
     def _clear(self, *, force: bool = False) -> None:
-        if self._cancel is not None:
-            self._cancel()
-            self._cancel = None
+        self.idle()
         if force or self._shown is not None:
             ir.async_delete_issue(self._hass, DOMAIN, self._issue_id)
             self._shown = None
