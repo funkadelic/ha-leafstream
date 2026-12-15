@@ -192,6 +192,35 @@ async def test_stop_deletes_the_issue_and_cancels_a_pending_window(hass: HomeAss
     assert rig.issue is None
 
 
+async def test_an_ignore_survives_a_reload_until_a_full_frame(hass: HomeAssistant) -> None:
+    rig = Rig(hass)
+    rig.send(4)
+    await window(hass)
+    ir.async_ignore_issue(hass, DOMAIN, f"range_short_{rig.entry.entry_id}", True)
+    rig.watch.stop()
+    rig.watch = ShortFrameWatch(hass, rig.entry, 2, 3)
+    rig.assembler = DdpAssembler(3, first_led=2, on_length=rig.watch.push)
+    rig.send(4)
+    await window(hass)
+    assert rig.issue is not None
+    assert rig.issue.dismissed_version is not None
+    rig.watch.stop()
+    ShortFrameWatch(hass, rig.entry, 2, 3).push(5)
+    assert rig.issue is None
+
+
+async def test_removing_the_entry_deletes_an_ignored_issue(hass: HomeAssistant) -> None:
+    rig = Rig(hass)
+    rig.entry.add_to_hass(hass)
+    rig.send(4)
+    await window(hass)
+    ir.async_ignore_issue(hass, DOMAIN, f"range_short_{rig.entry.entry_id}", True)
+    rig.watch.stop()
+    assert rig.issue is not None
+    await hass.config_entries.async_remove(rig.entry.entry_id)
+    assert rig.issue is None
+
+
 async def test_unloading_deletes_an_open_issue(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, receiver: object
 ) -> None:

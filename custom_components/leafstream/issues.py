@@ -61,17 +61,27 @@ class NoFramesWatch:
         )
 
 
+def _short_id(entry_id: str) -> str:
+    return f"range_short_{entry_id}"
+
+
+def drop_short_issue(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete the entry's short-frame issue, ignored or not."""
+    ir.async_delete_issue(hass, DOMAIN, _short_id(entry_id))
+
+
 class ShortFrameWatch:
     """Frames short of the entry's range for a whole window raise the issue; a full frame clears it."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, offset: int, count: int) -> None:
         self._hass = hass
-        self._issue_id = f"range_short_{entry.entry_id}"
+        self._issue_id = _short_id(entry.entry_id)
         self._name = entry.title
         self._offset = offset
         self._end = offset + count
         self._cancel: CALLBACK_TYPE | None = None
-        self._shown: int | None = None  # the WLED count the open issue shows
+        # The WLED count the open issue shows; -1 until known, since an ignored issue can outlive a reload.
+        self._shown: int | None = -1
         self.wled_leds = 0  # last pushed WLED LED count; diagnostics read it
 
     def push(self, wled_leds: int) -> None:
@@ -89,12 +99,13 @@ class ShortFrameWatch:
             self._cancel = None
 
     def stop(self) -> None:
-        """Cancel any pending window and delete the issue."""
-        self._clear(force=True)
-
-    def _clear(self, *, force: bool = False) -> None:
+        """Cancel any pending window and delete the issue, unless ignored."""
         self.idle()
-        if force or self._shown is not None:
+        _drop_unless_ignored(self._hass, self._issue_id)
+
+    def _clear(self) -> None:
+        self.idle()
+        if self._shown is not None:
             ir.async_delete_issue(self._hass, DOMAIN, self._issue_id)
             self._shown = None
 

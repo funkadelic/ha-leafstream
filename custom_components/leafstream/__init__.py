@@ -17,7 +17,7 @@ from .bridge import Bridge
 from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
 from .const import CONF_LED_COUNT, DOMAIN
 from .entity import controller_id
-from .issues import drop_model_notices, model_notice
+from .issues import drop_model_notices, drop_short_issue, model_notice
 from .layout import check_layout
 from .models import UnsupportedDevice, model_status
 
@@ -97,8 +97,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -> None:
-    """Drop the model notices, ignored or not, and re-judge the LED layout."""
+    """Drop the entry's notices, ignored or not, and re-judge the LED layout."""
     drop_model_notices(hass, entry.entry_id)
+    drop_short_issue(hass, entry.entry_id)
     check_layout(hass, removed=entry.entry_id)  # HA may still list the entry during this hook
 
 
