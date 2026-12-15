@@ -96,7 +96,7 @@ def test_losing_the_other_entries_turns_a_quiet_clip_into_a_warning(caplog: pyte
 
 
 def test_on_length_reports_the_count_of_each_push_that_carries_leds() -> None:
-    """Not for a non-push packet or a header-only push; once per push, equal or longer included."""
+    """Called once for every push that carries LEDs, whatever its length; never for other packets."""
     on_length = Mock()
     assembler = DdpAssembler(2, first_led=3, on_length=on_length)
     assembler.feed(pkt(leds(5), flags=0x40))

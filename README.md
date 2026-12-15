@@ -145,6 +145,8 @@ One WLED can drive several Nanoleaf controllers as one long string. WLED sends a
 
 Leafstream never changes an offset by itself. After you add or remove pucks on one controller, update the LED offset of each controller after it and WLED's length to match. If ranges overlap or leave a gap, see [Repairs](#repairs).
 
+If each controller has its own WLED instead, set each entry's **WLED source IP** to its WLED's address and its **LED offset** to 0 under [Options](#options).
+
 ## Network security
 
 Leafstream accepts DDP on all of the Home Assistant host's network connections (IPv4). DDP has no authentication, so any device on your network can send frames to the lights. To accept frames only from WLED, set **WLED source IP** under [Options](#options) and limit UDP port 4048 to WLED in your firewall.
@@ -259,13 +261,15 @@ To change the host or token without losing the device, open the integration's me
 
 If no frame has arrived from WLED 15 minutes after Leafstream loads, **Settings > Repairs** lists a **No frames from WLED** warning with a link to [WLED setup](#wled-setup). With a WLED source IP set, the warning also tells you to check that WLED sends from that address. The first frame clears it. Reloading the integration starts the 15 minutes again.
 
-If two or more entries with the same **WLED source IP** (or none set) play the same WLED LEDs, or WLED LEDs between their ranges go unplayed, Repairs lists **Leafstream LED ranges overlap or leave a gap**. It names each controller and its range. Change a controller's **LED offset** under [Options](#options) so each range starts one LED after the one before it ends. The warning clears when the save reloads the entry. Leafstream never moves an offset itself, so after a controller's LED count changes the warning stays until you fix the offsets. If controllers mirror each other on purpose, ignore it: it stays hidden until a range changes. Unused LEDs before the first controller's offset are fine.
+Repairs lists **Leafstream LED ranges overlap or leave a gap** when two or more entries play the same WLED LEDs, or when no entry plays some of the LEDs between their ranges. Only entries with the same **WLED source IP**, or with none set, are compared. The warning names each controller and its range.
 
-If WLED's frames stay shorter than a controller's LED offset plus its LED count for about a minute, Repairs lists **WLED frames are too short for** that controller, or **WLED frames end before** its LEDs when no frame reaches it. The lights WLED's frames do not reach stay dark. Set the **Length** of WLED's DDP RGB (Network) output to at least the offset plus the count, or check the LED offset. The warning clears on the first long enough frame and returns after about a minute if frames stay short. If the short frames are on purpose, ignore it: it stays hidden until a long enough frame arrives.
+To fix it, change a controller's **LED offset** under [Options](#options) so each range starts one LED after the one before it ends. The warning clears once the entry has reloaded, which needs its controller online. Disabled entries keep their range, so if you replaced a controller, delete its old entry. If controllers mirror each other on purpose, ignore the warning: it stays hidden until a range changes. Unused LEDs before the first controller's offset are fine.
+
+If WLED's frames stay shorter than a controller's LED offset plus its LED count for about a minute, Repairs lists **WLED frames are too short for** that controller, or **WLED frames end before** its LEDs when they reach none of them. The lights past the end of the frame stay dark. Set the **Length** of WLED's DDP RGB (Network) output to at least the offset plus the count, or check the LED offset. The warning clears on the first long enough frame. If the short frames are on purpose, ignore the warning: it stays hidden until a long enough frame arrives.
 
 ## Diagnostics
 
-To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags and counters, and how many LEDs WLED's last frame carried, so you can attach it to an issue.
+To download diagnostics, open the integration under **Settings > Devices & services**, then choose **Download diagnostics** from the integration's menu. The file leaves out the token, the controller's host, the WLED source IP and the controller's serial. It keeps the settings, state flags, counters and the LED count of WLED's last frame, so you can attach it to an issue.
 
 ## Remove
 

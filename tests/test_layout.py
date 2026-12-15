@@ -112,7 +112,7 @@ def test_each_wled_source_is_judged_on_its_own(hass: HomeAssistant) -> None:
 
 
 def test_a_changed_range_gets_a_new_id_and_drops_an_ignored_old_one(hass: HomeAssistant) -> None:
-    """An Ignore cannot hide a different mistake, and a clean layout leaves nothing behind."""
+    """A changed range shows again after an Ignore; a clean layout has no issue."""
     stored(hass, 3)
     second = stored(hass, 3)
     check_layout(hass)
