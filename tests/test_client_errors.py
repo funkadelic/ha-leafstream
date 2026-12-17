@@ -1,6 +1,7 @@
 """Tests for the client's fixed error messages and request settings."""
 
 import asyncio
+import logging
 from typing import Any
 from unittest.mock import Mock
 
@@ -76,3 +77,25 @@ async def test_requests_never_follow_redirects(hass: HomeAssistant, aioclient_mo
 
     assert session.request.call_count == 2
     assert all(call.kwargs["allow_redirects"] is False for call in session.request.call_args_list)
+
+
+async def test_an_unexpected_failure_warns_once_per_streak(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The catch-all warns on the first failure of a streak and logs debug after; a good reply ends the streak."""
+    caplog.set_level(logging.DEBUG, logger=client_module.__name__)
+    aioclient_mock.get(f"{base_url()}/length", text="not json")
+    aioclient_mock.get(f"{base_url()}/", json={})
+    client = _client(hass)
+
+    for call in (client.get_length, client.get_length, client.get_info, client.get_length):
+        if call == client.get_info:
+            await call()
+        else:
+            with pytest.raises(ConnectError):
+                await call()
+
+    failed = [r for r in caplog.records if r.name == client_module.__name__]
+    assert [r.levelno for r in failed] == [logging.WARNING, logging.DEBUG, logging.WARNING]
+    assert {r.getMessage() for r in failed} == {"Nanoleaf request failed with JSONDecodeError"}
+    assert TOKEN not in caplog.text

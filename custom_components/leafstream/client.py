@@ -52,6 +52,7 @@ class NanoleafClient:
     def __init__(self, session: aiohttp.ClientSession, host: str, token: str) -> None:
         """Keep the session and the token-bearing base URL private."""
         self._session = session
+        self._failing = False  # the catch-all is mid-streak: warn once, then debug
         if ":" in host and not host.startswith("["):
             host = f"[{host}]"  # IPv6 literal
         self._base = f"http://{host}:{HTTP_PORT}/api/v1/{token}"
@@ -119,13 +120,19 @@ class NanoleafClient:
                     raise AuthError("controller rejected the token") from None
                 if not 200 <= resp.status < 300:
                     raise ConnectError(f"controller answered HTTP {resp.status}") from None
-                return await resp.json(content_type=None) if parse else None
+                result = await resp.json(content_type=None) if parse else None
         except NanoleafError:
             raise
         except TimeoutError, aiohttp.ClientError:
             error = ConnectError("controller unreachable")
         except Exception as err:  # anything else may also carry the URL, so only its type is logged
-            _LOGGER.warning("Nanoleaf request failed with %s", type(err).__name__)
+            _LOGGER.log(
+                logging.DEBUG if self._failing else logging.WARNING, "Nanoleaf request failed with %s", type(err).__name__
+            )
+            self._failing = True
             error = ConnectError(_UNEXPECTED)
+        else:
+            self._failing = False
+            return result
         # Raised outside the except so the original is not chained; `from None` alone keeps it in __context__.
         raise error from None

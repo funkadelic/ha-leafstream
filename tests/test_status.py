@@ -87,7 +87,7 @@ async def probe_tick(hass: HomeAssistant, clock: FakeClock) -> None:
 
 
 async def test_a_recent_success_skips_the_read(hass: HomeAssistant) -> None:
-    """The tick under PROBE_INTERVAL from the last success reads nothing and schedules the next."""
+    """A tick under PROBE_INTERVAL from the last success reads nothing and re-ticks once that success is PROBE_INTERVAL old."""
     clock, client, _, _, sts = make(hass)
     sts.start()
     clock.now = 10
@@ -95,7 +95,9 @@ async def test_a_recent_success_skips_the_read(hass: HomeAssistant) -> None:
     clock.advance_to(PROBE_INTERVAL)  # the first tick lands 20 after the success
     await hass.async_block_till_done(wait_background_tasks=True)
     assert (client.get_state.await_count, len(clock.calls)) == (0, 2)
-    await probe_tick(hass, clock)  # 60: 50 after the success
+    assert clock.calls[-1].delay == PROBE_INTERVAL - 20
+    clock.advance_to(10 + PROBE_INTERVAL)
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert (client.get_state.await_count, len(clock.calls)) == (1, 3)
 
 
