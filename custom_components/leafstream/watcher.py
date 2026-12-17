@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .client import AuthError, ConnectError, NanoleafClient
-from .pacer import Clock, Handle
+from .pacer import Clock
 from .task_slot import TaskSlot
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,15 +57,13 @@ class StreamWatcher:
         self._on_rejected = on_rejected
         self._on_ok = on_ok
         self._on_miss = on_miss
-        self._clock: Clock = clock or hass.loop
-        self._handle: Handle | None = None
-        self._slot = TaskSlot(hass, entry, "leafstream poll")
+        self._slot = TaskSlot(hass, entry, "leafstream poll", clock)
         self._gap_seen = False
         self._off_reads = 0
 
     def start(self) -> None:
         """Begin polling, unless already polling."""
-        if self._handle is not None or self._slot.running:
+        if self._slot.busy:
             return
         self._gap_seen = False
         self._off_reads = 0
@@ -73,17 +71,10 @@ class StreamWatcher:
 
     def stop(self) -> None:
         """Cancel the pending tick and any poll in flight."""
-        if self._handle is not None:
-            self._handle.cancel()
-            self._handle = None
         self._slot.cancel()
 
     def _schedule(self) -> None:
-        self._handle = self._clock.call_later(POLL_INTERVAL, self._tick)
-
-    def _tick(self) -> None:
-        self._handle = None
-        self._slot.spawn(self._poll())
+        self._slot.later(POLL_INTERVAL, self._poll)
 
     async def _poll(self) -> None:
         try:

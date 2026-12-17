@@ -1,14 +1,15 @@
 """After a reboot recovery or a WLED count mismatch, re-read the LED count; two agreeing new reads reload the entry."""
 
 import logging
-from collections.abc import Callable, Coroutine
-from typing import Any, Final
+from collections.abc import Callable
+from functools import partial
+from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .client import AuthError, ConnectError, NanoleafClient
-from .pacer import Clock, Handle
+from .pacer import Clock
 from .task_slot import TaskSlot
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,37 +34,28 @@ class LengthRecheck:
         self._entry = entry
         self._client = client
         self._on_rejected = on_rejected
-        self._clock: Clock = clock or hass.loop
-        self._handle: Handle | None = None
-        self._slot = TaskSlot(hass, entry, "leafstream length re-check")
+        self._slot = TaskSlot(hass, entry, "leafstream length re-check", clock)
         self._reloaded = False
         self._expected = 0
 
     def start(self, expected: int) -> None:
         """Read the count now, comparing it with the one the bridge was built for; a check already running wins."""
-        if self._handle is not None or self._slot.running:
+        if self._slot.busy:
             return
         self._expected = expected
-        self._spawn(self._first())
+        self._slot.spawn(self._first())
 
     def stop(self) -> bool:
         """Cancel a pending second read and any read in flight; True when that cut a check short."""
-        cut = self._handle is not None or self._slot.running
-        if self._handle is not None:
-            self._handle.cancel()
-            self._handle = None
+        cut = self._slot.busy
         self._slot.cancel()
         return cut
-
-    def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
-        self._handle = None
-        self._slot.spawn(coro)
 
     async def _first(self) -> None:
         if (count := await self._read()) is None or count == self._expected:
             return
         # Not back to back: a second read a moment later filters a transient answer.
-        self._handle = self._clock.call_later(LENGTH_RECHECK_DELAY, lambda: self._spawn(self._second(count)))
+        self._slot.later(LENGTH_RECHECK_DELAY, partial(self._second, count))
 
     async def _second(self, first: int) -> None:
         if await self._read() != first or self._reloaded:
@@ -78,7 +70,7 @@ class LengthRecheck:
         except ConnectError:
             _LOGGER.debug("Could not re-read the Nanoleaf LED count; keeping the current one for now")
             # A controller still starting up gets the whole check again after a wait.
-            self._handle = self._clock.call_later(LENGTH_RETRY_DELAY, lambda: self._spawn(self._first()))
+            self._slot.later(LENGTH_RETRY_DELAY, self._first)
         except AuthError:
             self._on_rejected()
         return None
