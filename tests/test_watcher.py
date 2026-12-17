@@ -62,7 +62,7 @@ def make(
     client.get_effect_select.side_effect = select
     client.get_state.side_effect = [(on, mode) for on in power or [True] * len(select)]
     clock, on_verdict = FakeClock(), Mock()
-    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, AsyncMock(), clock=clock, **callbacks)
+    stream_watcher = StreamWatcher(hass, entry, client, on_verdict, Mock(), clock=clock, **callbacks)
     stream_watcher.start()
     return clock, on_verdict, client, stream_watcher
 
@@ -127,11 +127,11 @@ async def test_lights_off_yields_without_reading_the_select(hass: HomeAssistant)
 
 
 async def test_rejected_token_hands_off_and_stops_polling(hass: HomeAssistant) -> None:
-    """A 401 on a poll awaits on_rejected once and schedules no next tick."""
+    """A 401 on a poll calls on_rejected once and schedules no next tick."""
     clock, on_verdict, client, sw = make(hass, [""])
     client.get_state.side_effect = AuthError("x")
     await tick(hass, clock, 2)
-    sw._on_rejected.assert_awaited_once_with()  # type: ignore[attr-defined]
+    sw._on_rejected.assert_called_once_with()  # type: ignore[attr-defined]
     assert len(clock.calls) == 1
     on_verdict.assert_not_called()
 

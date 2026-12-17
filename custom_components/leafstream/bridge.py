@@ -129,14 +129,14 @@ class Bridge:
         self.receiving = False  # the idle check that would clear it is cancelled
         self.status.notify()
 
-    async def _on_rejected(self) -> None:
-        """A rejected token from any request: stop, then reload once into the auth-failed state."""
-        if self._rejected:
-            return
-        self._rejected = True
-        _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
-        await self.async_stop()
-        self._hass.config_entries.async_schedule_reload(self._entry_id)
+    def _on_rejected(self) -> None:
+        """A rejected token from any request: stop sending, then reload once into the auth-failed state."""
+        if not self._rejected:
+            self._rejected = True
+            _LOGGER.error("Nanoleaf controller rejected the token; reloading the entry")
+            self._pacer.stop()  # Streaming reads off at once
+            self.status.notify()
+            self._hass.config_entries.async_schedule_reload(self._entry_id)  # starts eagerly, so notify first
 
     def _on_datagram(self, data: bytes, addr: tuple[str, int]) -> None:
         if self._source_ip and addr[0] != self._source_ip:

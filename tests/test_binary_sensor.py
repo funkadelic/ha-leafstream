@@ -75,7 +75,7 @@ async def test_pause_turns_streaming_off_then_a_frame_back_on(hass: HomeAssistan
 async def test_rejected_token_turns_streaming_off_before_the_reload(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A poll answered 401 stops the bridge, and Streaming reads off while the reload is still pending."""
+    """A poll answered 401 stops sending, and Streaming reads off while the reload is still pending."""
     monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.05)
     entry = await load(hass, aioclient_mock)
     entity_id = streaming_id(hass)

@@ -206,7 +206,7 @@ async def test_taken_port_retries_and_closes_sender(hass: HomeAssistant, mock_co
 
 
 async def test_async_stop_twice(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """Stopping a stopped bridge does nothing, as when the reload's unload follows a 401 stop."""
+    """Stopping a stopped bridge does nothing."""
     entry = await _setup(hass)
 
     await entry.runtime_data.bridge.async_stop()

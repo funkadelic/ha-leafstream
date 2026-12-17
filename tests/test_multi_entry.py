@@ -174,14 +174,16 @@ async def test_pausing_one_entry_leaves_the_other_streaming(
 async def test_a_rejected_token_on_one_entry_leaves_the_other_streaming(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
 ) -> None:
-    """A 401 stops one bridge and schedules its reload; the other keeps receiving, even after the second stop."""
+    """A 401 schedules one entry's reload; the other keeps receiving through the first's stop and a second one."""
     first, second = await load_two(hass, aioclient_mock, effects_a=401)
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
         await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE))
         await until(lambda: reload.call_count)
         await hass.async_block_till_done(wait_background_tasks=True)
     reload.assert_called_once_with(first.entry_id)
-    assert first.runtime_data.bridge._listener is None
+    bridge = first.runtime_data.bridge
+    await bridge.async_stop()  # what the reload's unload does
+    assert bridge._listener is None
     assert ddp_listener(hass).held
     assert await arrivals(controllers, 1) == [sender_port(second)]  # the frame that drew the 401
 

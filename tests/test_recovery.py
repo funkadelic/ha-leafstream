@@ -32,13 +32,13 @@ def reload(hass: HomeAssistant) -> Iterator[Mock]:
         yield mock
 
 
-def make(hass: HomeAssistant, lengths: list[Any]) -> tuple[FakeClock, AsyncMock, AsyncMock, LengthRecheck]:
+def make(hass: HomeAssistant, lengths: list[Any]) -> tuple[FakeClock, AsyncMock, Mock, LengthRecheck]:
     """A re-check on a fake clock whose client answers GET /length in order."""
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)
     client = AsyncMock()
     client.get_length.side_effect = lengths
-    clock, on_rejected = FakeClock(), AsyncMock()
+    clock, on_rejected = FakeClock(), Mock()
     return clock, client, on_rejected, LengthRecheck(hass, entry, client, on_rejected, clock=clock)
 
 
@@ -131,14 +131,14 @@ async def test_unreachable_gives_up_quietly(
     assert client.get_length.await_count == len(lengths)
     assert [r.levelno for r in caplog.records if r.name.endswith("recovery")] == [logging.DEBUG]
     reload.assert_not_called()
-    rejected.assert_not_awaited()
+    rejected.assert_not_called()
 
 
 @pytest.mark.parametrize("lengths", [[AuthError("x")], [90, AuthError("x")]], ids=["first", "second"])
 async def test_rejected_token_hands_off(hass: HomeAssistant, reload: Mock, lengths: list[Any]) -> None:
     clock, _client, rejected, check = make(hass, lengths)
     await run(hass, clock, check)
-    rejected.assert_awaited_once_with()
+    rejected.assert_called_once_with()
     reload.assert_not_called()
 
 

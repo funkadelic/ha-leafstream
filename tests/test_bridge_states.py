@@ -61,7 +61,7 @@ async def test_random_events_keep_the_rules(
     pending = gate_requests(hass, aioclient_mock, rng)
 
     def rechecking() -> bool:
-        return b._recheck._slot.running or b._recheck._handle is not None
+        return b._recheck._slot.busy
 
     def release(handler: Callable[[], None]) -> None:
         """Any release that cuts a re-read short leaves the next enable to re-run it."""

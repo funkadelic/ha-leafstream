@@ -1,7 +1,7 @@
 """Listener hub the bridge pushes state changes through, and the controller's availability."""
 
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntry
@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .client import AuthError, ConnectError, NanoleafClient
 from .ddp import BENIGN_DROPS, DropReason
-from .pacer import Clock, Handle
+from .pacer import Clock
 from .task_slot import TaskSlot
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ class Status:
         hass: HomeAssistant,
         entry: ConfigEntry,
         client: NanoleafClient,
-        on_rejected: Callable[[], Awaitable[None]],
+        on_rejected: Callable[[], None],
         *,
         clock: Clock | None = None,
     ) -> None:
@@ -40,8 +40,7 @@ class Status:
         self.available = True
         self._misses = 0
         self._last_ok = self._clock.time()  # setup just read the controller
-        self._handle: Handle | None = None
-        self._slot = TaskSlot(hass, entry, "leafstream probe")
+        self._slot = TaskSlot(hass, entry, "leafstream probe", self._clock)
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Register a callback; returns its remover."""
@@ -75,34 +74,26 @@ class Status:
 
     def start(self) -> None:
         """Begin the idle liveness probe, unless already running."""
-        if self._handle is not None or self._slot.running:
+        if self._slot.busy:
             return
         self._schedule(PROBE_INTERVAL)
 
     def stop(self) -> None:
         """Cancel the pending tick and any probe in flight."""
-        if self._handle is not None:
-            self._handle.cancel()
-            self._handle = None
         self._slot.cancel()
 
     def _schedule(self, delay: float) -> None:
-        self._handle = self._clock.call_later(delay, self._tick)
+        self._slot.later(delay, self._probe)
 
-    def _tick(self) -> None:
-        self._handle = None
+    async def _probe(self) -> None:
         age = self._clock.time() - self._last_ok
         if age < PROBE_INTERVAL:
             self._schedule(PROBE_INTERVAL - age)  # a recent read proves liveness; tick when it is PROBE_INTERVAL old
             return
-        self._slot.spawn(self._probe())
-
-    async def _probe(self) -> None:
         try:
             await self._client.get_state()
         except AuthError:
-            self._slot.release()
-            await self._on_rejected()
+            self._on_rejected()
             return
         except ConnectError:
             self.miss()
