@@ -3,6 +3,14 @@
 ## [0.6.1](https://github.com/funkadelic/ha-leafstream/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
+### What's new
+
+* If the Nanoleaf controller goes offline while WLED is idle, Home Assistant shows it after about a minute and a half, down from about 2 minutes.
+* If you add lights and the Nanoleaf controller doesn't answer when Leafstream re-reads its LED count, Leafstream tries again after 30 seconds. It used to retry on the next WLED frame, so a Nanoleaf controller that was still starting up got repeated requests.
+* With more than one Nanoleaf controller, an error handling WLED's data for one of them no longer adds to the **Errors** sensor of the others.
+* The device page shows the model the Nanoleaf controller reports now. It used to keep the one saved during setup.
+
+
 ### Fixed
 
 * count listener errors per controller and show the current model ([#60](https://github.com/funkadelic/ha-leafstream/issues/60)) ([105ec8d](https://github.com/funkadelic/ha-leafstream/commit/105ec8de88bd7e61f8e3b995afaa7237567427b5))
