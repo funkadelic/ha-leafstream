@@ -203,7 +203,7 @@ async def test_a_failed_bind_leaves_nothing_subscribed() -> None:
 
 
 async def test_a_raising_subscriber_does_not_starve_the_others() -> None:
-    """Every subscriber still gets each datagram, and each failure counts once on the shared endpoint."""
+    """Every subscriber still gets each datagram, and each failure counts against the failing subscriber only."""
     shared = SharedListener()
     queue, on_b = recorder()
 
@@ -217,7 +217,7 @@ async def test_a_raising_subscriber_does_not_starve_the_others() -> None:
         for data in (b"1", b"2", b"3"):
             sender.send(data)
         assert [await next_of(queue) for _ in range(3)] == [b"1", b"2", b"3"]
-        assert endpoint.errors == 3
+        assert (shared.callback_errors(broken), shared.callback_errors(on_b), endpoint.errors) == (3, 0, 0)
     finally:
         await sender.close()
         await shared.release(broken)
@@ -256,7 +256,7 @@ async def test_the_listener_stays_held_until_its_socket_closes(monkeypatch: pyte
 
 
 async def test_every_failing_subscriber_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    """With two failures on one datagram, the first is counted and the second still reaches the log."""
+    """Both failures on one datagram are counted and logged against their own subscriber."""
     shared = SharedListener()
 
     def broken(data: bytes, addr: tuple[str, int]) -> None:
@@ -274,9 +274,9 @@ async def test_every_failing_subscriber_is_logged(caplog: pytest.LogCaptureFixtu
         with caplog.at_level(logging.DEBUG, logger=udp.__name__):
             sender.send(b"x")
             await next_of(queue)
-        assert endpoint.errors == 1
-        assert any("boom" in r.exc_text for r in caplog.records if r.exc_text)
-        assert any(r.message == "DDP subscriber failed" and "bang" in r.exc_text for r in caplog.records if r.exc_text)
+        assert (shared.callback_errors(broken), shared.callback_errors(also_broken), endpoint.errors) == (1, 1, 0)
+        failed = [r for r in caplog.records if r.msg == "UDP %s failed" and r.levelno == logging.WARNING]
+        assert [("boom" in (r.exc_text or ""), "bang" in (r.exc_text or "")) for r in failed] == [(True, False), (False, True)]
     finally:
         await sender.close()
         await shared.release(broken)

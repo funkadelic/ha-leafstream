@@ -88,7 +88,6 @@ class DdpAssembler:
         self._buffer = bytearray((first_led + led_count) * 3)
         self._start = first_led * 3
         self._extent = 0
-        self.led_count = led_count
         self.accepted = 0
         self.drops: Counter[DropReason] = Counter()
 

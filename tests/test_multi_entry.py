@@ -1,6 +1,7 @@
 """Two entries, one per controller, side by side on the one DDP listener."""
 
 import asyncio
+import logging
 import socket
 from collections.abc import AsyncIterator
 from typing import Any
@@ -220,6 +221,25 @@ async def test_listener_errors_show_on_every_entry(
     assert listener is not None
     listener._protocol.error_received(OSError("refused"))
     assert [e.runtime_data.bridge.error_counts()["udp_listener"] for e in (first, second)] == [1, 1]
+    for entry in (first, second):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_failing_callback_counts_only_on_its_own_entry(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    controllers: asyncio.Queue[tuple[bytes, int]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One entry's raising callback raises its own count and warns once; the other entry still gets the frame."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.udp")
+    first, second = await load_two(hass, aioclient_mock)
+    with patch.object(first.runtime_data.bridge._assembler, "feed", side_effect=ValueError("boom")):
+        await send_ddp(ddp_port(), ddp(RED, GREEN, BLUE), ddp(RED, GREEN, BLUE))
+        await until(lambda: first.runtime_data.bridge.error_counts()["udp_listener"] == 2)
+    assert second.runtime_data.bridge.error_counts()["udp_listener"] == 0
+    assert second.runtime_data.bridge.receiving
+    assert [r.levelno for r in caplog.records if r.msg == "UDP %s failed"] == [logging.WARNING, logging.DEBUG]
     for entry in (first, second):
         assert await hass.config_entries.async_unload(entry.entry_id)
 

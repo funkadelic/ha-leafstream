@@ -106,7 +106,7 @@ class SharedListener:
 
     def __init__(self) -> None:
         self._lock = asyncio.Lock()
-        self._subscribers: dict[DatagramHandler, None] = {}  # insertion-ordered; doubles as the refcount
+        self._subscribers: dict[DatagramHandler, _Protocol] = {}  # insertion-ordered; doubles as the refcount
         self._endpoint: UdpEndpoint | None = None
 
     @property
@@ -119,8 +119,13 @@ class SharedListener:
         async with self._lock:
             if self._endpoint is None:
                 self._endpoint = await open_listener(const.DEFAULT_PORT, self._fan_out)
-            self._subscribers[on_datagram] = None
+            self._subscribers[on_datagram] = _Protocol(on_datagram)
             return self._endpoint
+
+    def callback_errors(self, on_datagram: DatagramHandler) -> int:
+        """Callback failures of one subscriber; 0 when it is not subscribed."""
+        protocol = self._subscribers.get(on_datagram)
+        return protocol.errors if protocol else 0
 
     async def release(self, on_datagram: DatagramHandler) -> None:
         """Unsubscribe at once, then close the port if that was the last subscriber."""
@@ -133,18 +138,9 @@ class SharedListener:
             self._endpoint = None  # only now, so a config flow never probes a port still closing
 
     def _fan_out(self, data: bytes, addr: tuple[str, int]) -> None:
-        """Deliver to every subscriber; the first failure is re-raised after the rest, so the endpoint counts it."""
-        failure: Exception | None = None
-        for on_datagram in tuple(self._subscribers):
-            try:
-                on_datagram(data, addr)
-            except Exception as err:
-                if failure is None:
-                    failure = err
-                else:
-                    _LOGGER.exception("DDP subscriber failed")
-        if failure is not None:
-            raise failure
+        """Deliver to every subscriber; each protocol contains, counts and logs its own failure."""
+        for protocol in tuple(self._subscribers.values()):
+            protocol.datagram_received(data, addr)
 
 
 DDP_LISTENER: HassKey[SharedListener] = HassKey(f"{DOMAIN}_ddp_listener")

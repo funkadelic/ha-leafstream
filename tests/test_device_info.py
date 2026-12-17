@@ -7,7 +7,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream import async_remove_config_entry_device
-from custom_components.leafstream.const import CONF_MODEL, DOMAIN
+from custom_components.leafstream.const import DOMAIN
 
 from .conftest import LOCAL, SERIAL, add_entry, load_fixture, register_controller
 
@@ -15,10 +15,10 @@ pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 
 async def test_the_device_carries_the_vendor_model_and_title(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """The registry names Nanoleaf as manufacturer, the stored model, and the entry title, and follows a rename."""
+    """The registry names Nanoleaf as manufacturer, the live model, and the entry title, and follows a rename."""
     register_controller(aioclient_mock, LOCAL, length={"numLEDs": 3})
     entry = add_entry(hass)
-    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MODEL: "NL73K3"}, title="Garden lights")
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "model": "NL00K0"}, title="Garden lights")
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
@@ -31,6 +31,22 @@ async def test_the_device_carries_the_vendor_model_and_title(hass: HomeAssistant
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
     assert device is not None
     assert device.name == "Porch lights"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(("raw", "shown"), [(" NL71K1 ", "NL71K1"), ("", None)])
+async def test_the_device_model_is_the_stripped_live_read(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, raw: str, shown: str | None
+) -> None:
+    """The model is whatever GET / reported at this load, stripped; an empty one shows no model."""
+    register_controller(aioclient_mock, LOCAL, root={**load_fixture("get_root.json"), "model": raw}, length={"numLEDs": 3})
+    entry = add_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, SERIAL), entry.entry_id)
+    assert device is not None
+    assert device.model == shown
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

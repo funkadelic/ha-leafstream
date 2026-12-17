@@ -99,8 +99,10 @@ class Bridge:
         return self._egress.frames_sent
 
     def error_counts(self) -> dict[str, int]:
-        """Faults by cause since load; closed sockets read 0."""
-        return fault_counts(self._assembler.drops, self._listener, self._egress.endpoint, self._enabler.failures)
+        """Faults by cause since load; closed sockets read 0, and listener callback failures count on this entry only."""
+        counts = fault_counts(self._assembler.drops, self._listener, self._egress.endpoint, self._enabler.failures)
+        counts["udp_listener"] += self._ddp.callback_errors(self._on_datagram)
+        return counts
 
     async def async_start(self) -> None:
         """Open the sender, then join the shared listener, so no frame arrives without a way out."""

@@ -77,7 +77,7 @@ class Status:
         """Begin the idle liveness probe, unless already running."""
         if self._handle is not None or self._slot.running:
             return
-        self._schedule()
+        self._schedule(PROBE_INTERVAL)
 
     def stop(self) -> None:
         """Cancel the pending tick and any probe in flight."""
@@ -86,13 +86,14 @@ class Status:
             self._handle = None
         self._slot.cancel()
 
-    def _schedule(self) -> None:
-        self._handle = self._clock.call_later(PROBE_INTERVAL, self._tick)
+    def _schedule(self, delay: float) -> None:
+        self._handle = self._clock.call_later(delay, self._tick)
 
     def _tick(self) -> None:
         self._handle = None
-        if self._clock.time() - self._last_ok < PROBE_INTERVAL:
-            self._schedule()  # a recent read already proves liveness
+        age = self._clock.time() - self._last_ok
+        if age < PROBE_INTERVAL:
+            self._schedule(PROBE_INTERVAL - age)  # a recent read proves liveness; tick when it is PROBE_INTERVAL old
             return
         self._slot.spawn(self._probe())
 
@@ -107,7 +108,7 @@ class Status:
             self.miss()
         else:
             self.ok()
-        self._schedule()
+        self._schedule(PROBE_INTERVAL)
 
 
 def fault_counts(

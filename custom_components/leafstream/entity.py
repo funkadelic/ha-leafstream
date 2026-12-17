@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from .const import CONF_MODEL, DOMAIN
+from .const import DOMAIN
 
 if TYPE_CHECKING:
     from . import LeafstreamConfigEntry
@@ -32,7 +32,7 @@ class LeafstreamEntity(Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             manufacturer="Nanoleaf",
-            model=entry.data.get(CONF_MODEL),
+            model=info.model.strip() or None,
             name=entry.title,
             serial_number=info.serial,
             sw_version=info.firmware,
