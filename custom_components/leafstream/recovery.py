@@ -14,6 +14,7 @@ from .task_slot import TaskSlot
 _LOGGER = logging.getLogger(__name__)
 
 LENGTH_RECHECK_DELAY: Final = 1.0
+LENGTH_RETRY_DELAY: Final = 30.0  # after a read the controller did not answer
 
 
 class LengthRecheck:
@@ -36,12 +37,14 @@ class LengthRecheck:
         self._handle: Handle | None = None
         self._slot = TaskSlot(hass, entry, "leafstream length re-check")
         self._reloaded = False
+        self._expected = 0
 
     def start(self, expected: int) -> None:
         """Read the count now, comparing it with the one the bridge was built for; a check already running wins."""
         if self._handle is not None or self._slot.running:
             return
-        self._spawn(self._first(expected))
+        self._expected = expected
+        self._spawn(self._first())
 
     def stop(self) -> bool:
         """Cancel a pending second read and any read in flight; True when that cut a check short."""
@@ -56,8 +59,8 @@ class LengthRecheck:
         self._handle = None
         self._slot.spawn(coro)
 
-    async def _first(self, expected: int) -> None:
-        if (count := await self._read()) is None or count == expected:
+    async def _first(self) -> None:
+        if (count := await self._read()) is None or count == self._expected:
             return
         # Not back to back: a second read a moment later filters a transient answer.
         self._handle = self._clock.call_later(LENGTH_RECHECK_DELAY, lambda: self._spawn(self._second(count)))
@@ -73,7 +76,9 @@ class LengthRecheck:
         try:
             return await self._client.get_length()
         except ConnectError:
-            _LOGGER.debug("Could not re-read the Nanoleaf LED count; keeping the current one")
+            _LOGGER.debug("Could not re-read the Nanoleaf LED count; keeping the current one for now")
+            # A controller still starting up gets the whole check again, spaced out, not once per frame.
+            self._handle = self._clock.call_later(LENGTH_RETRY_DELAY, lambda: self._spawn(self._first()))
         except AuthError:
             self._slot.release()
             await self._on_rejected()
