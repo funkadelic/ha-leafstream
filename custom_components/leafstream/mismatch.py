@@ -26,7 +26,7 @@ class CountMismatch:
         self._warned_for: tuple[int, bool] | None = None
 
     def check(self, wled_leds: int) -> bool:
-        """Log a differing count once; True when it warrants a re-read of the controller's count."""
+        """Log a differing count once; True when it differs, which warrants a re-read of the controller's count."""
         if wled_leds == self._end:
             return False
         quiet = wled_leds > self._end and not self._sole()
@@ -41,4 +41,4 @@ class CountMismatch:
             else:
                 fate = "clipped" if wled_leds > self._end else "padded with black"
                 _LOGGER.warning(_RANGE_MISMATCH if self._offset else _COUNT_MISMATCH, wled_leds, self._end, fate, self._end)
-        return not quiet
+        return True  # a longer frame beside other entries too: this controller may have grown

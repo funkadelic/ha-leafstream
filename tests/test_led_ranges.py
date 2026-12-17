@@ -77,15 +77,15 @@ async def test_only_the_sole_entry_warns_about_a_longer_frame(
     assert await hass.config_entries.async_unload(first.entry_id)
 
 
-async def test_a_longer_frame_beside_another_entry_starts_no_re_read(
+async def test_a_longer_frame_beside_another_entry_still_re_reads_the_count(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, controllers: asyncio.Queue[tuple[bytes, int]]
 ) -> None:
-    """The rest of the frame is for the other controller, so /length is not read again."""
+    """The rest may be for the other controller, or this one may have grown: /length is read once more."""
     first, second = await load_two(hass, aioclient_mock, options_b={CONF_LED_OFFSET: 3})
     await send_ddp(ddp_port(), ddp(*[RED] * 6))
     await per_entry(controllers, first, second)
     await settle(hass)
-    assert calls(aioclient_mock, "GET", "/length") == 2
+    assert calls(aioclient_mock, "GET", "/length") == 3
     for entry in (first, second):
         assert await hass.config_entries.async_unload(entry.entry_id)
 

@@ -65,12 +65,12 @@ def test_a_header_only_push_re_emits_the_slice() -> None:
 def test_frame_length_log_rules(
     caplog: pytest.LogCaptureFixture, first_led: int, sole: bool, wled: int, level: int, args: tuple[object, ...]
 ) -> None:
-    """A mismatched count logs once at the level the entry's situation calls for, and asks for a re-read only when it warns."""
+    """A mismatched count logs once at the level the entry's situation calls for, and always asks for a re-read."""
     mismatch = CountMismatch(first_led, 2, lambda: sole)
     with caplog.at_level(logging.DEBUG, logger=LOGGER):
         results = [mismatch.check(wled), mismatch.check(wled)]
     assert [(r.levelno, r.msg, *r.args) for r in caplog.records] == [(level, *args)]
-    assert results == [level == logging.WARNING] * 2
+    assert results == [True, True]
 
 
 def test_a_frame_ending_at_the_range_end_is_silent(caplog: pytest.LogCaptureFixture) -> None:
