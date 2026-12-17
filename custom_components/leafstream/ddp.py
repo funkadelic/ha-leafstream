@@ -1,14 +1,11 @@
 """DDP (Distributed Display Protocol) datagram parsing and frame assembly."""
 
-import logging
 import struct
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
-
-_LOGGER = logging.getLogger(__name__)
 
 HEADER: Final = struct.Struct(">BBBBIH")
 VERSION_MASK: Final = 0xC0
@@ -76,37 +73,21 @@ def parse(data: bytes) -> DdpPacket | DropReason:
     return DdpPacket(bool(flags & FLAG_PUSH), offset, data[start : start + length])
 
 
-_COUNT_MISMATCH: Final = (
-    "WLED sends %d LEDs but the controller has %d: the difference is %s. "
-    "If the controller's count is right, set WLED's LED count to %d"
-)
-_RANGE_MISMATCH: Final = (
-    "WLED sends %d LEDs but this controller's range needs %d: the difference is %s. "
-    "If the controller's count is right, set WLED's LED count to %d"
-)
-
-
 class DdpAssembler:
     """Writes packet payloads into one fixed RGB buffer and emits it on push."""
 
     def __init__(
         self,
         led_count: int,
-        on_mismatch: Callable[[], None] = lambda: None,
         *,
         first_led: int = 0,
-        sole: Callable[[], bool] = lambda: True,
         on_length: Callable[[int], None] = lambda _leds: None,
     ) -> None:
-        """Hold (first_led + led_count) * 3 bytes, emit the led_count LEDs from first_led; sole() is true for a lone entry."""
-        self._sole = sole
+        """Hold (first_led + led_count) * 3 bytes, emit the led_count LEDs from first_led."""
         self._on_length = on_length
-        self._on_mismatch = on_mismatch
         self._buffer = bytearray((first_led + led_count) * 3)
         self._start = first_led * 3
-        self._end_led = first_led + led_count
         self._extent = 0
-        self._warned_for: tuple[int, bool] | None = None
         self.led_count = led_count
         self.accepted = 0
         self.drops: Counter[DropReason] = Counter()
@@ -131,34 +112,11 @@ class DdpAssembler:
             return None
         if 0 < self._extent < size:
             self._buffer[self._extent :] = bytes(size - self._extent)  # shorter frame: pad with black
-        self._check_led_count()
+        self._report_led_count()
         return bytes(self._buffer[self._start :])
 
-    def _check_led_count(self) -> None:
-        """Report every push's WLED LED count; warn once for each count that differs from the controller's."""
+    def _report_led_count(self) -> None:
+        """Report each push's WLED LED count to on_length."""
         wled_leds, self._extent = self._extent // 3, 0
-        if not wled_leds:
-            return
-        self._on_length(wled_leds)
-        if wled_leds == self._end_led:
-            return
-        self._on_mismatch()
-        quiet = wled_leds > self._end_led and not self._sole()
-        if (wled_leds, quiet) == self._warned_for:
-            return
-        self._warned_for = (wled_leds, quiet)  # keyed on quiet too, so losing a sibling still warns
-        if quiet:
-            _LOGGER.debug(
-                "WLED sends %d LEDs and this controller's range needs %d: the rest is for the other controllers",
-                wled_leds,
-                self._end_led,
-            )
-            return
-        fate = "clipped" if wled_leds > self._end_led else "padded with black"
-        _LOGGER.warning(
-            _RANGE_MISMATCH if self._start else _COUNT_MISMATCH,
-            wled_leds,
-            self._end_led,
-            fate,
-            self._end_led,
-        )
+        if wled_leds:
+            self._on_length(wled_leds)

@@ -6,10 +6,11 @@ from unittest.mock import Mock
 import pytest
 
 from custom_components.leafstream.ddp import DdpAssembler
+from custom_components.leafstream.mismatch import CountMismatch
 
 from .test_ddp import pkt
 
-LOGGER = "custom_components.leafstream.ddp"
+LOGGER = "custom_components.leafstream.mismatch"
 TEXT = (
     "WLED sends %d LEDs but the controller has %d: the difference is %s. "
     "If the controller's count is right, set WLED's LED count to %d"
@@ -64,34 +65,30 @@ def test_a_header_only_push_re_emits_the_slice() -> None:
 def test_frame_length_log_rules(
     caplog: pytest.LogCaptureFixture, first_led: int, sole: bool, wled: int, level: int, args: tuple[object, ...]
 ) -> None:
-    """A mismatched frame calls back once and logs once, at the level the entry's situation calls for."""
-    on_mismatch = Mock()
-    assembler = DdpAssembler(2, on_mismatch, first_led=first_led, sole=lambda: sole)
+    """A mismatched count logs once at the level the entry's situation calls for, and asks for a re-read only when it warns."""
+    mismatch = CountMismatch(first_led, 2, lambda: sole)
     with caplog.at_level(logging.DEBUG, logger=LOGGER):
-        assembler.feed(pkt(leds(wled)))
-        assembler.feed(pkt(leds(wled)))
+        results = [mismatch.check(wled), mismatch.check(wled)]
     assert [(r.levelno, r.msg, *r.args) for r in caplog.records] == [(level, *args)]
-    assert on_mismatch.call_count == 2
+    assert results == [level == logging.WARNING] * 2
 
 
 def test_a_frame_ending_at_the_range_end_is_silent(caplog: pytest.LogCaptureFixture) -> None:
-    on_mismatch = Mock()
-    assembler = DdpAssembler(2, on_mismatch, first_led=3, sole=lambda: False)
+    mismatch = CountMismatch(3, 2, lambda: False)
     with caplog.at_level(logging.DEBUG, logger=LOGGER):
-        assembler.feed(pkt(leds(5)))
+        assert not mismatch.check(5)
     assert not caplog.records
-    on_mismatch.assert_not_called()
 
 
 def test_losing_the_other_entries_turns_a_quiet_clip_into_a_warning(caplog: pytest.LogCaptureFixture) -> None:
     """A longer frame logged at debug while siblings existed still warns once they are gone."""
     sole = False
-    assembler = DdpAssembler(2, sole=lambda: sole)
+    mismatch = CountMismatch(0, 2, lambda: sole)
     with caplog.at_level(logging.DEBUG, logger=LOGGER):
-        assembler.feed(pkt(leds(4)))
+        mismatch.check(4)
         sole = True
-        assembler.feed(pkt(leds(4)))
-        assembler.feed(pkt(leds(4)))
+        mismatch.check(4)
+        mismatch.check(4)
     assert [r.levelno for r in caplog.records] == [logging.DEBUG, logging.WARNING]
 
 

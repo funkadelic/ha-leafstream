@@ -13,6 +13,7 @@ from .egress import FrameSender
 from .enabler import StreamEnabler
 from .idle import IDLE_TIMEOUT, IdleTimer
 from .issues import NoFramesWatch, ShortFrameWatch
+from .mismatch import CountMismatch
 from .pacer import FramePacer
 from .recovery import LengthRecheck
 from .settings import Settings, sole_entry
@@ -64,10 +65,9 @@ class Bridge:
         self.foreign_dropped = 0
         self.status = Status(hass, entry, client, self._on_rejected)
         self._no_frames = NoFramesWatch(hass, entry.entry_id, settings.source_ip)
-        self.short_frames = short_frames = ShortFrameWatch(hass, entry, settings.led_offset, led_count)
-        self._assembler = DdpAssembler(
-            led_count, self._on_count_mismatch, first_led=settings.led_offset, sole=sole_entry(hass), on_length=short_frames.push
-        )
+        self.short_frames = ShortFrameWatch(hass, entry, settings.led_offset, led_count)
+        self._mismatch = CountMismatch(settings.led_offset, led_count, sole_entry(hass))
+        self._assembler = DdpAssembler(led_count, first_led=settings.led_offset, on_length=self._on_length)
         self._egress = FrameSender(range(led_count), settings.transition, hass.loop.time)
         self._pacer = FramePacer(hass.loop, self._egress.send, settings.max_fps)
         self._watcher = StreamWatcher(
@@ -179,6 +179,11 @@ class Bridge:
             self.mode = Mode.YIELDED if verdict is Verdict.YIELD else Mode.LIVE
         self._recovering = self._recovering or verdict is Verdict.REENABLE
         self._release()
+
+    def _on_length(self, wled_leds: int) -> None:
+        self.short_frames.push(wled_leds)
+        if self._mismatch.check(wled_leds):
+            self._on_count_mismatch()
 
     def _on_count_mismatch(self) -> None:
         """Lights added since setup: re-read the count once per WLED session rather than clip its frames."""
