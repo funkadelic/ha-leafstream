@@ -96,10 +96,6 @@ async def test_random_events_keep_the_rules(
         b._on_count_mismatch()
         assert b._count_checked is (checked or before is Mode.LIVE)
 
-    def unanswered() -> None:
-        b._on_recheck_unanswered()
-        assert not b._count_checked
-
     events: list[Callable[[], None]] = [
         lambda: b._on_datagram(GOLDEN_DDP, ADDR),
         pause,
@@ -107,7 +103,6 @@ async def test_random_events_keep_the_rules(
         idle,
         verdict,
         mismatch,
-        unanswered,
     ]
     seen: set[str] = set()
     for _ in range(STEPS):

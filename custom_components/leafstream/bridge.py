@@ -49,7 +49,7 @@ class Bridge:
     | _held          | a frame while PAUSED                     | resume, WLED idle             |
     | receiving      | an accepted WLED frame, in any mode      | WLED idle, stop               |
     | _recovering    | REENABLE verdict, a re-read cut short    | the next successful enable    |
-    | _count_checked | WLED count mismatch while live           | WLED idle, unanswered re-read |
+    | _count_checked | WLED count mismatch while live           | WLED idle                     |
     | _rejected      | token rejected; terminal, entry reloads  | never                         |
 
     Until stopped: _held implies PAUSED and receiving, streaming implies LIVE, _recovering implies not
@@ -74,7 +74,7 @@ class Bridge:
             hass, entry, client, self._on_verdict, self._on_rejected, on_ok=self.status.ok, on_miss=self.status.miss
         )
         self._enabler = StreamEnabler(hass, entry, client, self._on_enabled, self._on_rejected)
-        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected, on_unanswered=self._on_recheck_unanswered)
+        self._recheck = LengthRecheck(hass, entry, client, self._on_rejected)
         self._led_count = led_count
         self._recovering = False  # a reboot verdict or a re-read cut short: the next enable re-reads the LED count
         self._count_checked = False  # a WLED count mismatch re-read this session
@@ -191,10 +191,6 @@ class Bridge:
             return  # paused or handed off: the controller is left alone
         self._count_checked = True
         self._recheck.start(self._led_count)
-
-    def _on_recheck_unanswered(self) -> None:
-        """A failed read does not use up the session's check."""
-        self._count_checked = False
 
     def _on_idle(self) -> None:
         self.receiving = False  # _release notifies
