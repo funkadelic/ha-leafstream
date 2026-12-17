@@ -77,7 +77,7 @@ class LengthRecheck:
             return await self._client.get_length()
         except ConnectError:
             _LOGGER.debug("Could not re-read the Nanoleaf LED count; keeping the current one for now")
-            # A controller still starting up gets the whole check again, spaced out, not once per frame.
+            # A controller still starting up gets the whole check again after a wait.
             self._handle = self._clock.call_later(LENGTH_RETRY_DELAY, lambda: self._spawn(self._first()))
         except AuthError:
             self._slot.release()
