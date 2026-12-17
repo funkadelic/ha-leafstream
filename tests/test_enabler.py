@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.const import CONF_HOST, CONF_TOKEN
@@ -29,7 +29,7 @@ class Clock:
         return self.now
 
 
-def _enabler(hass: HomeAssistant, clock: Clock, on_enabled: Mock, on_rejected: AsyncMock) -> StreamEnabler:
+def _enabler(hass: HomeAssistant, clock: Clock, on_enabled: Mock, on_rejected: Mock) -> StreamEnabler:
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_HOST: HOST, CONF_TOKEN: TOKEN})
     entry.add_to_hass(hass)
     client = NanoleafClient(async_get_clientsession(hass), HOST, TOKEN)
@@ -44,7 +44,7 @@ async def test_first_frame_enables_once(hass: HomeAssistant, aioclient_mock: Aio
     """Three quick frames start one PUT; success enables and later frames start none."""
     register_controller(aioclient_mock)
     on_enabled = Mock()
-    enabler = _enabler(hass, Clock(), on_enabled, AsyncMock())
+    enabler = _enabler(hass, Clock(), on_enabled, Mock())
 
     for _ in range(3):
         enabler.on_frame()
@@ -85,7 +85,7 @@ async def test_failed_put_waits_for_cooldown(
     _script(aioclient_mock, [500, 500, 204])
     clock = Clock()
     on_enabled = Mock()
-    enabler = _enabler(hass, clock, on_enabled, AsyncMock())
+    enabler = _enabler(hass, clock, on_enabled, Mock())
     caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.enabler")
 
     await _frame(hass, enabler)
@@ -119,7 +119,7 @@ async def test_one_request_in_flight(hass: HomeAssistant, aioclient_mock: Aiohtt
     """Frames during an unanswered PUT start no second request."""
     gate = asyncio.Event()
     _script(aioclient_mock, [204], gate)
-    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+    enabler = _enabler(hass, Clock(), Mock(), Mock())
 
     enabler.on_frame()
     await asyncio.sleep(0)
@@ -136,7 +136,7 @@ async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_
     """A timed-out PUT leaves streaming off and waits out the cooldown."""
     _script(aioclient_mock, [TimeoutError(), 204])
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     await _frame(hass, enabler)
     assert not enabler.enabled
@@ -151,11 +151,11 @@ async def test_timeout_behaves_like_server_error(hass: HomeAssistant, aioclient_
 async def test_auth_rejection_hands_off_once(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A 401 awaits on_rejected once and no later frame sends; logging and the reload are the bridge's job."""
+    """A 401 calls on_rejected once and no later frame sends; logging and the reload are the bridge's job."""
     caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.enabler")
     _script(aioclient_mock, [401])
     clock = Clock()
-    on_rejected = AsyncMock()
+    on_rejected = Mock()
     enabler = _enabler(hass, clock, Mock(), on_rejected)
 
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
@@ -164,7 +164,7 @@ async def test_auth_rejection_hands_off_once(
         await _frame(hass, enabler)
 
     assert _puts(aioclient_mock) == 1
-    on_rejected.assert_awaited_once_with()
+    on_rejected.assert_called_once_with()
     reload.assert_not_called()
     assert not enabler.enabled
     assert [r for r in caplog.records if r.name == "custom_components.leafstream.enabler"] == []
@@ -174,7 +174,7 @@ async def test_backoff_doubles_to_the_cap(hass: HomeAssistant, aioclient_mock: A
     """Retries start exactly at 5, 10, 20, 40, 60 and 60 s after each failure, and not a tick earlier."""
     _script(aioclient_mock, [500] * 7)
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     for puts, at in enumerate([100, 105, 115, 135, 175, 235, 295], start=1):
         if puts > 1:
@@ -192,7 +192,7 @@ async def test_backoff_restarts_at_five_seconds_after_success_and_reset(
     """Success, and a backoff-forgetting reset, each put the next failure back on the 5 s delay."""
     _script(aioclient_mock, [500, 500, 204, 500, 500, 500, 500])
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     await _frame(hass, enabler)
     clock.now += 5
@@ -221,7 +221,7 @@ async def test_plain_reset_keeps_the_backoff(hass: HomeAssistant, aioclient_mock
     """A release mid-outage neither retries early nor shortens the next delay."""
     _script(aioclient_mock, [500, 500, 500])
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     await _frame(hass, enabler)
     enabler.reset()
@@ -244,7 +244,7 @@ async def test_reset_cancels_an_inflight_put(hass: HomeAssistant, aioclient_mock
     gate = asyncio.Event()
     _script(aioclient_mock, [204, 204], gate)
     on_enabled = Mock()
-    enabler = _enabler(hass, Clock(), on_enabled, AsyncMock())
+    enabler = _enabler(hass, Clock(), on_enabled, Mock())
 
     enabler.on_frame()
     await asyncio.sleep(0)
@@ -263,7 +263,7 @@ async def test_failures_count_failed_puts_only(hass: HomeAssistant, aioclient_mo
     """Each failed PUT adds one; a success adds none."""
     _script(aioclient_mock, [500, 500, 204])
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
     assert enabler.failures == 0
 
     await _frame(hass, enabler)
@@ -279,7 +279,7 @@ async def test_failures_count_failed_puts_only(hass: HomeAssistant, aioclient_mo
 async def test_a_rejected_token_counts_as_a_failure(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     """A 401 is handed to on_rejected and also counts as a failed PUT."""
     _script(aioclient_mock, [401])
-    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+    enabler = _enabler(hass, Clock(), Mock(), Mock())
 
     await _frame(hass, enabler)
     assert enabler.failures == 1

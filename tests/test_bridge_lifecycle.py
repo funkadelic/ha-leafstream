@@ -56,33 +56,23 @@ async def test_put_answered_after_stop_starts_nothing(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_pause_during_the_rejection_hand_off_reloads(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A 401 on the display PUT reloads once even when a pause lands while the bridge is closing."""
+async def test_a_pause_after_a_rejected_put_starts_nothing(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A pause, a resume and a frame landing before the reload's unload send no second PUT and reload once."""
     _started, release = gated_put(aioclient_mock, 401)
     entry = await load(hass, aioclient_mock)
     b = entry.runtime_data.bridge
-    assert b._listener is not None
-    closing, close_gate = asyncio.Event(), asyncio.Event()
-    close = b._listener.close
 
-    async def slow_close() -> None:
-        closing.set()
-        await close_gate.wait()
-        await close()
-
-    with (
-        patch.object(b._listener, "close", side_effect=slow_close),
-        patch.object(hass.config_entries, "async_schedule_reload") as reload,
-    ):
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
         b._on_datagram(GOLDEN_DDP, ADDR)
         release.set()
-        async with asyncio.timeout(2):
-            await closing.wait()
+        await until(lambda: reload.call_count)
         b.set_paused(True)
-        close_gate.set()
+        b.set_paused(False)
+        b._on_datagram(GOLDEN_DDP, ADDR)
         await hass.async_block_till_done(wait_background_tasks=True)
 
     reload.assert_called_once_with(entry.entry_id)
+    assert calls(aioclient_mock, "PUT", "/effects") == 1
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -90,7 +80,7 @@ async def test_pause_during_the_rejection_hand_off_reloads(hass: HomeAssistant, 
 async def test_a_401_after_the_request_suspends_still_reloads(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, reader: str
 ) -> None:
-    """The stop inside the rejection hand-off must not cancel the reader's own task before the reload is scheduled."""
+    """A 401 that lands after the reader's request suspends still reloads once."""
     monkeypatch.setattr(watcher, "POLL_INTERVAL", 0.02)
     monkeypatch.setattr(status, "PROBE_INTERVAL", 0.05 if reader == "probe" else 60)
     entry = await load(hass, aioclient_mock)

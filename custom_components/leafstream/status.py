@@ -1,7 +1,7 @@
 """Listener hub the bridge pushes state changes through, and the controller's availability."""
 
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntry
@@ -29,7 +29,7 @@ class Status:
         hass: HomeAssistant,
         entry: ConfigEntry,
         client: NanoleafClient,
-        on_rejected: Callable[[], Awaitable[None]],
+        on_rejected: Callable[[], None],
         *,
         clock: Clock | None = None,
     ) -> None:
@@ -101,8 +101,7 @@ class Status:
         try:
             await self._client.get_state()
         except AuthError:
-            self._slot.release()
-            await self._on_rejected()
+            self._on_rejected()
             return
         except ConnectError:
             self.miss()

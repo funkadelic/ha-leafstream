@@ -292,8 +292,8 @@ async def test_second_rejection_is_ignored(hass: HomeAssistant, aioclient_mock: 
     """Two sources rejected at once (a poll and a re-check) still reload once."""
     entry = await load(hass, aioclient_mock)
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
-        await entry.runtime_data.bridge._on_rejected()
-        await entry.runtime_data.bridge._on_rejected()
+        entry.runtime_data.bridge._on_rejected()
+        entry.runtime_data.bridge._on_rejected()
     reload.assert_called_once_with(entry.entry_id)
     assert await hass.config_entries.async_unload(entry.entry_id)
 

@@ -1,7 +1,7 @@
 """After a reboot recovery or a WLED count mismatch, re-read the LED count; two agreeing new reads reload the entry."""
 
 import logging
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Callable, Coroutine
 from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
@@ -25,7 +25,7 @@ class LengthRecheck:
         hass: HomeAssistant,
         entry: ConfigEntry,
         client: NanoleafClient,
-        on_rejected: Callable[[], Awaitable[None]],
+        on_rejected: Callable[[], None],
         *,
         clock: Clock | None = None,
     ) -> None:
@@ -80,6 +80,5 @@ class LengthRecheck:
             # A controller still starting up gets the whole check again after a wait.
             self._handle = self._clock.call_later(LENGTH_RETRY_DELAY, lambda: self._spawn(self._first()))
         except AuthError:
-            self._slot.release()
-            await self._on_rejected()
+            self._on_rejected()
         return None

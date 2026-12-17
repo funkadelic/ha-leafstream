@@ -27,11 +27,11 @@ INFO = "custom_components.leafstream.status"
 __all__ = ["receiver"]
 
 
-def make(hass: HomeAssistant) -> tuple[FakeClock, AsyncMock, AsyncMock, Mock, Status]:
+def make(hass: HomeAssistant) -> tuple[FakeClock, AsyncMock, Mock, Mock, Status]:
     """A status on a fake clock with a listener registered."""
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)
-    client, on_rejected, listener, clock = AsyncMock(), AsyncMock(), Mock(), FakeClock()
+    client, on_rejected, listener, clock = AsyncMock(), Mock(), Mock(), FakeClock()
     sts = Status(hass, entry, client, on_rejected, clock=clock)
     sts.add_listener(listener)
     return clock, client, on_rejected, listener, sts
@@ -114,12 +114,12 @@ async def test_the_probe_reads_once_and_counts_the_outcome(hass: HomeAssistant) 
 
 
 async def test_a_rejected_probe_hands_off_without_rescheduling(hass: HomeAssistant) -> None:
-    """A 401 awaits on_rejected once and leaves no next tick."""
+    """A 401 calls on_rejected once and leaves no next tick."""
     clock, client, on_rejected, _, sts = make(hass)
     client.get_state.side_effect = AuthError("x")
     sts.start()
     await probe_tick(hass, clock)
-    on_rejected.assert_awaited_once_with()
+    on_rejected.assert_called_once_with()
     assert len(clock.calls) == 1
 
 
@@ -241,7 +241,7 @@ async def test_watcher_polls_drive_the_same_availability(
 async def test_a_rejected_probe_reloads_once(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A probe answered 401 stops the bridge and schedules one reload, and probes no more."""
+    """A probe answered 401 stops sending and schedules one reload, and probes no more."""
     monkeypatch.setattr(status, "PROBE_INTERVAL", 0.05)
     entry = await load(hass, aioclient_mock)
     aioclient_mock.clear_requests()

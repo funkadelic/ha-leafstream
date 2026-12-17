@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import Mock
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -17,7 +17,7 @@ from .test_watcher import make, tick
 
 async def test_a_stopped_enabler_starts_nothing(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     _script(aioclient_mock, [204])
-    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+    enabler = _enabler(hass, Clock(), Mock(), Mock())
 
     enabler.stop()
     await _frame(hass, enabler)
@@ -29,7 +29,7 @@ async def test_forgetting_the_backoff_retries_at_once(hass: HomeAssistant, aiocl
     _script(aioclient_mock, [500, 204])
     clock = Clock()
     clock.now = 0.0
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     await _frame(hass, enabler)
     clock.now = 0.5
@@ -42,7 +42,7 @@ async def test_forgetting_the_backoff_retries_at_once(hass: HomeAssistant, aiocl
 async def test_failures_add_up_across_error_kinds(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     _script(aioclient_mock, [500, 401])
     clock = Clock()
-    enabler = _enabler(hass, clock, Mock(), AsyncMock())
+    enabler = _enabler(hass, clock, Mock(), Mock())
 
     await _frame(hass, enabler)
     clock.now += 5
@@ -56,7 +56,7 @@ async def test_a_failure_after_a_success_warns_again(
 ) -> None:
     _script(aioclient_mock, [204, 500])
     caplog.set_level(logging.DEBUG, logger="custom_components.leafstream.enabler")
-    enabler = _enabler(hass, Clock(), Mock(), AsyncMock())
+    enabler = _enabler(hass, Clock(), Mock(), Mock())
 
     await _frame(hass, enabler)
     enabler.reset()

@@ -1,7 +1,7 @@
 """Polls the controller while streaming to notice a reboot, a scene or color pick, or the lights switched off."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from enum import StrEnum
 from typing import Final
 
@@ -46,7 +46,7 @@ class StreamWatcher:
         entry: ConfigEntry,
         client: NanoleafClient,
         on_verdict: Callable[[Verdict], None],
-        on_rejected: Callable[[], Awaitable[None]],
+        on_rejected: Callable[[], None],
         *,
         on_ok: Callable[[], None] = lambda: None,
         on_miss: Callable[[], None] = lambda: None,
@@ -91,8 +91,7 @@ class StreamWatcher:
             # Off yields whatever the select says, so it is read only while lit.
             select = await self._client.get_effect_select() if on else ""
         except AuthError:
-            self._slot.release()
-            await self._on_rejected()
+            self._on_rejected()
             return
         except ConnectError:
             self._gap_seen = True

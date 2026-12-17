@@ -1,7 +1,7 @@
 """Lazy display enable: the first frame turns extControl streaming on."""
 
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
@@ -25,7 +25,7 @@ class StreamEnabler:
         entry: ConfigEntry,
         client: NanoleafClient,
         on_enabled: Callable[[], None],
-        on_rejected: Callable[[], Awaitable[None]],
+        on_rejected: Callable[[], None],
         *,
         clock: Callable[[], float] | None = None,
     ) -> None:
@@ -72,8 +72,7 @@ class StreamEnabler:
         except AuthError:
             self.failures += 1
             self._stopped = True
-            self._slot.release()
-            await self._on_rejected()
+            self._on_rejected()
         except ConnectError:
             self.failures += 1
             self._next_at = self._next_attempt(self._clock())
@@ -86,5 +85,4 @@ class StreamEnabler:
             self._failing = False
             self._delay = BACKOFF_BASE
             self.enabled = True
-            self._slot.release()
             self._on_enabled()
