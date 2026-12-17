@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release gets security fixes. To stay current, update Leafstream in HACS.
+Only the latest release gets security fixes. To stay current, update Leafstream in the Marketplace, or in HACS before Home Assistant 2026.11.
 
 ## Reporting a vulnerability
 
