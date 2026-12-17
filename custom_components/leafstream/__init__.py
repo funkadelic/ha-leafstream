@@ -30,7 +30,6 @@ PLATFORMS: Final = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
 class LeafstreamRuntime:
     """What a loaded entry holds."""
 
-    client: NanoleafClient
     led_count: int
     bridge: Bridge
     info: NanoleafInfo
@@ -79,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LeafstreamConfigEntry) -
             translation_key="sockets_unavailable",
             translation_placeholders={"port": str(const.DEFAULT_PORT)},
         ) from err
-    entry.runtime_data = LeafstreamRuntime(client, led_count, bridge, info)
+    entry.runtime_data = LeafstreamRuntime(led_count, bridge, info)
     # The restore lands inside this await, so the bridge stays paused until then.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if not bridge.pause_set:

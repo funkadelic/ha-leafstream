@@ -80,8 +80,8 @@ class ShortFrameWatch:
         self._offset = offset
         self._end = offset + count
         self._cancel: CALLBACK_TYPE | None = None
-        # The WLED count the open issue shows; -1 until known, since an ignored issue can outlive a reload.
-        self._shown: int | None = -1
+        self._shown: int | None = None  # the WLED count the open issue shows
+        self._open = True  # an issue may exist; true at load since an ignored one can outlive a reload
         self.wled_leds = 0  # last pushed WLED LED count; diagnostics read it
 
     def push(self, wled_leds: int) -> None:
@@ -105,14 +105,16 @@ class ShortFrameWatch:
 
     def _clear(self) -> None:
         self.idle()
-        if self._shown is not None:
+        if self._open:
             ir.async_delete_issue(self._hass, DOMAIN, self._issue_id)
+            self._open = False
             self._shown = None
 
     @callback
     def _raise(self, _now: datetime) -> None:
         self._cancel = None
         self._shown = self.wled_leds
+        self._open = True
         ir.async_create_issue(
             self._hass,
             DOMAIN,
