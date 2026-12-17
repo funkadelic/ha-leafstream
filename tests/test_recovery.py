@@ -16,7 +16,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from custom_components.leafstream import egress, recovery, watcher
 from custom_components.leafstream.client import AuthError, ConnectError
 from custom_components.leafstream.const import DOMAIN
-from custom_components.leafstream.recovery import LENGTH_RECHECK_DELAY, LengthRecheck
+from custom_components.leafstream.recovery import LENGTH_RECHECK_DELAY, LENGTH_RETRY_DELAY, LengthRecheck
 from custom_components.leafstream.watcher import Verdict
 
 from .conftest import calls, ddp_port
@@ -62,6 +62,25 @@ async def test_a_second_start_while_a_check_runs_is_ignored(hass: HomeAssistant,
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.get_length.await_count == 2
     reload.assert_called_once()
+
+
+async def test_an_unanswered_read_is_tried_again_after_a_wait(hass: HomeAssistant, reload: Mock) -> None:
+    """A controller still starting up gets the whole check again later, and a stop drops the wait."""
+    clock, client, _rejected, check = make(hass, [ConnectError("x"), 90, 90, ConnectError("x")])
+    await run(hass, clock, check)
+    assert client.get_length.await_count == 1
+    clock.advance_to(clock.now + LENGTH_RETRY_DELAY)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    clock.advance_to(clock.now + LENGTH_RECHECK_DELAY)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.get_length.await_count == 3
+    reload.assert_called_once()
+
+    await run(hass, clock, check)
+    assert check.stop() is True
+    clock.advance_to(clock.now + LENGTH_RETRY_DELAY)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.get_length.await_count == 4
 
 
 async def test_expected_count_reads_once(hass: HomeAssistant, reload: Mock) -> None:

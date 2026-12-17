@@ -6,6 +6,7 @@ import struct
 import pytest
 
 from custom_components.leafstream.ddp import DdpAssembler, DdpPacket, DropReason, parse
+from custom_components.leafstream.mismatch import CountMismatch
 
 GOLDEN = bytes.fromhex("41 01 0B 01 00 00 00 00 00 09 FF 00 00 00 FF 00 00 00 FF")
 RGB = bytes.fromhex("FF0000 00FF00 0000FF")
@@ -189,7 +190,7 @@ def test_overlapping_packets_apply_in_arrival_order() -> None:
 
 def test_larger_wled_warns_once_clipped(caplog: pytest.LogCaptureFixture) -> None:
     """A WLED with more LEDs than the controller logs one clipped warning."""
-    assembler = DdpAssembler(2)
+    assembler = DdpAssembler(2, on_length=CountMismatch(0, 2, lambda: True).check)
     with caplog.at_level(logging.WARNING):
         for _ in range(3):
             frame = assembler.feed(pkt(b"\x01" * 12))
@@ -203,7 +204,7 @@ def test_larger_wled_warns_once_clipped(caplog: pytest.LogCaptureFixture) -> Non
 
 def test_smaller_wled_warns_once_padded(caplog: pytest.LogCaptureFixture) -> None:
     """A WLED with fewer LEDs than the controller logs one padded warning."""
-    assembler = DdpAssembler(4)
+    assembler = DdpAssembler(4, on_length=CountMismatch(0, 4, lambda: True).check)
     with caplog.at_level(logging.WARNING):
         frame = assembler.feed(pkt(b"\x01" * 6))
         assembler.feed(pkt(b"\x01" * 6))
@@ -223,7 +224,7 @@ def test_matching_led_count_does_not_warn(caplog: pytest.LogCaptureFixture) -> N
 
 def test_a_different_mismatched_count_warns_again(caplog: pytest.LogCaptureFixture) -> None:
     """Each new WLED count gets its own warning; repeating one does not."""
-    assembler = DdpAssembler(2)
+    assembler = DdpAssembler(2, on_length=CountMismatch(0, 2, lambda: True).check)
     with caplog.at_level(logging.WARNING):
         for leds in (4, 4, 3, 3, 4):
             assembler.feed(pkt(b"\x01" * 3 * leds))

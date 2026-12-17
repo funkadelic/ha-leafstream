@@ -83,17 +83,23 @@ async def test_the_count_is_re_read_once_per_wled_session(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_a_failed_re_read_does_not_use_up_the_session(
+async def test_a_failed_re_read_is_not_retried_until_wled_idles(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reload: Mock
 ) -> None:
-    """A re-read the controller does not answer is tried again on the next mismatched frame."""
-    script(aioclient_mock, "/length", [{"numLEDs": 3}, aiohttp.ClientError(), {"numLEDs": 6}])
+    """An unanswered re-read is not tried again on later mismatched frames; after WLED idles it is, as a cut-short check too."""
+    script(aioclient_mock, "/length", [{"numLEDs": 3}, aiohttp.ClientError(), {"numLEDs": 3}, {"numLEDs": 3}])
     entry = await load(hass, aioclient_mock)
-    for _ in range(2):
+    for _ in range(3):
         await send_ddp(ddp_port(), SIX)
         await settle(hass)
+    assert calls(aioclient_mock, "GET", "/length") == 2
 
-    reload.assert_called_once_with(entry.entry_id)
+    entry.runtime_data.bridge._on_idle()
+    await send_ddp(ddp_port(), SIX)
+    await settle(hass)
+
+    assert calls(aioclient_mock, "GET", "/length") == 4  # the mismatch, and the enable after a check cut short
+    reload.assert_not_called()
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
