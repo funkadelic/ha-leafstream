@@ -13,7 +13,6 @@ from .const import (
     CONF_LED_COUNT,
     CONF_LED_OFFSET,
     CONF_MAX_FPS,
-    CONF_MODEL,
     CONF_TRANSITION,
     DEFAULT_TRANSITION,
     DOMAIN,
@@ -161,7 +160,6 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_HOST: host,
                 CONF_TOKEN: token,
                 CONF_HOST_KEYED: host_keyed,
-                CONF_MODEL: info.model,
                 CONF_LED_COUNT: led_count,
             },
         )
@@ -183,7 +181,6 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_HOST: self._host,
             CONF_TOKEN: token,
             CONF_LED_COUNT: led_count,
-            CONF_MODEL: info.model,
             CONF_HOST_KEYED: not info.serial,
         }
         return await self.async_step_settings()

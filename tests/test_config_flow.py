@@ -18,7 +18,6 @@ from custom_components.leafstream.const import (
     CONF_LED_COUNT,
     CONF_LED_OFFSET,
     CONF_MAX_FPS,
-    CONF_MODEL,
     CONF_TRANSITION,
     DEFAULT_MAX_FPS,
     DEFAULT_TRANSITION,
@@ -84,7 +83,6 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
         CONF_HOST: HOST,
         CONF_TOKEN: TOKEN,
         CONF_LED_COUNT: load_fixture("get_length.json")["numLEDs"],
-        CONF_MODEL: load_fixture("get_root.json")["model"],
         CONF_HOST_KEYED: False,
     }
     assert result["options"] == {
