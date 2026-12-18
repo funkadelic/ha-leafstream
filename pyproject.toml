@@ -54,8 +54,13 @@ mutation = ["mutmut>=3.10.0,<4"]
 
 [tool.mutmut]
 source_paths = ["custom_components/leafstream"]
-# Repo-root files the drift and probe tests read.
+# Repo-root files the drift and probe tests read, plus the integration's data files,
+# which mutmut otherwise copies once and never refreshes.
 also_copy = [
+    "custom_components/leafstream/icons.json",
+    "custom_components/leafstream/manifest.json",
+    "custom_components/leafstream/quality_scale.yaml",
+    "custom_components/leafstream/translations",
     "scripts",
     "README.md",
     "sonar-project.properties",
@@ -63,14 +68,29 @@ also_copy = [
     "release-please-config.json",
 ]
 # Mutated code runs from mutants/, so coverage and its 100% gate stay off.
-pytest_add_cli_args = ["--no-cov"]
+pytest_add_cli_args = [
+    "--no-cov",
+    # Reads entity keys from the source, where mutmut adds altered copies of them.
+    "--deselect=tests/test_quality_scale.py::test_icons_json_keys_match_the_translation_keys_the_entities_use",
+]
 # Skips each line holding a log call; the continuation lines of a multi-line call are
 # still mutated. mutmut keeps old mutants, so delete mutants/ after editing this.
 do_not_mutate_patterns = ['_LOGGER\.']
 # The default 15x lets a mutant that breaks a loop run for a minute before mutmut stops it.
 timeout_multiplier = 5.0
-# Drop mutants strict mypy rejects before running tests. This also skips enum and
-# static/class method mutations.
-type_check_command = ['mypy', 'custom_components/leafstream', '--output', 'json', '--disable-error-code', 'unused-ignore']
+# Drops mutants strict mypy rejects, and enum and static/class method mutations with them.
+# no-redef and unreachable are off because they also reject mutants that run.
+type_check_command = [
+    "mypy",
+    "custom_components/leafstream",
+    "--output",
+    "json",
+    "--disable-error-code",
+    "unused-ignore",
+    "--disable-error-code",
+    "no-redef",
+    "--disable-error-code",
+    "unreachable",
+]
 # The default, "warn", keeps results from before a dependency or config change.
 on_dependency_change = "rerun"
