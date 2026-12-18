@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.2](https://github.com/funkadelic/ha-leafstream/compare/v0.6.1...v0.6.2) (2026-12-18)
+
+
+### Other Changes
+
+* bump the pip-patch group with 2 updates ([#63](https://github.com/funkadelic/ha-leafstream/issues/63)) ([7ef5924](https://github.com/funkadelic/ha-leafstream/commit/7ef592452ec32920430ec1fd890e71ec8d00de8f))
+* get mutmut running again ([#62](https://github.com/funkadelic/ha-leafstream/issues/62)) ([e6c80fe](https://github.com/funkadelic/ha-leafstream/commit/e6c80fea238486bcbe413a644df453bb8b63159c))
+
 ## [0.6.1](https://github.com/funkadelic/ha-leafstream/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
