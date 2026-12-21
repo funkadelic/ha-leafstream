@@ -72,7 +72,8 @@ async def test_random_events_keep_the_rules(
 
     def pause() -> None:
         release(lambda: b.set_paused(True))
-        assert b.mode is Mode.PAUSED and not b.streaming
+        assert b.mode is Mode.PAUSED
+        assert not b.streaming
 
     def resume() -> None:
         before = b.mode
@@ -81,7 +82,9 @@ async def test_random_events_keep_the_rules(
 
     def idle() -> None:
         release(b._on_idle)
-        assert not b.receiving and b._held is None and not b._count_checked
+        assert not b.receiving
+        assert b._held is None
+        assert not b._count_checked
         assert b.mode is not Mode.YIELDED
 
     def verdict() -> None:
@@ -89,7 +92,8 @@ async def test_random_events_keep_the_rules(
         release(lambda: b._on_verdict(v))
         expected = Mode.YIELDED if v is Verdict.YIELD else Mode.LIVE
         assert b.mode is (Mode.PAUSED if before is Mode.PAUSED else expected)
-        assert not b.streaming and (b._recovering or v is Verdict.YIELD)
+        assert not b.streaming
+        assert b._recovering or v is Verdict.YIELD
 
     def mismatch() -> None:
         before, checked = b.mode, b._count_checked
