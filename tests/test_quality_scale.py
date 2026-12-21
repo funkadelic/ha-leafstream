@@ -172,7 +172,8 @@ def test_icons_json_keys_match_the_translation_keys_the_entities_use() -> None:
 def _leaves(node: object, prefix: str = "") -> dict[str, str]:
     if isinstance(node, dict):
         return {k: v for key, child in node.items() for k, v in _leaves(child, f"{prefix}{key}.").items()}
-    assert isinstance(node, str) and node, f"{prefix} must be a non-empty string"
+    assert isinstance(node, str), f"{prefix} must be a string"
+    assert node, f"{prefix} must be non-empty"
     return {prefix: node}
 
 
