@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.2](https://github.com/funkadelic/ha-leafstream/compare/v0.6.1...v0.6.2) (2026-12-25)
+
+
+### Other Changes
+
+* bump googleapis/release-please-action ([#69](https://github.com/funkadelic/ha-leafstream/issues/69)) ([8e7ef1f](https://github.com/funkadelic/ha-leafstream/commit/8e7ef1ff90da228f0e01c36f67f13b5c4c061ea8))
+* bump the pip-patch group with 2 updates ([#63](https://github.com/funkadelic/ha-leafstream/issues/63)) ([7ef5924](https://github.com/funkadelic/ha-leafstream/commit/7ef592452ec32920430ec1fd890e71ec8d00de8f))
+* bump the pip-patch group with 2 updates ([#68](https://github.com/funkadelic/ha-leafstream/issues/68)) ([15ce690](https://github.com/funkadelic/ha-leafstream/commit/15ce690ac6be66db5511611d9e24b3cb27933575))
+* get mutmut running again ([#62](https://github.com/funkadelic/ha-leafstream/issues/62)) ([e6c80fe](https://github.com/funkadelic/ha-leafstream/commit/e6c80fea238486bcbe413a644df453bb8b63159c))
+* pin bluetooth test dependencies ([#66](https://github.com/funkadelic/ha-leafstream/issues/66)) ([2a9c21d](https://github.com/funkadelic/ha-leafstream/commit/2a9c21d47e9ad46dd0cc6ab927cd27fb7d409867))
+* set the Snyk Python version to 3.14 ([#67](https://github.com/funkadelic/ha-leafstream/issues/67)) ([b566d0f](https://github.com/funkadelic/ha-leafstream/commit/b566d0ff92010bf3bdbc31a942e7736e3212dbc5))
+* split composite assertions ([#65](https://github.com/funkadelic/ha-leafstream/issues/65)) ([8d616c3](https://github.com/funkadelic/ha-leafstream/commit/8d616c38c6ec2acf3937261077bb3a45c5ce454b))
+
 ## [0.6.1](https://github.com/funkadelic/ha-leafstream/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
