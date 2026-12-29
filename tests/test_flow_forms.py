@@ -14,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DOMAIN, LED_OFFSET_MAX
 
-from .conftest import HOST, LOCAL, TOKEN, add_entry, load_fixture, register_controller
+from .conftest import HOST, LOCAL, TOKEN, add_entry, load_fixture, pick, register_controller
 
 NEW_TOKEN = "new-token-9876543210"
 
@@ -32,7 +32,8 @@ def _suggested(result: Any) -> dict[str, Any]:
 
 async def _user_flow(hass: HomeAssistant, host: str = HOST) -> dict[str, Any]:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    return await pick(hass, result, "manual_token")
 
 
 async def test_host_and_token_forms_are_not_the_last_step(hass: HomeAssistant) -> None:
@@ -46,6 +47,7 @@ async def test_host_and_token_forms_are_not_the_last_step(hass: HomeAssistant) -
     assert _suggested(result) == {CONF_HOST: "http://192.0.2.10"}
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: HOST})
+    result = await pick(hass, result, "manual_token")
     assert (result["step_id"], result["last_step"]) == ("manual_token", False)
     assert result["errors"] == {}
 
@@ -74,10 +76,13 @@ async def test_port_in_use_keeps_what_was_typed(hass: HomeAssistant, aioclient_m
 async def test_the_core_integrations_token_is_never_used(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, flow: str
 ) -> None:
-    """A core Nanoleaf entry for the same host changes nothing: the empty token form comes first and nothing is sent."""
+    """A core Nanoleaf entry for the same host changes nothing: the token form is empty and nothing is sent."""
     host = HOST if flow == "user" else LOCAL
     MockConfigEntry(domain="nanoleaf", data={CONF_HOST: host, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
-    result = await (_user_flow(hass) if flow == "user" else add_entry(hass).start_reauth_flow(hass))
+    if flow == "user":
+        result = await _user_flow(hass)
+    else:
+        result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), "reauth_confirm")
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == ("manual_token" if flow == "user" else "reauth_confirm")
     assert _suggested(result) == {}
@@ -92,6 +97,8 @@ async def test_panel_model_abort_names_the_model(hass: HomeAssistant, aioclient_
     entry = add_entry(hass)
     start = entry.start_reauth_flow if flow == "reauth" else entry.start_reconfigure_flow
     result = await start(hass)
+    if flow == "reauth":
+        result = await pick(hass, result, "reauth_confirm")
     user_input = {CONF_TOKEN: NEW_TOKEN} if flow == "reauth" else {CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)

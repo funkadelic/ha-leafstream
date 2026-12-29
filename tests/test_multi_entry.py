@@ -282,6 +282,7 @@ async def test_a_second_controller_is_added_while_the_first_streams(
     flows = hass.config_entries.flow
     result = await flows.async_init(DOMAIN, context={"source": "user"})
     result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL_2})
+    result = await flows.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
     result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
     result = await flows.async_configure(result["flow_id"], {CONF_MAX_FPS: 20})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -292,6 +293,7 @@ async def test_a_second_controller_is_added_while_the_first_streams(
 
     result = await flows.async_init(DOMAIN, context={"source": "user"})
     result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL})
+    result = await flows.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
     result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"

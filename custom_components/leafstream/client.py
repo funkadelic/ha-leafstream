@@ -26,6 +26,10 @@ class ConnectError(NanoleafError):
     """The controller was unreachable or answered badly."""
 
 
+class PairingError(ConnectError):
+    """The controller answered 403; for a token request, it is not in pairing mode."""
+
+
 @dataclass(frozen=True, slots=True)
 class NanoleafInfo:
     """What `GET /` tells us about the controller."""
@@ -56,6 +60,16 @@ class NanoleafClient:
         if ":" in host and not host.startswith("["):
             host = f"[{host}]"  # IPv6 literal
         self._base = f"http://{host}:{HTTP_PORT}/api/v1/{token}"
+
+    @classmethod
+    async def request_token(cls, session: aiohttp.ClientSession, host: str) -> str:
+        """Ask for a new token; the controller grants one only while it is in pairing mode."""
+        body = await cls(session, host, "new")._request("POST", "", parse=True)
+        token = body.get("auth_token") if isinstance(body, dict) else None
+        # The token becomes part of every URL, so only plain letters and digits are believed.
+        if not isinstance(token, str) or not (token.isascii() and token.isalnum()):
+            raise ConnectError(_UNEXPECTED) from None
+        return token
 
     async def get_info(self) -> NanoleafInfo:
         """Read model, serial, name, firmware and hardware version."""
@@ -119,7 +133,8 @@ class NanoleafClient:
                 if resp.status == 401:
                     raise AuthError("controller rejected the token") from None
                 if not 200 <= resp.status < 300:
-                    raise ConnectError(f"controller answered HTTP {resp.status}") from None
+                    error_type = PairingError if resp.status == 403 else ConnectError
+                    raise error_type(f"controller answered HTTP {resp.status}") from None
                 result = await resp.json(content_type=None) if parse else None
         except NanoleafError:
             raise

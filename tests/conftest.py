@@ -71,6 +71,12 @@ def mock_controller(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
     return aioclient_mock
 
 
+async def pick(hass: HomeAssistant, result: Any, step: str) -> dict[str, Any]:
+    """Choose a step from the token menu a config flow is showing."""
+    assert result["step_id"] == "token_source"
+    return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": step}))
+
+
 def free_udp_port() -> int:
     """Find a UDP port that is free right now (needs the socket_enabled fixture).
 

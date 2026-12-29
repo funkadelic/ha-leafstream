@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import callback
 
@@ -25,6 +25,7 @@ from .flow_common import (
     bare_host,
     port_free,
     probe,
+    request_token,
     settings_form,
 )
 from .models import UnsupportedDevice
@@ -51,15 +52,36 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return LeafstreamOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask for the host, then the token."""
+        """Ask for the host, then how to get the token."""
         errors: dict[str, str] = {}
         if user_input is not None:
             host = bare_host(user_input[CONF_HOST])
             if host is not None:
                 self._host = host
-                return await self.async_step_manual_token()
+                return await self.async_step_token_source()
             errors["base"] = "invalid_host"
         return self._host_form(user_input, errors)
+
+    async def async_step_token_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer to pair with the controller or type a token."""
+        typed = "reauth_confirm" if self.source == SOURCE_REAUTH else "manual_token"
+        return self.async_show_menu(step_id="token_source", menu_options=["pair", typed])
+
+    async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Request a new token once the user has put the controller in pairing mode."""
+        errors: dict[str, str] = {}
+        reauth = self.source == SOURCE_REAUTH
+        if user_input is not None:
+            try:
+                token = await request_token(self.hass, self._host)
+            except ProbeError as err:
+                errors["base"] = err.key
+            else:
+                if not reauth:
+                    return await self._check_token(token)
+                if result := await self._update_same_device(self._get_reauth_entry(), self._host, token, errors):
+                    return result
+        return self.async_show_form(step_id="pair", errors=errors, last_step=reauth)
 
     async def async_step_manual_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a token and check it against the controller."""
@@ -87,8 +109,9 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
-        """The controller rejected the stored token."""
-        return await self.async_step_reauth_confirm()
+        """The controller rejected the stored token; pair again or type a new one."""
+        self._host = entry_data[CONF_HOST]
+        return await self.async_step_token_source()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a new token."""

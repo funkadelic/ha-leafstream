@@ -15,7 +15,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo
+from .client import AuthError, ConnectError, NanoleafClient, NanoleafInfo, PairingError
 from .const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DEFAULT_MAX_FPS, DOMAIN
 from .models import UnsupportedDevice, model_status
 from .udp import open_listener
@@ -87,6 +87,16 @@ async def probe(hass: HomeAssistant, host: str, token: str) -> tuple[NanoleafInf
     except ConnectError:
         raise ProbeError("cannot_connect") from None
     return info, led_count
+
+
+async def request_token(hass: HomeAssistant, host: str) -> str:
+    """A new token from a controller in pairing mode."""
+    try:
+        return await NanoleafClient.request_token(async_get_clientsession(hass), host)
+    except AuthError, PairingError:
+        raise ProbeError("not_pairing") from None
+    except ConnectError:
+        raise ProbeError("cannot_connect") from None
 
 
 async def port_free(port: int) -> bool:

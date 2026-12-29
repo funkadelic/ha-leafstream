@@ -15,7 +15,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_HOST_KEYED, CONF_LED_COUNT, DOMAIN
 
-from .conftest import LOCAL, TOKEN, add_entry, base_url, load_fixture, register_controller
+from .conftest import LOCAL, TOKEN, add_entry, base_url, load_fixture, pick, register_controller
 
 NEW_TOKEN = "new-token-9876543210"
 
@@ -49,7 +49,8 @@ async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient
     assert issues.async_get_issue("homeassistant", issue_id) is not None
 
     register(aioclient_mock)
-    result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"], {CONF_TOKEN: NEW_TOKEN})
+    result = await pick(hass, {**flows[0], "step_id": "token_source"}, "reauth_confirm")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: NEW_TOKEN})
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.ABORT
@@ -67,9 +68,9 @@ async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient
 
 
 async def _start(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
-    result = await entry.start_reauth_flow(hass)
+    result = await pick(hass, await entry.start_reauth_flow(hass), "reauth_confirm")
     assert result["step_id"] == "reauth_confirm"
-    return dict(result)
+    return result
 
 
 def _suggested(result: dict[str, Any]) -> object:

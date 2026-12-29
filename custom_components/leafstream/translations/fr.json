@@ -10,6 +10,18 @@
           "host": "Adresse IP ou nom d'hôte du contrôleur Nanoleaf."
         }
       },
+      "token_source": {
+        "title": "Jeton Nanoleaf",
+        "menu_options": {
+          "pair": "Associer le contrôleur Nanoleaf",
+          "manual_token": "Saisir un jeton",
+          "reauth_confirm": "Saisir un jeton"
+        }
+      },
+      "pair": {
+        "title": "Associer le contrôleur Nanoleaf",
+        "description": "Dans l'application Nanoleaf, ouvrez les réglages du contrôleur Nanoleaf, activez **Enable API** et touchez **Connect to API**. Sélectionnez ensuite **Valider** ici dans les 30 secondes."
+      },
       "manual_token": {
         "title": "Jeton Nanoleaf",
         "data": {
@@ -65,6 +77,7 @@
       "invalid_auth": "Le contrôleur a refusé ce jeton.",
       "invalid_host": "Saisissez uniquement l'adresse IP ou le nom d'hôte, sans http://, port ni chemin.",
       "no_leds": "Le contrôleur ne signale aucune lumière. Vérifiez que les guirlandes sont branchées, puis validez à nouveau.",
+      "not_pairing": "Le contrôleur Nanoleaf n'est pas en mode d'association. Touchez **Connect to API** dans l'application Nanoleaf, puis validez à nouveau dans les 30 secondes.",
       "port_in_use": "Un autre programme utilise déjà le port UDP 4048, le seul port vers lequel WLED envoie. Libérez le port, puis validez à nouveau."
     }
   },

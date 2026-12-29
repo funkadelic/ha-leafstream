@@ -25,7 +25,7 @@ from custom_components.leafstream.const import (
     MAX_FPS_MAX,
 )
 
-from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
+from .conftest import HOST, TOKEN, base_url, load_fixture, pick, register_controller
 
 SETTINGS = {CONF_MAX_FPS: 20}
 
@@ -46,7 +46,8 @@ def port_free() -> Iterator[AsyncMock]:
 
 async def _host_step(hass: HomeAssistant, host: str = HOST) -> dict[str, Any]:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    return await pick(hass, result, "manual_token") if result["type"] is FlowResultType.MENU else result
 
 
 async def _submit(
@@ -248,10 +249,11 @@ async def test_concurrent_flows_for_one_controller_create_one_entry(
     """Two flows started together for one controller end with exactly one entry."""
     first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    for step_input in ({CONF_HOST: HOST}, {CONF_TOKEN: TOKEN}, SETTINGS):
+    for step_input in ({CONF_HOST: HOST}, {"next_step_id": "manual_token"}, {CONF_TOKEN: TOKEN}, SETTINGS):
         created = await hass.config_entries.flow.async_configure(first["flow_id"], step_input)
     assert created["type"] is FlowResultType.CREATE_ENTRY
     refused = await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_HOST: HOST})
+    refused = await pick(hass, refused, "manual_token")
     refused = await hass.config_entries.flow.async_configure(refused["flow_id"], {CONF_TOKEN: TOKEN})
     assert refused["type"] is FlowResultType.ABORT
     assert refused["reason"] == "already_configured"

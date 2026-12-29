@@ -10,6 +10,18 @@
           "host": "IP address or hostname of the Nanoleaf controller."
         }
       },
+      "token_source": {
+        "title": "Nanoleaf token",
+        "menu_options": {
+          "pair": "Pair with the Nanoleaf controller",
+          "manual_token": "Enter a token",
+          "reauth_confirm": "Enter a token"
+        }
+      },
+      "pair": {
+        "title": "Pair with the Nanoleaf controller",
+        "description": "In the Nanoleaf app, open the Nanoleaf controller's device settings, turn on **Enable API** and tap **Connect to API**. Then select **Submit** here within 30 seconds."
+      },
       "manual_token": {
         "title": "Nanoleaf token",
         "data": {
@@ -65,6 +77,7 @@
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
       "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
+      "not_pairing": "The Nanoleaf controller is not in pairing mode. Tap **Connect to API** in the Nanoleaf app, then submit again within 30 seconds.",
       "port_in_use": "Another program already uses UDP port 4048, the only port WLED sends to. Free the port, then submit again."
     }
   },
