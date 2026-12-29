@@ -49,7 +49,7 @@ async def test_rejected_token_reauths_and_reloads(hass: HomeAssistant, aioclient
     assert issues.async_get_issue("homeassistant", issue_id) is not None
 
     register(aioclient_mock)
-    result = await pick(hass, {**flows[0], "step_id": "token_source"}, "reauth_confirm")
+    result = await pick(hass, flows[0], "reauth_confirm")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: NEW_TOKEN})
     await hass.async_block_till_done()
 

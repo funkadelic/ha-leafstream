@@ -15,7 +15,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_MAX_FPS, DOMAIN
 
-from .conftest import LOCAL, TOKEN, add_entry, base_url, calls, pick, register_controller
+from .conftest import LOCAL, LOCAL_2, TOKEN, add_entry, base_url, calls, pick, register_controller
 
 NEW_TOKEN = "Paired0123456789abcdefABCDEF4321"
 NEW_URL = base_url(LOCAL, "new")
@@ -99,16 +99,18 @@ async def test_reauth_pairs_and_updates_the_entry(hass: HomeAssistant, aioclient
         ({"json": {"auth_token": ""}}, "cannot_connect"),
         ({"json": {"auth_token": "../../x"}}, "cannot_connect"),
         ({"json": {"auth_token": "t\u00f6ken"}}, "cannot_connect"),
+        ({"json": {"auth_token": "a" * 129}}, "cannot_connect"),
     ],
 )
-async def test_a_refused_or_bad_answer_keeps_the_form_open(
+async def test_a_refused_or_bad_answer_can_be_retried(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reauth: bool, answer: dict[str, Any], error: str
 ) -> None:
-    """No pairing mode, no answer or an unusable token re-shows the form, sends nothing else and keeps the entry."""
+    """Not pairing re-shows the form; in setup an unreachable host goes back to the host form, where it can be fixed."""
     aioclient_mock.post(NEW_URL, **answer)
     entry = add_entry(hass) if reauth else None
     result = await _submit(hass, await _pair_form(hass, entry))
-    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "pair")
+    step = "user" if error == "cannot_connect" and not reauth else "pair"
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, step)
     assert result["errors"] == {"base": error}
     assert aioclient_mock.call_count == 1
     assert entry is None or entry.data[CONF_TOKEN] == TOKEN
@@ -124,14 +126,67 @@ async def test_submit_works_after_pairing_mode_was_missed(hass: HomeAssistant, a
     assert (await _submit(hass, result))["step_id"] == "settings"
 
 
-async def test_reauth_keeps_the_entry_when_the_controller_drops_after_pairing(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+@pytest.mark.parametrize("reauth", [False, True])
+@pytest.mark.parametrize(
+    ("length", "error"),
+    [({"exc": TimeoutError}, "cannot_connect"), ({"json": {"numLEDs": 0}}, "no_leds")],
+)
+async def test_a_paired_token_survives_a_failed_check(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reauth: bool, length: dict[str, Any], error: str
 ) -> None:
-    """A controller that pairs and then stops answering leaves the stored token alone."""
+    """When the check after pairing fails, the next submit retries the same token instead of asking for another."""
+    aioclient_mock.post(NEW_URL, json={"auth_token": NEW_TOKEN})
+    aioclient_mock.get(f"{base_url(LOCAL, NEW_TOKEN)}/length", **length)
+    register_controller(aioclient_mock, LOCAL, token=NEW_TOKEN)
+    entry = add_entry(hass) if reauth else None
+    result = await _submit(hass, await _pair_form(hass, entry))
+    assert result["step_id"] == ("pair" if reauth else "user")
+    assert result["errors"] == {"base": error}
+    assert entry is None or entry.data[CONF_TOKEN] == TOKEN
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(NEW_URL, status=403)
+    register_controller(aioclient_mock, LOCAL, token=NEW_TOKEN)
+    result = await _submit(hass, result, None if reauth else {CONF_HOST: LOCAL})
+    await hass.async_block_till_done()
+    assert calls(aioclient_mock, "POST") == 0
+    if entry:
+        assert result["reason"] == "reauth_successful"
+        assert entry.data[CONF_TOKEN] == NEW_TOKEN
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    else:
+        assert result["step_id"] == "settings"
+
+
+async def test_a_paired_token_is_not_sent_to_another_host(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Changing the host after a failed check drops the token and asks again how to get one."""
     aioclient_mock.post(NEW_URL, json={"auth_token": NEW_TOKEN})
     aioclient_mock.get(f"{base_url(LOCAL, NEW_TOKEN)}/", exc=TimeoutError)
-    entry = add_entry(hass)
-    result = await _submit(hass, await _pair_form(hass, entry))
+    result = await _submit(hass, await _pair_form(hass, None))
+    result = await _submit(hass, result, {CONF_HOST: LOCAL_2})
+    assert result["step_id"] == "token_source"
+    assert not [call for call in aioclient_mock.mock_calls if LOCAL_2 in str(call[1])]
+
+
+@pytest.mark.parametrize("reauth", [False, True])
+async def test_a_rejected_paired_token_returns_to_pairing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, reauth: bool
+) -> None:
+    """A new token the controller then refuses is dropped, and the next submit asks for another."""
+    aioclient_mock.post(NEW_URL, json={"auth_token": NEW_TOKEN})
+    register_controller(aioclient_mock, LOCAL, token=NEW_TOKEN, root_status=401)
+    result = await _submit(hass, await _pair_form(hass, add_entry(hass) if reauth else None))
     assert result["step_id"] == "pair"
-    assert result["errors"] == {"base": "cannot_connect"}
-    assert entry.data[CONF_TOKEN] == TOKEN
+    assert result["errors"] == {"base": "invalid_auth"}
+    await _submit(hass, result)
+    assert calls(aioclient_mock, "POST") == 2
+
+
+@pytest.mark.parametrize("step", ["pair", "reauth_confirm"])
+async def test_reopening_reauth_offers_both_ways_again(hass: HomeAssistant, step: str) -> None:
+    """Closing the reauth dialog keeps the flow; opening it again (no input) goes back to the menu."""
+    result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), step)
+    assert result["step_id"] == step
+    result = dict(await hass.config_entries.flow.async_configure(result["flow_id"]))
+    assert result["step_id"] == "token_source"
+    assert result["menu_options"] == ["pair", "reauth_confirm"]

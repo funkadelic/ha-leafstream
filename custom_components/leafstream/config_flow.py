@@ -42,6 +42,7 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start with nothing collected."""
         self._host = ""
+        self._paired_token = ""  # issued but not checked yet, so a retry needs no second pairing
         self._title = ""
         self._data: dict[str, Any] = {}
 
@@ -57,7 +58,10 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             host = bare_host(user_input[CONF_HOST])
             if host is not None:
-                self._host = host
+                if host != self._host:
+                    self._host, self._paired_token = host, ""
+                if self._paired_token:
+                    return await self._check_token(self._paired_token)
                 return await self.async_step_token_source()
             errors["base"] = "invalid_host"
         return self._host_form(user_input, errors)
@@ -69,19 +73,24 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Request a new token once the user has put the controller in pairing mode."""
+        if user_input is None:
+            return await self.async_step_token_source() if self._reopened("pair") else self._pair_form({})
         errors: dict[str, str] = {}
         reauth = self.source == SOURCE_REAUTH
-        if user_input is not None:
-            try:
-                token = await request_token(self.hass, self._host)
-            except ProbeError as err:
-                errors["base"] = err.key
-            else:
-                if not reauth:
-                    return await self._check_token(token)
-                if result := await self._update_same_device(self._get_reauth_entry(), self._host, token, errors):
-                    return result
-        return self.async_show_form(step_id="pair", errors=errors, last_step=reauth)
+        try:
+            token = self._paired_token = self._paired_token or await request_token(self.hass, self._host)
+        except ProbeError as err:
+            errors["base"] = err.key
+            if err.key == "cannot_connect" and not reauth:
+                return self._host_form({CONF_HOST: self._host}, errors)
+            return self._pair_form(errors)
+        if not reauth:
+            return await self._check_token(token)
+        if result := await self._update_same_device(self._get_reauth_entry(), self._host, token, errors):
+            return result
+        if errors["base"] == "invalid_auth":
+            self._paired_token = ""
+        return self._pair_form(errors)
 
     async def async_step_manual_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a token and check it against the controller."""
@@ -115,6 +124,8 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a new token."""
+        if user_input is None and self._reopened("reauth_confirm"):
+            return await self.async_step_token_source()
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -176,7 +187,9 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason=err.reason, description_placeholders={"model": err.model})
         except ProbeError as err:
             if err.key == "invalid_auth":
-                return self._token_form({"base": err.key})
+                form = self._pair_form if self._paired_token else self._token_form
+                self._paired_token = ""
+                return form({"base": err.key})
             return self._host_form({CONF_HOST: self._host}, {"base": err.key})
         await self.async_set_unique_id(info.serial or self._host)
         self._abort_if_unique_id_configured()
@@ -188,6 +201,13 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_HOST_KEYED: not info.serial,
         }
         return await self.async_step_settings()
+
+    def _reopened(self, step_id: str) -> bool:
+        """Whether a closed dialog was opened again on this step, rather than reached from the menu."""
+        return self.cur_step is not None and self.cur_step["step_id"] == step_id
+
+    def _pair_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        return self.async_show_form(step_id="pair", errors=errors, last_step=self.source == SOURCE_REAUTH)
 
     def _host_form(self, suggested: dict[str, Any] | None, errors: dict[str, str]) -> ConfigFlowResult:
         schema = self.add_suggested_values_to_schema(HOST_SCHEMA, suggested)

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -66,8 +67,8 @@ class NanoleafClient:
         """Ask for a new token; the controller grants one only while it is in pairing mode."""
         body = await cls(session, host, "new")._request("POST", "", parse=True)
         token = body.get("auth_token") if isinstance(body, dict) else None
-        # The token becomes part of every URL, so only plain letters and digits are believed.
-        if not isinstance(token, str) or not (token.isascii() and token.isalnum()):
+        # The token becomes part of every URL, so only a short run of plain letters and digits is believed.
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9]{1,128}", token):
             raise ConnectError(_UNEXPECTED) from None
         return token
 

@@ -14,7 +14,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.leafstream.const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DOMAIN, LED_OFFSET_MAX
 
-from .conftest import HOST, LOCAL, TOKEN, add_entry, load_fixture, pick, register_controller
+from .conftest import HOST, LOCAL, TOKEN, add_entry, base_url, load_fixture, pick, register_controller
 
 NEW_TOKEN = "new-token-9876543210"
 
@@ -73,21 +73,29 @@ async def test_port_in_use_keeps_what_was_typed(hass: HomeAssistant, aioclient_m
 
 
 @pytest.mark.parametrize("flow", ["user", "reauth"])
+@pytest.mark.parametrize("step", ["pair", "typed"])
 async def test_the_core_integrations_token_is_never_used(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, flow: str
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, flow: str, step: str
 ) -> None:
-    """A core Nanoleaf entry for the same host changes nothing: the token form is empty and nothing is sent."""
-    host = HOST if flow == "user" else LOCAL
-    MockConfigEntry(domain="nanoleaf", data={CONF_HOST: host, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
+    """A core Nanoleaf entry for the same host adds no menu option, and its token is never shown or sent."""
+    MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
+    aioclient_mock.post(base_url(LOCAL, "new"), status=403)
     if flow == "user":
-        result = await _user_flow(hass)
+        typed = "manual_token"
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: LOCAL})
     else:
-        result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), "reauth_confirm")
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == ("manual_token" if flow == "user" else "reauth_confirm")
-    assert _suggested(result) == {}
+        typed = "reauth_confirm"
+        result = await add_entry(hass).start_reauth_flow(hass)
+    assert result["menu_options"] == ["pair", typed]
+
+    result = await pick(hass, result, typed if step == "typed" else step)
     assert NEW_TOKEN not in str(result)
-    assert aioclient_mock.call_count == 0
+    user_input = {CONF_TOKEN: " "} if step == "typed" else {}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+    assert result["errors"]
+    assert NEW_TOKEN not in str(result)
+    assert not [call for call in aioclient_mock.mock_calls if NEW_TOKEN in str(call)]
 
 
 @pytest.mark.parametrize("flow", ["reauth", "reconfigure"])

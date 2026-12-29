@@ -77,7 +77,7 @@
       "invalid_auth": "El controlador ha rechazado este token.",
       "invalid_host": "Introduce solo la dirección IP o el nombre de host, sin http://, puerto ni ruta.",
       "no_leds": "El controlador no informa de ninguna luz. Comprueba que las tiras de luces estén conectadas y vuelve a enviar.",
-      "not_pairing": "El controlador Nanoleaf no está en modo de emparejamiento. Toca **Connect to API** en la app de Nanoleaf y vuelve a enviar en menos de 30 segundos.",
+      "not_pairing": "El controlador Nanoleaf no está en modo de emparejamiento. Toca Connect to API en la app de Nanoleaf y vuelve a enviar en menos de 30 segundos.",
       "port_in_use": "Otro programa ya usa el puerto UDP 4048, el único al que WLED envía. Libera el puerto y vuelve a enviar."
     }
   },

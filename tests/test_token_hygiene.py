@@ -69,6 +69,7 @@ def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
 
     capture(leafstream, "async_setup_entry")
     capture(config_flow, "probe")
+    capture(config_flow, "request_token")
     return errors
 
 
@@ -193,6 +194,20 @@ async def test_flow_errors(
     aioclient_mock.get(URL, **answer)
     result = await flow(hass)
     assert result["errors"] == {"base": error}
+    assert raised
+    for err in raised:
+        assert_chain_clean(err)
+
+
+@pytest.mark.parametrize("answer", [{"exc": client_error()}, {"exc": timeout()}, {"text": f"{{bad {TOKEN}"}, {"json": [TOKEN]}])
+async def test_pairing_errors(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, raised: list[BaseException], answer: dict[str, Any]
+) -> None:
+    """A token in a broken pairing reply or error stays out of the raised error too."""
+    aioclient_mock.post(base_url(LOCAL, "new"), **answer)
+    result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), "pair")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["errors"] == {"base": "cannot_connect"}
     assert raised
     for err in raised:
         assert_chain_clean(err)
