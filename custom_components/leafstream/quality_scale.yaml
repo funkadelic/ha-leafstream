@@ -71,7 +71,7 @@ rules:
   diagnostics: done
   discovery:
     status: exempt
-    comment: Leafstream adds a controller by host so it can reuse the core Nanoleaf token. The core integration already discovers these controllers, and a second discovery flow would duplicate its prompts.
+    comment: Leafstream adds a Nanoleaf controller by host. The core Nanoleaf integration already discovers these controllers, and a second discovery flow would duplicate its prompts.
   discovery-update-info:
     status: exempt
     comment: Without a discovery step there is no discovered address to update; Reconfigure changes the host.

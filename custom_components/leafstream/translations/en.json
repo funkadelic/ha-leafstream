@@ -10,21 +10,13 @@
           "host": "IP address or hostname of the Nanoleaf controller."
         }
       },
-      "token_source": {
-        "title": "Nanoleaf token",
-        "menu_options": {
-          "core_token": "Use the Nanoleaf integration's token",
-          "manual_token": "Enter a token",
-          "reauth_confirm": "Enter a token"
-        }
-      },
       "manual_token": {
         "title": "Nanoleaf token",
         "data": {
           "token": "Token"
         },
         "data_description": {
-          "token": "API token for the controller. The core Nanoleaf integration's token works too."
+          "token": "API token for the Nanoleaf controller. The Leafstream README explains how to get one."
         }
       },
       "settings": {

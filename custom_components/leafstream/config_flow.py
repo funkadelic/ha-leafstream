@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_TOKEN
 from homeassistant.core import callback
 
@@ -23,7 +23,6 @@ from .flow_common import (
     TOKEN_SCHEMA,
     ProbeError,
     bare_host,
-    core_token_for,
     port_free,
     probe,
     settings_form,
@@ -52,30 +51,15 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return LeafstreamOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask for the host, then offer the core Nanoleaf token if it manages the same controller."""
+        """Ask for the host, then the token."""
         errors: dict[str, str] = {}
         if user_input is not None:
             host = bare_host(user_input[CONF_HOST])
             if host is not None:
                 self._host = host
-                if core_token_for(self.hass, host):
-                    return await self.async_step_token_source()
                 return await self.async_step_manual_token()
             errors["base"] = "invalid_host"
         return self._host_form(user_input, errors)
-
-    async def async_step_token_source(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Offer the core token or a typed one."""
-        return self.async_show_menu(step_id="token_source", menu_options=["core_token", "manual_token"])
-
-    async def async_step_core_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Use a copy of the core integration's token for this host."""
-        if self.source != SOURCE_REAUTH:
-            return await self._check_token(core_token_for(self.hass, self._host) or "")
-        entry = self._get_reauth_entry()
-        errors: dict[str, str] = {}
-        token = core_token_for(self.hass, entry.data[CONF_HOST]) or ""
-        return await self._update_same_device(entry, entry.data[CONF_HOST], token, errors) or self._reauth_form(errors)
 
     async def async_step_manual_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a token and check it against the controller."""
@@ -103,14 +87,11 @@ class LeafstreamConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="settings", data_schema=schema, errors=errors)
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
-        """The controller rejected the stored token; offer the core one only when it differs."""
-        core = core_token_for(self.hass, entry_data[CONF_HOST])
-        if core and core != entry_data[CONF_TOKEN]:
-            return self.async_show_menu(step_id="token_source", menu_options=["core_token", "reauth_confirm"])
+        """The controller rejected the stored token."""
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask for a new token; the core token is never put in the form."""
+        """Ask for a new token."""
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:

@@ -76,39 +76,11 @@ def _suggested(result: dict[str, Any]) -> object:
     return next(iter(result["data_schema"].schema)).description
 
 
-@pytest.mark.parametrize("core_token", [None, TOKEN])
-async def test_no_menu_unless_the_core_token_differs(hass: HomeAssistant, core_token: str | None) -> None:
-    """Without a different core token the form comes straight up, empty."""
-    if core_token:
-        MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: core_token}).add_to_hass(hass)
+async def test_the_form_never_shows_the_stored_token(hass: HomeAssistant) -> None:
+    """The token field starts empty and the stored token stays on the server."""
     result = await _start(hass, add_entry(hass))
     assert _suggested(result) is None
     assert TOKEN not in str(result)
-
-
-@pytest.mark.parametrize(("status", "reason"), [(200, "reauth_successful"), (401, None)])
-async def test_different_core_token_is_offered_but_never_sent(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int, reason: str | None
-) -> None:
-    """A different core token is offered as a menu choice; it is used server side and never shown."""
-    MockConfigEntry(domain="nanoleaf", data={CONF_HOST: LOCAL, CONF_TOKEN: NEW_TOKEN}).add_to_hass(hass)
-    register(aioclient_mock, root_status=status)
-    entry = add_entry(hass)
-    result = await entry.start_reauth_flow(hass)
-    assert result["type"] is FlowResultType.MENU
-    assert result["step_id"] == "token_source"
-    assert result["menu_options"] == ["core_token", "reauth_confirm"]
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "core_token"})
-    await hass.async_block_till_done()
-    assert NEW_TOKEN not in str(result)
-    if reason:
-        assert result["reason"] == reason
-        assert entry.data[CONF_TOKEN] == NEW_TOKEN
-        assert await hass.config_entries.async_unload(entry.entry_id)
-    else:
-        assert result["step_id"] == "reauth_confirm"
-        assert result["errors"] == {"base": "invalid_auth"}
-        assert entry.data[CONF_TOKEN] == TOKEN
 
 
 async def test_blank_token_is_refused_without_a_probe(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

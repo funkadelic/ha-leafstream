@@ -10,21 +10,13 @@
           "host": "Adresse IP ou nom d'hôte du contrôleur Nanoleaf."
         }
       },
-      "token_source": {
-        "title": "Jeton Nanoleaf",
-        "menu_options": {
-          "core_token": "Utiliser le jeton de l'intégration Nanoleaf",
-          "manual_token": "Saisir un jeton",
-          "reauth_confirm": "Saisir un jeton"
-        }
-      },
       "manual_token": {
         "title": "Jeton Nanoleaf",
         "data": {
           "token": "Jeton"
         },
         "data_description": {
-          "token": "Jeton d'API du contrôleur. Le jeton de l'intégration Nanoleaf native fonctionne aussi."
+          "token": "Jeton d'API du contrôleur Nanoleaf. Le README de Leafstream explique comment l'obtenir."
         }
       },
       "settings": {

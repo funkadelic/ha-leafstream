@@ -20,8 +20,6 @@ from .const import CONF_LED_COUNT, CONF_LED_OFFSET, CONF_MAX_FPS, DEFAULT_MAX_FP
 from .models import UnsupportedDevice, model_status
 from .udp import open_listener
 
-CORE_DOMAIN: Final = "nanoleaf"
-
 HOST_SCHEMA = vol.Schema({vol.Required(CONF_HOST): TextSelector()})
 TOKEN_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))})
 RECONFIGURE_SCHEMA = vol.Schema(
@@ -89,15 +87,6 @@ async def probe(hass: HomeAssistant, host: str, token: str) -> tuple[NanoleafInf
     except ConnectError:
         raise ProbeError("cannot_connect") from None
     return info, led_count
-
-
-def core_token_for(hass: HomeAssistant, host: str) -> str | None:
-    """The core Nanoleaf integration's token for this exact host, if it holds one."""
-    for entry in hass.config_entries.async_entries(CORE_DOMAIN):
-        token = entry.data.get(CONF_TOKEN)
-        if entry.data.get(CONF_HOST) == host and isinstance(token, str) and token:
-            return token
-    return None
 
 
 async def port_free(port: int) -> bool:
