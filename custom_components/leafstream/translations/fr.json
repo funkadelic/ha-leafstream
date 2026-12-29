@@ -12,10 +12,16 @@
       },
       "token_source": {
         "title": "Jeton Nanoleaf",
+        "description": "Leafstream a besoin d'un jeton d'API, une clé semblable à un mot de passe qui lui permet de commander le contrôleur Nanoleaf.",
         "menu_options": {
           "pair": "Associer le contrôleur Nanoleaf",
           "manual_token": "Saisir un jeton",
           "reauth_confirm": "Saisir un jeton"
+        },
+        "menu_option_descriptions": {
+          "pair": "Recommandé. Leafstream obtient un jeton pour vous. Gardez l'application Nanoleaf à portée de main : l'étape suivante vous demande d'y toucher un bouton.",
+          "manual_token": "Si vous avez déjà un jeton d'API à coller.",
+          "reauth_confirm": "Si vous avez déjà un jeton d'API à coller."
         }
       },
       "pair": {

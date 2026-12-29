@@ -12,10 +12,16 @@
       },
       "token_source": {
         "title": "Nanoleaf token",
+        "description": "Leafstream needs an API token, a password-like key that lets it control the Nanoleaf controller.",
         "menu_options": {
           "pair": "Pair with the Nanoleaf controller",
           "manual_token": "Enter a token",
           "reauth_confirm": "Enter a token"
+        },
+        "menu_option_descriptions": {
+          "pair": "Recommended. Leafstream gets a token for you. Have the Nanoleaf app ready: the next step asks you to tap a button in it.",
+          "manual_token": "For when you already have an API token to paste.",
+          "reauth_confirm": "For when you already have an API token to paste."
         }
       },
       "pair": {
