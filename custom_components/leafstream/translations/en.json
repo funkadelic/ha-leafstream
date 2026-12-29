@@ -12,11 +12,21 @@
       },
       "token_source": {
         "title": "Nanoleaf token",
+        "description": "Leafstream needs an API token, a password-like key that lets it control the Nanoleaf controller.",
         "menu_options": {
-          "core_token": "Use the Nanoleaf integration's token",
+          "pair": "Pair with the Nanoleaf controller",
           "manual_token": "Enter a token",
           "reauth_confirm": "Enter a token"
+        },
+        "menu_option_descriptions": {
+          "pair": "Recommended. Leafstream gets a token for you. Have the Nanoleaf app ready: the next step asks you to tap a button in it.",
+          "manual_token": "For when you already have an API token to paste.",
+          "reauth_confirm": "For when you already have an API token to paste."
         }
+      },
+      "pair": {
+        "title": "Pair with the Nanoleaf controller",
+        "description": "In the Nanoleaf app, open the Nanoleaf controller's device settings, turn on **Enable API** and tap **Connect to API**. Then select **Submit** here within 30 seconds."
       },
       "manual_token": {
         "title": "Nanoleaf token",
@@ -24,7 +34,7 @@
           "token": "Token"
         },
         "data_description": {
-          "token": "API token for the controller. The core Nanoleaf integration's token works too."
+          "token": "API token for the Nanoleaf controller. The Leafstream README explains how to get one."
         }
       },
       "settings": {
@@ -73,6 +83,7 @@
       "invalid_auth": "The controller rejected this token.",
       "invalid_host": "Enter only the IP address or hostname, without http://, a port or a path.",
       "no_leds": "The controller reports no lights. Check that the light strings are connected, then submit again.",
+      "not_pairing": "The Nanoleaf controller is not in pairing mode. Tap Connect to API in the Nanoleaf app, then submit again within 30 seconds.",
       "port_in_use": "Another program already uses UDP port 4048, the only port WLED sends to. Free the port, then submit again."
     }
   },

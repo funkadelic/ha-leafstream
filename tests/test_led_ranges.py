@@ -114,6 +114,7 @@ async def test_a_second_controller_added_through_setup_plays_the_next_range(
     flows = hass.config_entries.flow
     result = await flows.async_init(DOMAIN, context={"source": "user"})
     result = await flows.async_configure(result["flow_id"], {CONF_HOST: LOCAL_2})
+    result = await flows.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
     result = await flows.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
     assert result["step_id"] == "settings"
     assert {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description} == {

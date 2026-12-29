@@ -105,22 +105,23 @@ To add Leafstream by hand instead:
 
 1. Go to **Settings > Devices & services > Add integration > Leafstream**.
 2. Enter the Nanoleaf controller's IP address or hostname. If you use an IP address, give the controller a fixed address first (a DHCP reservation in your router), so it keeps the same address after a restart.
-3. Pick the token. When the built-in Nanoleaf integration (the one that ships with Home Assistant) is already set up for this controller with the same IP address or hostname you entered in step 2, choose **Use the Nanoleaf integration's token**. Otherwise choose **Enter a token** and paste an API token for the controller (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
+3. Choose **Pair with the Nanoleaf controller**. In the Nanoleaf app, open the Nanoleaf controller's device settings, turn on **Enable API** and tap **Connect to API**. Then select **Submit** in Home Assistant within 30 seconds. The iOS app hides **Connect to API** until **Enable API** is on. If you already have an API token, choose **Enter a token** and paste it instead.
 4. Set **Maximum frames per second** (default 45, from 1 to 60). Leafstream listens for WLED's frames on UDP port 4048, the only port WLED's DDP output sends to. Setup stops with an error if another program on the Home Assistant host already uses that port. When another Leafstream entry already exists, this step also asks for **LED offset**, filled in with the LED counts of the controllers already added (see [More than one controller](#more-than-one-controller)).
 
 ### Get a Nanoleaf token
 
-A token is a password-like key the controller issues once you put it in pairing mode.
+A token is a password-like key the Nanoleaf controller issues once you put it in pairing mode. Leafstream gets its own when you choose **Pair with the Nanoleaf controller** during setup, so most people can skip this section.
 
-The simplest way is to add the core [Nanoleaf integration](https://www.home-assistant.io/integrations/nanoleaf/) for the same controller first. Its setup asks you to put the controller in pairing mode. Do that from the Nanoleaf app: open the controller's device settings, turn on **Enable API**, tap **Connect to API**, then select **Submit** in Home Assistant within 30 seconds. Leafstream then offers that token during its own setup.
+To get one by hand:
 
-To get a token without the core integration, put the controller in pairing mode the same way (the iOS app hides **Connect to API** until **Enable API** is turned on), then within 30 seconds run this from a terminal on any computer on the same network:
+1. Put the Nanoleaf controller in pairing mode from the Nanoleaf app, as in step 3 of [Set up](#set-up).
+2. Within 30 seconds, run this from a terminal on any computer on the same network:
 
-```sh
-curl -X POST http://<controller-ip>:16021/api/v1/new
-```
+   ```sh
+   curl -X POST http://<controller-ip>:16021/api/v1/new
+   ```
 
-The reply holds the token as `{"auth_token": "..."}`.
+3. Copy the token from the reply, which looks like `{"auth_token": "..."}`.
 
 ## WLED setup
 
@@ -249,7 +250,7 @@ After a scene, a solid color or lights off from the Nanoleaf app, Leafstream usu
 
 ## With the core Nanoleaf integration
 
-Leafstream does not depend on the core Nanoleaf integration. Both can stay installed for the same controller, and setup can reuse the core integration's token (see [Get a Nanoleaf token](#get-a-nanoleaf-token)).
+Leafstream does not depend on the core Nanoleaf integration. Both can stay installed for the same Nanoleaf controller. Leafstream never reads the core integration's token. It gets its own during [Set up](#set-up).
 
 While WLED sends and **Paused** is off, Leafstream drives the lights. When WLED has been quiet for about 3 seconds, Leafstream stops sending and stops restarting streaming, so the core integration and the Nanoleaf app control the lights with nothing in the way. Picking a scene, a color or lights off there while WLED runs usually hands the lights back too; see [Hands-off after a Nanoleaf app change](#hands-off-after-a-nanoleaf-app-change).
 
@@ -257,7 +258,7 @@ Turning **Paused** on stops streaming and leaves the lights as they are. Nothing
 
 ## Token problems
 
-When the controller rejects the stored token, Home Assistant lists a reauthentication issue in **Settings > Repairs**, and its form asks for a new token.
+When the controller rejects the stored token, Home Assistant lists a reauthentication issue in **Settings > Repairs**, where you can pair with the Nanoleaf controller again or enter a new token.
 
 To change the host or token without losing the device, open the integration's menu and choose **Reconfigure**. Leave the token empty to keep the current one.
 

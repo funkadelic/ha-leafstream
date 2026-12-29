@@ -16,7 +16,7 @@ import custom_components.leafstream as leafstream
 from custom_components.leafstream import config_flow, status, watcher
 from custom_components.leafstream.const import DOMAIN
 
-from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, ddp_port, register_controller, until
+from .conftest import GOLDEN_DDP, LOCAL, TOKEN, add_entry, base_url, ddp_port, pick, register_controller, until
 from .test_bridge import load, receiver, send_ddp
 
 __all__ = ["receiver"]
@@ -69,6 +69,7 @@ def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
 
     capture(leafstream, "async_setup_entry")
     capture(config_flow, "probe")
+    capture(config_flow, "request_token")
     return errors
 
 
@@ -166,11 +167,12 @@ async def test_watcher_and_probe_errors(
 async def _user(hass: HomeAssistant) -> dict[str, Any]:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: LOCAL})
+    result = await pick(hass, result, "manual_token")
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN}))
 
 
 async def _reauth(hass: HomeAssistant) -> dict[str, Any]:
-    result = await add_entry(hass).start_reauth_flow(hass)
+    result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), "reauth_confirm")
     return dict(await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN}))
 
 
@@ -192,6 +194,20 @@ async def test_flow_errors(
     aioclient_mock.get(URL, **answer)
     result = await flow(hass)
     assert result["errors"] == {"base": error}
+    assert raised
+    for err in raised:
+        assert_chain_clean(err)
+
+
+@pytest.mark.parametrize("answer", [{"exc": client_error()}, {"exc": timeout()}, {"text": f"{{bad {TOKEN}"}, {"json": [TOKEN]}])
+async def test_pairing_errors(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, raised: list[BaseException], answer: dict[str, Any]
+) -> None:
+    """A token in a broken pairing reply or error stays out of the raised error too."""
+    aioclient_mock.post(base_url(LOCAL, "new"), **answer)
+    result = await pick(hass, await add_entry(hass).start_reauth_flow(hass), "pair")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["errors"] == {"base": "cannot_connect"}
     assert raised
     for err in raised:
         assert_chain_clean(err)

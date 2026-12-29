@@ -12,11 +12,21 @@
       },
       "token_source": {
         "title": "Token de Nanoleaf",
+        "description": "Leafstream necesita un token de API, una clave similar a una contraseña que le permite controlar el controlador Nanoleaf.",
         "menu_options": {
-          "core_token": "Usar el token de la integración Nanoleaf",
+          "pair": "Emparejar con el controlador Nanoleaf",
           "manual_token": "Introducir un token",
           "reauth_confirm": "Introducir un token"
+        },
+        "menu_option_descriptions": {
+          "pair": "Recomendado. Leafstream obtiene el token por ti. Ten a mano la app de Nanoleaf: en el siguiente paso tendrás que tocar un botón en ella.",
+          "manual_token": "Si ya tienes un token de API para pegar.",
+          "reauth_confirm": "Si ya tienes un token de API para pegar."
         }
+      },
+      "pair": {
+        "title": "Emparejar con el controlador Nanoleaf",
+        "description": "En la app de Nanoleaf, abre los ajustes del controlador Nanoleaf, activa **Enable API** y toca **Connect to API**. Después selecciona **Enviar** aquí en menos de 30 segundos."
       },
       "manual_token": {
         "title": "Token de Nanoleaf",
@@ -24,7 +34,7 @@
           "token": "Token"
         },
         "data_description": {
-          "token": "Token de API del controlador. El token de la integración Nanoleaf nativa también sirve."
+          "token": "Token de API del controlador Nanoleaf. El README de Leafstream explica cómo obtenerlo."
         }
       },
       "settings": {
@@ -73,6 +83,7 @@
       "invalid_auth": "El controlador ha rechazado este token.",
       "invalid_host": "Introduce solo la dirección IP o el nombre de host, sin http://, puerto ni ruta.",
       "no_leds": "El controlador no informa de ninguna luz. Comprueba que las tiras de luces estén conectadas y vuelve a enviar.",
+      "not_pairing": "El controlador Nanoleaf no está en modo de emparejamiento. Toca Connect to API en la app de Nanoleaf y vuelve a enviar en menos de 30 segundos.",
       "port_in_use": "Otro programa ya usa el puerto UDP 4048, el único al que WLED envía. Libera el puerto y vuelve a enviar."
     }
   },

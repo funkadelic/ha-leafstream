@@ -25,7 +25,7 @@ from custom_components.leafstream.const import (
     MAX_FPS_MAX,
 )
 
-from .conftest import HOST, TOKEN, base_url, load_fixture, register_controller
+from .conftest import HOST, TOKEN, base_url, load_fixture, pick, register_controller
 
 SETTINGS = {CONF_MAX_FPS: 20}
 
@@ -44,34 +44,28 @@ def port_free() -> Iterator[AsyncMock]:
         yield mock
 
 
-def add_core_entry(hass: HomeAssistant, host: str = HOST, token: str | None = TOKEN) -> None:
-    """Add a core Nanoleaf entry the flow can read a token from."""
-    MockConfigEntry(domain="nanoleaf", data={CONF_HOST: host, CONF_TOKEN: token}).add_to_hass(hass)
-
-
 async def _host_step(hass: HomeAssistant, host: str = HOST) -> dict[str, Any]:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: host})
+    return await pick(hass, result, "manual_token") if result["type"] is FlowResultType.MENU else result
 
 
 async def _submit(
     hass: HomeAssistant, host: str = HOST, token: str = TOKEN, settings: dict[str, Any] = SETTINGS
 ) -> dict[str, Any]:
-    """Host, typed token and settings in one go, with no core entry present."""
+    """Host, typed token and settings in one go."""
     result = await _host_step(hass, host)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: token})
     return await hass.config_entries.flow.async_configure(result["flow_id"], settings)
 
 
-async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
-    """A core entry for the same host offers its token; the new entry keeps a copy and splits data from options."""
-    add_core_entry(hass)
+async def test_typed_token_flow_creates_entry(hass: HomeAssistant, mock_controller: AiohttpClientMocker) -> None:
+    """Host, token and settings create a loaded entry that splits data from options."""
     result = await _host_step(hass)
-    assert result["type"] is FlowResultType.MENU
-    assert result["step_id"] == "token_source"
-    assert result["menu_options"] == ["core_token", "manual_token"]
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "manual_token"
 
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "core_token"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "settings"
 
@@ -93,16 +87,6 @@ async def test_core_token_flow_creates_entry(hass: HomeAssistant, mock_controlle
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.led_count == load_fixture("get_length.json")["numLEDs"]
-
-
-async def test_core_token_rejected_lands_on_token_form(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """A core token the controller refuses sends the user to type one."""
-    add_core_entry(hass)
-    register_controller(aioclient_mock, root_status=401)
-    result = await _host_step(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "core_token"})
-    assert result["step_id"] == "manual_token"
-    assert result["errors"] == {"base": "invalid_auth"}
 
 
 @pytest.mark.parametrize(("length", "error"), [({"numLEDs": 0}, "no_leds"), ({"numLEDs": 50.0}, "cannot_connect")])
@@ -164,44 +148,6 @@ async def test_taken_port_4048_refuses_setup_with_a_form_error(
     port_free.return_value = True
     result = await hass.config_entries.flow.async_configure(result["flow_id"], SETTINGS)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-
-
-@pytest.mark.parametrize(
-    ("core_host", "core_token"),
-    [(None, None), ("192.0.2.99", TOKEN), (HOST, ""), (HOST, None)],
-)
-async def test_without_a_usable_core_token_the_token_form_comes_first(
-    hass: HomeAssistant, mock_controller: AiohttpClientMocker, core_host: str | None, core_token: str | None
-) -> None:
-    """No core entry, another host, or an empty token: no menu, straight to the token form."""
-    if core_host:
-        add_core_entry(hass, core_host, core_token)
-    result = await _host_step(hass)
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "manual_token"
-
-
-async def test_manual_token_from_the_menu_has_no_suggested_value(
-    hass: HomeAssistant, mock_controller: AiohttpClientMocker
-) -> None:
-    """Choosing to type a token never carries the core token into the form."""
-    add_core_entry(hass)
-    result = await _host_step(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
-    assert result["step_id"] == "manual_token"
-    assert all(k.description is None for k in result["data_schema"].schema)
-    assert TOKEN not in str(result)
-
-
-async def test_typed_token_is_stored_not_the_core_one(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """With a core entry present, a typed token still creates the entry from what was typed."""
-    add_core_entry(hass, token="core-token-0123456789")
-    register_controller(aioclient_mock)
-    result = await _host_step(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual_token"})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_TOKEN: TOKEN})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], SETTINGS)
-    assert result["data"][CONF_TOKEN] == TOKEN
 
 
 async def test_typed_token_is_trimmed_and_blank_is_refused(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -303,10 +249,11 @@ async def test_concurrent_flows_for_one_controller_create_one_entry(
     """Two flows started together for one controller end with exactly one entry."""
     first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    for step_input in ({CONF_HOST: HOST}, {CONF_TOKEN: TOKEN}, SETTINGS):
+    for step_input in ({CONF_HOST: HOST}, {"next_step_id": "manual_token"}, {CONF_TOKEN: TOKEN}, SETTINGS):
         created = await hass.config_entries.flow.async_configure(first["flow_id"], step_input)
     assert created["type"] is FlowResultType.CREATE_ENTRY
     refused = await hass.config_entries.flow.async_configure(second["flow_id"], {CONF_HOST: HOST})
+    refused = await pick(hass, refused, "manual_token")
     refused = await hass.config_entries.flow.async_configure(refused["flow_id"], {CONF_TOKEN: TOKEN})
     assert refused["type"] is FlowResultType.ABORT
     assert refused["reason"] == "already_configured"
