@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.7.0](https://github.com/funkadelic/ha-leafstream/compare/v0.6.1...v0.7.0) (2026-12-29)
+
+
+### What's new
+
+* You no longer need a terminal or the core Nanoleaf integration to get a token. During setup, choose **Pair with the Nanoleaf controller**, tap **Connect to API** in the Nanoleaf app, then select **Submit**. You can still paste a token.
+* If the Nanoleaf controller rejects the token later, you can pair again from **Settings > Repairs**.
+* The **Use the Nanoleaf integration's token** option is gone. As @frenck pointed out in the review of our HACS submission, a custom integration should not read another integration's stored credentials, even when the user picks it from a menu. Existing setups keep working and don't need to pair again.
+
+
+### Added
+
+* pair with the Nanoleaf controller instead of reusing the core integration's token ([#73](https://github.com/funkadelic/ha-leafstream/issues/73)) ([ddf3032](https://github.com/funkadelic/ha-leafstream/commit/ddf3032fa20fb416b1324829f7833294f4a21800))
+
+
+### Other Changes
+
+* bump actions/create-github-app-token from 3.4.0 to 3.5.0 ([#71](https://github.com/funkadelic/ha-leafstream/issues/71)) ([64d5bb7](https://github.com/funkadelic/ha-leafstream/commit/64d5bb7e4d143c936c6139653e305627b7fdd2ce))
+* bump googleapis/release-please-action ([#69](https://github.com/funkadelic/ha-leafstream/issues/69)) ([8e7ef1f](https://github.com/funkadelic/ha-leafstream/commit/8e7ef1ff90da228f0e01c36f67f13b5c4c061ea8))
+* bump mypy from 2.4.1 to 2.5.0 in the pip group across 1 directory ([#70](https://github.com/funkadelic/ha-leafstream/issues/70)) ([404fa1c](https://github.com/funkadelic/ha-leafstream/commit/404fa1cf2126fcde8854403119233a84e4ce8388))
+* bump SonarSource/sonarqube-scan-action from 8.5.1 to 9.0.0 ([#72](https://github.com/funkadelic/ha-leafstream/issues/72)) ([2e2c94e](https://github.com/funkadelic/ha-leafstream/commit/2e2c94eb3e384e7607b88f1e5b3895c638714754))
+* bump the pip-patch group with 2 updates ([#63](https://github.com/funkadelic/ha-leafstream/issues/63)) ([7ef5924](https://github.com/funkadelic/ha-leafstream/commit/7ef592452ec32920430ec1fd890e71ec8d00de8f))
+* bump the pip-patch group with 2 updates ([#68](https://github.com/funkadelic/ha-leafstream/issues/68)) ([15ce690](https://github.com/funkadelic/ha-leafstream/commit/15ce690ac6be66db5511611d9e24b3cb27933575))
+* get mutmut running again ([#62](https://github.com/funkadelic/ha-leafstream/issues/62)) ([e6c80fe](https://github.com/funkadelic/ha-leafstream/commit/e6c80fea238486bcbe413a644df453bb8b63159c))
+* pin bluetooth test dependencies ([#66](https://github.com/funkadelic/ha-leafstream/issues/66)) ([2a9c21d](https://github.com/funkadelic/ha-leafstream/commit/2a9c21d47e9ad46dd0cc6ab927cd27fb7d409867))
+* set the Snyk Python version to 3.14 ([#67](https://github.com/funkadelic/ha-leafstream/issues/67)) ([b566d0f](https://github.com/funkadelic/ha-leafstream/commit/b566d0ff92010bf3bdbc31a942e7736e3212dbc5))
+* split composite assertions ([#65](https://github.com/funkadelic/ha-leafstream/issues/65)) ([8d616c3](https://github.com/funkadelic/ha-leafstream/commit/8d616c38c6ec2acf3937261077bb3a45c5ce454b))
+
 ## [0.6.1](https://github.com/funkadelic/ha-leafstream/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
