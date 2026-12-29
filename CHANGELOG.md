@@ -7,7 +7,7 @@
 
 * You no longer need a terminal or the core Nanoleaf integration to get a token. During setup, choose **Pair with the Nanoleaf controller**, tap **Connect to API** in the Nanoleaf app, then select **Submit**. You can still paste a token.
 * If the Nanoleaf controller rejects the token later, you can pair again from **Settings > Repairs**.
-* The **Use the Nanoleaf integration's token** option is gone. Existing setups keep working and don't need to pair again.
+* The **Use the Nanoleaf integration's token** option is gone. A custom integration should not read another integration's stored credentials, even when the user picks it from a menu. Existing setups keep working and don't need to pair again.
 
 
 ### Added
