@@ -3,6 +3,13 @@
 ## [0.7.0](https://github.com/funkadelic/ha-leafstream/compare/v0.6.1...v0.7.0) (2026-12-29)
 
 
+### What's new
+
+* You no longer need a terminal or the core Nanoleaf integration to get a token. During setup, choose **Pair with the Nanoleaf controller**, tap **Connect to API** in the Nanoleaf app, then select **Submit**. You can still paste a token.
+* If the Nanoleaf controller rejects the token later, you can pair again from **Settings > Repairs**.
+* The **Use the Nanoleaf integration's token** option is gone. Existing setups keep working and don't need to pair again.
+
+
 ### Added
 
 * pair with the Nanoleaf controller instead of reusing the core integration's token ([#73](https://github.com/funkadelic/ha-leafstream/issues/73)) ([ddf3032](https://github.com/funkadelic/ha-leafstream/commit/ddf3032fa20fb416b1324829f7833294f4a21800))
