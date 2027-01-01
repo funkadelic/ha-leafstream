@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/funkadelic/ha-leafstream/compare/v0.7.0...v0.7.1) (2027-01-01)
+
+
+### Other Changes
+
+* bump amannn/action-semantic-pull-request ([#74](https://github.com/funkadelic/ha-leafstream/issues/74)) ([749e80b](https://github.com/funkadelic/ha-leafstream/commit/749e80ba32cbf3926a0311a737f9709538c38426))
+
 ## [0.7.0](https://github.com/funkadelic/ha-leafstream/compare/v0.6.1...v0.7.0) (2026-12-29)
 
 
